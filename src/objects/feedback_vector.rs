@@ -25,13 +25,13 @@ use crate::src::base::vector::{VectorOf_MapHandles_ref, Vector_DirectHandle_Map}
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    AcquireLoadTag, AllocationHint, AllocationType, CallFeedbackContent, ForInFeedback, GeneralizeKeyedAccessLoadMode,
-    IcCheckType, InlineCacheState, KeyedAccessLoadMode, KeyedAccessStoreMode, LanguageMode, RelaxedLoadTag,
-    RelaxedStoreTag, SpeculationMode, StoreModeIsInBounds, TypeOfFeedback, TypeOfFeedback_Result_, TypeofMode,
-    allocation_type, for_in_feedback, heap_object_reference_type, ic_check_type, inline_cache_state, is_strict,
-    kAcquireLoad, kDontAdapt, kInt32Size, kMaxInt, kObjectAlignmentMask, kRelaxedLoad, kRelaxedStore, kReleaseStore,
-    kTaggedSize, kUInt16Size, keyed_access_load_mode, keyed_access_store_mode, language_mode, speculation_mode,
-    typeof_mode,
+    AcquireLoadTag, AllocationHint, AllocationType, BinaryOperationFeedback, BinaryOperationFeedback_Type,
+    CallFeedbackContent, ForInFeedback, GeneralizeKeyedAccessLoadMode, IcCheckType, InlineCacheState,
+    KeyedAccessLoadMode, KeyedAccessStoreMode, LanguageMode, RelaxedLoadTag, RelaxedStoreTag, SpeculationMode,
+    StoreModeIsInBounds, TypeOfFeedback, TypeOfFeedback_Result_, TypeofMode, allocation_type, for_in_feedback,
+    heap_object_reference_type, ic_check_type, inline_cache_state, is_strict, kAcquireLoad, kDontAdapt, kInt32Size,
+    kMaxInt, kObjectAlignmentMask, kRelaxedLoad, kRelaxedStore, kReleaseStore, kTaggedSize, kUInt16Size,
+    keyed_access_load_mode, keyed_access_store_mode, language_mode, speculation_mode, typeof_mode,
 };
 use crate::src::compiler::js_heap_broker::JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda;
 use crate::src::copies::base::bits::CountPopulation_u32;
@@ -543,17 +543,17 @@ impl FeedbackVector {
 // Helper function to transform the feedback to BinaryOperationHint.
 #[inline]
 pub unsafe fn BinaryOperationHintFromFeedback(type_feedback: i32) -> BinaryOperationHint {
-    match type_feedback {
-        0 /* kNone */ => binary_operation_hint::kNone,
-        1 /* kSignedSmall */ => binary_operation_hint::kSignedSmall,
-        3 /* kSignedSmallInputs */ => binary_operation_hint::kSignedSmallInputs,
-        7 /* kAdditiveSafeInteger */ => binary_operation_hint::kAdditiveSafeInteger,
-        15 /* kNumber */ => binary_operation_hint::kNumber,
-        31 /* kNumberOrOddball */ => binary_operation_hint::kNumberOrOddball,
-        128 /* kString */ => binary_operation_hint::kString,
-        384 /* kStringOrStringWrapper */ => binary_operation_hint::kStringOrStringWrapper,
-        96 /* kBigInt */ => binary_operation_hint::kBigInt,
-        32 /* kBigInt64 */ => binary_operation_hint::kBigInt64,
+    match type_feedback as BinaryOperationFeedback_Type {
+        BinaryOperationFeedback::kNone => binary_operation_hint::kNone,
+        BinaryOperationFeedback::kSignedSmall => binary_operation_hint::kSignedSmall,
+        BinaryOperationFeedback::kSignedSmallInputs => binary_operation_hint::kSignedSmallInputs,
+        BinaryOperationFeedback::kAdditiveSafeInteger => binary_operation_hint::kAdditiveSafeInteger,
+        BinaryOperationFeedback::kNumber => binary_operation_hint::kNumber,
+        BinaryOperationFeedback::kNumberOrOddball => binary_operation_hint::kNumberOrOddball,
+        BinaryOperationFeedback::kString => binary_operation_hint::kString,
+        BinaryOperationFeedback::kStringOrStringWrapper => binary_operation_hint::kStringOrStringWrapper,
+        BinaryOperationFeedback::kBigInt => binary_operation_hint::kBigInt,
+        BinaryOperationFeedback::kBigInt64 => binary_operation_hint::kBigInt64,
         _ => binary_operation_hint::kAny,
     }
 }

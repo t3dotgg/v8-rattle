@@ -27,8 +27,9 @@ use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::{
 use crate::lib::third_party::icu::source::i18n::unicode::listformatter::FormattedList;
 use crate::lib::third_party::icu::source::i18n::unicode::uformattedvalue::UFIELD_CATEGORY_LIST;
 use crate::lib::third_party::icu::source::i18n::unicode::ulistformatter::{
-    ULISTFMT_TYPE_AND, ULISTFMT_TYPE_OR, ULISTFMT_TYPE_UNITS, ULISTFMT_WIDTH_NARROW, ULISTFMT_WIDTH_SHORT,
-    ULISTFMT_WIDTH_WIDE, UListFormatterType, UListFormatterWidth,
+    ULISTFMT_ELEMENT_FIELD, ULISTFMT_LITERAL_FIELD, ULISTFMT_TYPE_AND, ULISTFMT_TYPE_OR, ULISTFMT_TYPE_UNITS,
+    ULISTFMT_WIDTH_NARROW, ULISTFMT_WIDTH_SHORT, ULISTFMT_WIDTH_WIDE, UListFormatterField, UListFormatterType,
+    UListFormatterWidth,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::SafeHeapObjectSize;
@@ -532,9 +533,13 @@ pub unsafe fn FormatListCommon_String_(
 }
 
 pub unsafe fn IcuFieldIdToType(isolate: *mut Isolate, field_id: i32) -> DirectHandle_String_ {
-    match field_id {
-        0 /* ULISTFMT_LITERAL_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::literal_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
-        1 /* ULISTFMT_ELEMENT_FIELD */ => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::element_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)),
+    match field_id as UListFormatterField {
+        ULISTFMT_LITERAL_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::literal_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        )),
+        ULISTFMT_ELEMENT_FIELD => DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::element_string(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        )),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }

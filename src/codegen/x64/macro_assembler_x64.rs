@@ -4,6 +4,7 @@
 //
 // From src/codegen/x64/macro-assembler-x64.cc, src/codegen/x64/macro-assembler-x64.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{
     Internals, SmiValuesAre32Bits, kExternalPointerIndexShift, kExternalPointerPayloadMask,
@@ -115,10 +116,7 @@ use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{
-    FEEDBACK_VECTOR_TYPE, InstanceType, UniqueMapOfInstanceType, UniqueMapRangeOfInstanceTypeRange,
-};
-use crate::src::objects::instance_type_checker::kNonJsReceiverMapLimit;
+use crate::src::objects::instance_type::{InstanceType, UniqueMapOfInstanceType, UniqueMapRangeOfInstanceTypeRange};
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::map::Map;
@@ -524,7 +522,7 @@ impl MacroAssembler {
         let mut done = Label::new();
         Self::LoadTaggedField(this, dst, FieldOperand(feedback_cell, offset_of!(FeedbackCell, value_) as i32));
         // Check if feedback vector is valid.
-        Self::IsObjectType(this, dst, FEEDBACK_VECTOR_TYPE, scratch);
+        Self::IsObjectType(this, dst, instance_types::FEEDBACK_VECTOR_TYPE, scratch);
         Assembler::j_Label_ptr(this as *mut Assembler, equal, &raw mut done, Label::kNear);
         // Not valid, load undefined.
         Self::LoadRoot(this, dst, root_index::kUndefinedValue);
@@ -4815,7 +4813,7 @@ impl MacroAssembler {
         Assembler::cmp_tagged_Register_Immediate(
             this as *mut Assembler,
             scratch,
-            Immediate::new(kNonJsReceiverMapLimit as i32),
+            Immediate::new(crate::static_roots::NonJsReceiverMapLimit as i32),
         );
         Assembler::j_Label_ptr(this as *mut Assembler, cc, target, distance);
     }

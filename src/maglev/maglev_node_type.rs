@@ -4,12 +4,12 @@
 //
 // From src/maglev/maglev-node-type.cc, src/maglev/maglev-node-type.h
 
+use crate::instance_types;
 use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::heap_refs::{HeapObjectRef, MapRef, ObjectRef, hole_type};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::copies::base::bits::{ClearLsb_u32, CountTrailingZerosNonZero_u32_32};
-use crate::src::objects::instance_type::JS_GENERATOR_OBJECT_TYPE;
 
 pub unsafe fn StaticTypeForMap(map: MapRef, broker: *mut JSHeapBroker) -> NodeType {
     if MapRef::IsHeapNumberMap(&raw const map) {
@@ -54,7 +54,7 @@ pub unsafe fn StaticTypeForMap(map: MapRef, broker: *mut JSHeapBroker) -> NodeTy
     if MapRef::IsJSDataViewMap(&raw const map) {
         return node_type::kJSDataView;
     }
-    if MapRef::instance_type(&raw const map) == JS_GENERATOR_OBJECT_TYPE {
+    if MapRef::instance_type(&raw const map) == instance_types::JS_GENERATOR_OBJECT_TYPE {
         return node_type::kJSGeneratorObject;
     }
     if MapRef::IsJSReceiverMap(&raw const map) {
@@ -97,14 +97,16 @@ pub unsafe fn IsInstanceOfLeafNodeType(map: MapRef, type_: NodeType, broker: *mu
         node_type::kCallable => MapRef::is_callable(&raw const map),
         node_type::kOtherCallable => MapRef::is_callable(&raw const map) && !MapRef::IsJSFunctionMap(&raw const map),
         node_type::kJSDataView => MapRef::IsJSDataViewMap(&raw const map),
-        node_type::kJSGeneratorObject => MapRef::instance_type(&raw const map) == JS_GENERATOR_OBJECT_TYPE,
+        node_type::kJSGeneratorObject => {
+            MapRef::instance_type(&raw const map) == instance_types::JS_GENERATOR_OBJECT_TYPE
+        }
         node_type::kOtherJSReceiver => {
             MapRef::IsJSReceiverMap(&raw const map)
                 && !MapRef::IsJSArrayMap(&raw const map)
                 && !MapRef::is_callable(&raw const map)
                 && !MapRef::IsStringWrapperMap(&raw const map)
                 && !MapRef::IsJSDataViewMap(&raw const map)
-                && MapRef::instance_type(&raw const map) != JS_GENERATOR_OBJECT_TYPE
+                && MapRef::instance_type(&raw const map) != instance_types::JS_GENERATOR_OBJECT_TYPE
         }
         node_type::kOtherHeapObject => {
             !MapRef::IsHeapNumberMap(&raw const map)

@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-string-gen.cc, src/builtins/builtins-string-gen.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_internal::kHeapObjectTag;
@@ -120,10 +121,10 @@ use crate::src::objects::elements_kind::{
     ElementsKind, ElementsKindToShiftSize, PACKED_ELEMENTS, UINT16_ELEMENTS, UINT8_ELEMENTS,
 };
 use crate::src::objects::instance_type::{
-    SEQ_TWO_BYTE_STRING_TYPE, kConsStringTag, kExternalStringTag, kInternalizedTag, kIsIndirectStringMask,
-    kIsNotInternalizedMask, kOneByteStringTag, kSeqOneByteStringTag, kSeqStringTag, kSeqTwoByteStringTag,
-    kStringEncodingMask, kStringRepresentationAndEncodingMask, kStringRepresentationMask, kThinStringTag,
-    kThinStringTagBit, kTwoByteStringTag, kUncachedExternalStringMask,
+    kConsStringTag, kExternalStringTag, kInternalizedTag, kIsIndirectStringMask, kIsNotInternalizedMask,
+    kOneByteStringTag, kSeqOneByteStringTag, kSeqStringTag, kSeqTwoByteStringTag, kStringEncodingMask,
+    kStringRepresentationAndEncodingMask, kStringRepresentationMask, kThinStringTag, kThinStringTagBit,
+    kTwoByteStringTag, kUncachedExternalStringMask,
 };
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_regexp::JSRegExp;
@@ -6223,7 +6224,7 @@ impl StringBuiltinsAssembler {
             dest,
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 &raw mut (*this).base.base_CodeAssembler,
-                SEQ_TWO_BYTE_STRING_TYPE as i32,
+                instance_types::SEQ_TWO_BYTE_STRING_TYPE as i32,
             )),
         );
         let length = CodeStubAssembler::LoadStringLengthAsWord(this as *mut CodeStubAssembler, source);

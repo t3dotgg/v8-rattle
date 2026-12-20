@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/shared-heap-unittest.cc
 
+use crate::instance_types;
 use crate::include::libplatform::libplatform::message_loop_behavior;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_internal::GB;
@@ -51,7 +52,6 @@ use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::heap_object::IsTrustedByteArray_Tagged_HeapObject;
-use crate::src::objects::instance_type::NATIVE_CONTEXT_TYPE;
 use crate::src::objects::objects::kVariableSizeSentinel;
 use crate::src::objects::tagged::{Tagged_FixedArray, Tagged_Object};
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -1863,7 +1863,7 @@ impl SharedMapSpaceAllocationThread_Run_Lambda {
         for _ in 0..kDefaultNumIterations {
             Factory::NewContextlessMap(
                 Isolate::factory(i_client_isolate),
-                NATIVE_CONTEXT_TYPE,
+                instance_types::NATIVE_CONTEXT_TYPE,
                 kVariableSizeSentinel,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,

@@ -5,6 +5,7 @@
 //
 // From src/ic/binary-op-assembler.cc, src/ic/binary-op-assembler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -50,7 +51,6 @@ use crate::src::compiler::code_assembler::{
 use crate::src::copies::lib::__optional::optional::optional_TNode_Object;
 use crate::src::execution::protectors::Protectors;
 use crate::src::objects::feedback_vector::{UpdateFeedbackMode, update_feedback_mode};
-use crate::src::objects::instance_type::ODDBALL_TYPE;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use rt::offset_of;
@@ -507,7 +507,7 @@ impl BinaryOpAssembler {
             let lhs_is_oddball = CodeStubAssembler::InstanceTypeEqual(
                 this as *mut CodeStubAssembler,
                 TNode_Int32T::new_Uint16T(lhs_instance_type),
-                ODDBALL_TYPE as i32,
+                instance_types::ODDBALL_TYPE as i32,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -755,7 +755,7 @@ impl BinaryOpAssembler {
         let rhs_is_oddball = CodeStubAssembler::InstanceTypeEqual(
             this as *mut CodeStubAssembler,
             TNode_Int32T::new_Uint16T(rhs_instance_type),
-            ODDBALL_TYPE as i32,
+            instance_types::ODDBALL_TYPE as i32,
         );
         CodeAssembler::GotoIf(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1682,7 +1682,7 @@ impl BinaryOpAssembler {
             let lhs_is_oddball = CodeStubAssembler::InstanceTypeEqual(
                 this as *mut CodeStubAssembler,
                 TNode_Int32T::new_Uint16T(lhs_instance_type),
-                ODDBALL_TYPE as i32,
+                instance_types::ODDBALL_TYPE as i32,
             );
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -1815,7 +1815,7 @@ impl BinaryOpAssembler {
         let rhs_is_oddball = CodeStubAssembler::InstanceTypeEqual(
             this as *mut CodeStubAssembler,
             TNode_Int32T::new_Uint16T(rhs_instance_type),
-            ODDBALL_TYPE as i32,
+            instance_types::ODDBALL_TYPE as i32,
         );
         CodeAssembler::GotoIfNot(
             &raw mut (*this).base.base_CodeAssembler,

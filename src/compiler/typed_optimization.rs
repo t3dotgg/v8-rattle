@@ -19,7 +19,7 @@ use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher_Handle_HeapObject_25};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::{
     CheckBoundsParameters, CheckBoundsParametersOf, CheckMapsParameters, CheckMapsParametersOf, CheckParameters,
@@ -591,10 +591,14 @@ impl TypedOptimization {
     }
 
     pub unsafe fn NumberComparisonFor(this: *mut Self, op: *const Operator) -> *const Operator {
-        match Operator::opcode(op) {
-            151 /* kStringEqual */ | 154 /* kStringOrOddballStrictEqual */ => return SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
-            152 /* kStringLessThan */ => return SimplifiedOperatorBuilder::NumberLessThan(Self::simplified(this)),
-            153 /* kStringLessThanOrEqual */ => return SimplifiedOperatorBuilder::NumberLessThanOrEqual(Self::simplified(this)),
+        match Operator::opcode(op) as IrOpcode_Value {
+            IrOpcode::kStringEqual | IrOpcode::kStringOrOddballStrictEqual => {
+                return SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this));
+            }
+            IrOpcode::kStringLessThan => return SimplifiedOperatorBuilder::NumberLessThan(Self::simplified(this)),
+            IrOpcode::kStringLessThanOrEqual => {
+                return SimplifiedOperatorBuilder::NumberLessThanOrEqual(Self::simplified(this));
+            }
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1081,18 +1085,20 @@ pub unsafe fn NumberOpFromSpeculativeNumberOp(
     simplified: *mut SimplifiedOperatorBuilder,
     op: *const Operator,
 ) -> *const Operator {
-    match Operator::opcode(op) {
-        144 /* kSpeculativeNumberEqual */ => return SimplifiedOperatorBuilder::NumberEqual(simplified),
-        145 /* kSpeculativeNumberLessThan */ => return SimplifiedOperatorBuilder::NumberLessThan(simplified),
-        146 /* kSpeculativeNumberLessThanOrEqual */ => return SimplifiedOperatorBuilder::NumberLessThanOrEqual(simplified),
-        187 /* kSpeculativeNumberAdd */ => {
+    match Operator::opcode(op) as IrOpcode_Value {
+        IrOpcode::kSpeculativeNumberEqual => return SimplifiedOperatorBuilder::NumberEqual(simplified),
+        IrOpcode::kSpeculativeNumberLessThan => return SimplifiedOperatorBuilder::NumberLessThan(simplified),
+        IrOpcode::kSpeculativeNumberLessThanOrEqual => {
+            return SimplifiedOperatorBuilder::NumberLessThanOrEqual(simplified);
+        }
+        IrOpcode::kSpeculativeNumberAdd => {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        188 /* kSpeculativeNumberSubtract */ => return SimplifiedOperatorBuilder::NumberSubtract(simplified),
-        189 /* kSpeculativeNumberMultiply */ => return SimplifiedOperatorBuilder::NumberMultiply(simplified),
-        190 /* kSpeculativeNumberPow */ => return SimplifiedOperatorBuilder::NumberPow(simplified),
-        191 /* kSpeculativeNumberDivide */ => return SimplifiedOperatorBuilder::NumberDivide(simplified),
-        192 /* kSpeculativeNumberModulus */ => return SimplifiedOperatorBuilder::NumberModulus(simplified),
+        IrOpcode::kSpeculativeNumberSubtract => return SimplifiedOperatorBuilder::NumberSubtract(simplified),
+        IrOpcode::kSpeculativeNumberMultiply => return SimplifiedOperatorBuilder::NumberMultiply(simplified),
+        IrOpcode::kSpeculativeNumberPow => return SimplifiedOperatorBuilder::NumberPow(simplified),
+        IrOpcode::kSpeculativeNumberDivide => return SimplifiedOperatorBuilder::NumberDivide(simplified),
+        IrOpcode::kSpeculativeNumberModulus => return SimplifiedOperatorBuilder::NumberModulus(simplified),
         _ => {}
     }
     rt::fatal!(V8_Fatal, c"unreachable code")

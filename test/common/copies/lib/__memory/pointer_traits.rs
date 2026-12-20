@@ -24,8 +24,8 @@ use crate::test_::common::copies::lib::__iterator::wrap_iter::{
 };
 use crate::test_::common::copies::lib::__memory::shared_ptr::{
     __shared_ptr_emplace_FuncData_allocator_FuncData, __shared_ptr_emplace_ManagedData_b81a,
-    __shared_ptr_emplace_TestResolver_7f9d, __shared_ptr_emplace_ddb2, __shared_ptr_pointer_Expectation_ptr_f419,
-    __shared_ptr_pointer_f09c,
+    __shared_ptr_emplace_TestResolver_7f9d, __shared_ptr_emplace_ddb2, __shared_ptr_emplace_f0f1,
+    __shared_ptr_pointer_Expectation_ptr_f419, __shared_ptr_pointer_f09c,
 };
 use crate::test_::common::copies::lib::__tree::{
     __tree_node_050a, __tree_node_1b90, __tree_node_4bde, __tree_node_505a, __tree_node_6795,
@@ -108,6 +108,12 @@ pub struct pointer_traits_fc47 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct pointer_traits_af34 {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct pointer_traits_f2e3 {
     pub _empty: u8,
 }
 
@@ -333,6 +339,11 @@ impl pointer_traits_fc47 {
 impl pointer_traits_af34 {
     #[inline]
     pub unsafe fn pointer_to(__r: *mut __shared_ptr_emplace_ddb2) -> *mut __shared_ptr_emplace_ddb2 { __r }
+}
+
+impl pointer_traits_f2e3 {
+    #[inline]
+    pub unsafe fn pointer_to(__r: *mut __shared_ptr_emplace_f0f1) -> *mut __shared_ptr_emplace_f0f1 { __r }
 }
 
 impl pointer_traits_45c8 {

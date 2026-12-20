@@ -4,6 +4,7 @@
 //
 // From src/objects/value-serializer.cc, src/objects/value-serializer.h
 
+use crate::instance_types;
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::{
     Local_Object, Local_SharedArrayBuffer, Local_Value, MaybeLocal_Object, MaybeLocal_SharedArrayBuffer,
@@ -100,7 +101,9 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{Dictionary_ffec, SimpleNumberDictionary};
-use crate::src::objects::elements_kind::{HOLEY_ELEMENTS, PACKED_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND};
+use crate::src::objects::elements_kind::{
+    HOLEY_ELEMENTS, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, PACKED_SMI_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND,
+};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
@@ -113,15 +116,8 @@ use crate::src::objects::heap_object::{
     IsJSTypedArray_Tagged_HeapObject, IsString, IsString_Tagged_HeapObject, IsWasmMemoryObject,
 };
 use crate::src::objects::instance_type::{
-    BIGINT_TYPE, HEAP_NUMBER_TYPE, IsHeapNumber_InstanceType, IsJSReceiver_InstanceType, IsJSTypedArray_InstanceType,
-    IsName_InstanceType, IsString_InstanceType, JS_API_OBJECT_TYPE, JS_ARRAY_BUFFER_TYPE,
-    JS_ARRAY_ITERATOR_PROTOTYPE_TYPE, JS_ARRAY_TYPE, JS_DATA_VIEW_TYPE, JS_DATE_TYPE, JS_DETACHED_TYPED_ARRAY_TYPE,
-    JS_ERROR_TYPE, JS_ITERATOR_PROTOTYPE_TYPE, JS_MAP_ITERATOR_PROTOTYPE_TYPE, JS_MAP_TYPE, JS_OBJECT_PROTOTYPE_TYPE,
-    JS_OBJECT_TYPE, JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_PROTOTYPE_TYPE, JS_RAB_GSAB_DATA_VIEW_TYPE,
-    JS_REG_EXP_PROTOTYPE_TYPE, JS_REG_EXP_TYPE, JS_SET_ITERATOR_PROTOTYPE_TYPE, JS_SET_PROTOTYPE_TYPE, JS_SET_TYPE,
-    JS_SPECIAL_API_OBJECT_TYPE, JS_STRING_ITERATOR_PROTOTYPE_TYPE, JS_TYPED_ARRAY_PROTOTYPE_TYPE, JS_TYPED_ARRAY_TYPE,
-    ODDBALL_TYPE, WASM_ARRAY_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_MEMORY_OBJECT_TYPE, WASM_MODULE_OBJECT_TYPE,
-    WASM_STRUCT_TYPE,
+    IsHeapNumber_InstanceType, IsJSReceiver_InstanceType, IsJSTypedArray_InstanceType, IsName_InstanceType,
+    IsString_InstanceType,
 };
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::JSArray;
@@ -586,25 +582,27 @@ impl ValueSerializer {
             .op_arrow(),
         );
         match instance_type {
-            ODDBALL_TYPE => {
+            instance_types::ODDBALL_TYPE => {
                 Self::WriteOddball(
                     this,
                     Cast_Oddball_Object_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()),
                 );
                 Self::ThrowIfOutOfMemory(this)
             }
-            HEAP_NUMBER_TYPE => {
+            instance_types::HEAP_NUMBER_TYPE => {
                 Self::WriteHeapNumber(
                     this,
                     Cast_HeapNumber_Object_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()),
                 );
                 Self::ThrowIfOutOfMemory(this)
             }
-            BIGINT_TYPE => {
+            instance_types::BIGINT_TYPE => {
                 Self::WriteBigInt(this, Cast_BigInt_Object_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()));
                 Self::ThrowIfOutOfMemory(this)
             }
-            JS_TYPED_ARRAY_TYPE | JS_DATA_VIEW_TYPE | JS_RAB_GSAB_DATA_VIEW_TYPE => {
+            instance_types::JS_TYPED_ARRAY_TYPE
+            | instance_types::JS_DATA_VIEW_TYPE
+            | instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
                 // Despite being JSReceivers, these have their wrapped buffer serialized
                 // first. That makes this logic a little quirky, because it needs to
                 // happen before we assign object IDs.
@@ -643,7 +641,7 @@ impl ValueSerializer {
                 }
                 Self::WriteJSReceiver(this, DirectHandle_JSReceiver::new_JSArrayBufferView(view))
             }
-            WASM_CUSTOM_MAP_TYPE => {
+            instance_types::WASM_CUSTOM_MAP_TYPE => {
                 // Like WASM_STRUCT_TYPE in WriteJSReceiver: possibly shared, otherwise
                 // not serializable.
                 if HeapLayout::InAnySharedSpace(Cast_HeapObject_Object_Tagged(
@@ -754,9 +752,9 @@ impl ValueSerializer {
         );
         if IsCallable_Tagged_HeapObject(receiver.op_deref().base)
             || (IsSpecialReceiverInstanceType(instance_type)
-                && instance_type != JS_SPECIAL_API_OBJECT_TYPE
-                && instance_type != WASM_STRUCT_TYPE
-                && instance_type != WASM_ARRAY_TYPE)
+                && instance_type != instance_types::JS_SPECIAL_API_OBJECT_TYPE
+                && instance_type != instance_types::WASM_STRUCT_TYPE
+                && instance_type != instance_types::WASM_ARRAY_TYPE)
         {
             return Self::ThrowDataCloneError_DirectHandle_Object(
                 this,
@@ -772,24 +770,24 @@ impl ValueSerializer {
         }
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         match instance_type {
-            JS_ARRAY_TYPE => {
+            instance_types::JS_ARRAY_TYPE => {
                 return Self::WriteJSArray(
                     this,
                     Cast_JSArray_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug()),
                 );
             }
-            JS_ARRAY_ITERATOR_PROTOTYPE_TYPE
-            | JS_ITERATOR_PROTOTYPE_TYPE
-            | JS_MAP_ITERATOR_PROTOTYPE_TYPE
-            | JS_OBJECT_PROTOTYPE_TYPE
-            | JS_OBJECT_TYPE
-            | JS_PROMISE_PROTOTYPE_TYPE
-            | JS_REG_EXP_PROTOTYPE_TYPE
-            | JS_SET_ITERATOR_PROTOTYPE_TYPE
-            | JS_SET_PROTOTYPE_TYPE
-            | JS_STRING_ITERATOR_PROTOTYPE_TYPE
-            | JS_TYPED_ARRAY_PROTOTYPE_TYPE
-            | JS_API_OBJECT_TYPE => {
+            instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_OBJECT_PROTOTYPE_TYPE
+            | instance_types::JS_OBJECT_TYPE
+            | instance_types::JS_PROMISE_PROTOTYPE_TYPE
+            | instance_types::JS_REG_EXP_PROTOTYPE_TYPE
+            | instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_SET_PROTOTYPE_TYPE
+            | instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE
+            | instance_types::JS_API_OBJECT_TYPE => {
                 let js_object = Cast_JSObject_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug());
                 let is_host_object = Self::IsHostObject(this, js_object);
                 if is_host_object.IsNothing() {
@@ -801,57 +799,59 @@ impl ValueSerializer {
                     return Self::WriteJSObject(this, js_object);
                 }
             }
-            JS_SPECIAL_API_OBJECT_TYPE => {
+            instance_types::JS_SPECIAL_API_OBJECT_TYPE => {
                 return Self::WriteHostObject(
                     this,
                     Cast_JSObject_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug()),
                 );
             }
-            JS_DATE_TYPE => {
+            instance_types::JS_DATE_TYPE => {
                 Self::WriteJSDate(
                     this,
                     Cast_JSDate_JSReceiver_Tagged(receiver.op_deref(), SourceLocation::CurrentIfDebug()),
                 );
                 return Self::ThrowIfOutOfMemory(this);
             }
-            JS_PRIMITIVE_WRAPPER_TYPE => {
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
                 return Self::WriteJSPrimitiveWrapper(this, Cast_0dbe(receiver, SourceLocation::CurrentIfDebug()));
             }
-            JS_REG_EXP_TYPE => {
+            instance_types::JS_REG_EXP_TYPE => {
                 Self::WriteJSRegExp(
                     this,
                     Cast_JSRegExp_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug()),
                 );
                 return Self::ThrowIfOutOfMemory(this);
             }
-            JS_MAP_TYPE => {
+            instance_types::JS_MAP_TYPE => {
                 return Self::WriteJSMap(
                     this,
                     Cast_JSMap_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug()),
                 );
             }
-            JS_SET_TYPE => {
+            instance_types::JS_SET_TYPE => {
                 return Self::WriteJSSet(
                     this,
                     Cast_JSSet_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug()),
                 );
             }
-            JS_ARRAY_BUFFER_TYPE => {
+            instance_types::JS_ARRAY_BUFFER_TYPE => {
                 return Self::WriteJSArrayBuffer(
                     this,
                     Cast_JSArrayBuffer_a9d4(receiver, SourceLocation::CurrentIfDebug()),
                 );
             }
-            JS_DETACHED_TYPED_ARRAY_TYPE => {
+            instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => {
                 return Self::ThrowDataCloneError(this, message_template::kDataCloneErrorDetachedArrayBuffer);
             }
-            JS_TYPED_ARRAY_TYPE | JS_DATA_VIEW_TYPE | JS_RAB_GSAB_DATA_VIEW_TYPE => {
+            instance_types::JS_TYPED_ARRAY_TYPE
+            | instance_types::JS_DATA_VIEW_TYPE
+            | instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
                 return Self::WriteJSArrayBufferView(
                     this,
                     Cast_8d4c(receiver.op_deref(), SourceLocation::CurrentIfDebug()),
                 );
             }
-            JS_ERROR_TYPE => {
+            instance_types::JS_ERROR_TYPE => {
                 let js_error = Cast_JSObject_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug());
                 let is_host_object = Self::IsHostObject(this, js_error);
                 if is_host_object.IsNothing() {
@@ -862,19 +862,19 @@ impl ValueSerializer {
                 }
                 return Self::WriteJSError(this, js_error);
             }
-            WASM_MODULE_OBJECT_TYPE => {
+            instance_types::WASM_MODULE_OBJECT_TYPE => {
                 return Self::WriteWasmModule(
                     this,
                     Cast_WasmModuleObject_9f83(receiver, SourceLocation::CurrentIfDebug()),
                 );
             }
-            WASM_MEMORY_OBJECT_TYPE => {
+            instance_types::WASM_MEMORY_OBJECT_TYPE => {
                 return Self::WriteWasmMemory(
                     this,
                     Cast_WasmMemoryObject_d9f7(receiver, SourceLocation::CurrentIfDebug()),
                 );
             }
-            WASM_STRUCT_TYPE | WASM_ARRAY_TYPE => {
+            instance_types::WASM_STRUCT_TYPE | instance_types::WASM_ARRAY_TYPE => {
                 if HeapLayout::InAnySharedSpace(receiver.op_deref().base) {
                     return Self::WriteSharedObject(this, DirectHandle_HeapObject::new_JSReceiver(receiver));
                 }
@@ -1015,22 +1015,37 @@ impl ValueSerializer {
             let mut i: u32 = 0;
             // Fast paths. Note that PACKED_ELEMENTS in particular can bail due to the
             // structure of the elements changing.
-            match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) as i32 {
-                0 /* PACKED_SMI_ELEMENTS */ => {
-                    let elements = Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug());
+            match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) {
+                PACKED_SMI_ELEMENTS => {
+                    let elements = Cast_FixedArray_FixedArrayBase_Tagged(
+                        JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                        SourceLocation::CurrentIfDebug(),
+                    );
                     i = 0;
                     while i < length {
-                        Self::WriteSmi(this, Cast_Smi_Object_Tagged(TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i), SourceLocation::CurrentIfDebug()));
+                        Self::WriteSmi(
+                            this,
+                            Cast_Smi_Object_Tagged(
+                                TaggedArrayBase_FixedArray_Object::get(
+                                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                    i,
+                                ),
+                                SourceLocation::CurrentIfDebug(),
+                            ),
+                        );
                         i = i.wrapping_add(1);
                     }
                 }
-                4 /* PACKED_DOUBLE_ELEMENTS */ => 'switch: {
+                PACKED_DOUBLE_ELEMENTS => 'switch: {
                     // Elements are empty_fixed_array, not a FixedDoubleArray, if the array
                     // is empty. No elements to encode in this case anyhow.
                     if length == 0 {
                         break 'switch;
                     }
-                    let elements = Cast_FixedDoubleArray_e8c4(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug());
+                    let elements = Cast_FixedDoubleArray_e8c4(
+                        JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                        SourceLocation::CurrentIfDebug(),
+                    );
                     i = 0;
                     while i < length {
                         Self::WriteTag(this, serialization_tag::kDouble);
@@ -1038,14 +1053,33 @@ impl ValueSerializer {
                         i = i.wrapping_add(1);
                     }
                 }
-                2 /* PACKED_ELEMENTS */ => {
-                    let old_length = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(JSArray::length(array.op_arrow().op_arrow().op_arrow()).base, (*this).isolate_);
+                PACKED_ELEMENTS => {
+                    let old_length = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                        JSArray::length(array.op_arrow().op_arrow().op_arrow()).base,
+                        (*this).isolate_,
+                    );
                     while i < length {
-                        if JSArray::length(array.op_arrow().op_arrow().op_arrow()).base.base.op_ne_1_usize(old_length.op_deref().base) || JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) != PACKED_ELEMENTS {
+                        if JSArray::length(array.op_arrow().op_arrow().op_arrow())
+                            .base
+                            .base
+                            .op_ne_1_usize(old_length.op_deref().base)
+                            || JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject)
+                                != PACKED_ELEMENTS
+                        {
                             // Fall back to slow path.
                             break;
                         }
-                        let mut element = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(TaggedArrayBase_FixedArray_Object::get(Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug()).op_arrow() as *const TaggedArrayBase_FixedArray_Object, i), (*this).isolate_);
+                        let mut element = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                            TaggedArrayBase_FixedArray_Object::get(
+                                Cast_FixedArray_FixedArrayBase_Tagged(
+                                    JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                                    SourceLocation::CurrentIfDebug(),
+                                )
+                                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                i,
+                            ),
+                            (*this).isolate_,
+                        );
                         if !Self::WriteObject(this, element).FromMaybe(&false) {
                             return Nothing_bool();
                         }
@@ -1524,41 +1558,41 @@ impl ValueSerializer {
                     DirectHandle_Object::new_JSArrayBufferView(direct_handle_JSArrayBufferView(view, (*this).isolate_)),
                 );
             }
-            match JSTypedArray::type_(Cast_JSTypedArray_bbb9(view, SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
-                2 /* kExternalUint8Array */ => {
+            match JSTypedArray::type_(Cast_JSTypedArray_bbb9(view, SourceLocation::CurrentIfDebug()).op_arrow()) {
+                kExternalUint8Array => {
                     tag = array_buffer_view_tag::kUint8Array;
                 }
-                1 /* kExternalInt8Array */ => {
+                kExternalInt8Array => {
                     tag = array_buffer_view_tag::kInt8Array;
                 }
-                4 /* kExternalUint16Array */ => {
+                kExternalUint16Array => {
                     tag = array_buffer_view_tag::kUint16Array;
                 }
-                3 /* kExternalInt16Array */ => {
+                kExternalInt16Array => {
                     tag = array_buffer_view_tag::kInt16Array;
                 }
-                6 /* kExternalUint32Array */ => {
+                kExternalUint32Array => {
                     tag = array_buffer_view_tag::kUint32Array;
                 }
-                5 /* kExternalInt32Array */ => {
+                kExternalInt32Array => {
                     tag = array_buffer_view_tag::kInt32Array;
                 }
-                12 /* kExternalBigUint64Array */ => {
+                kExternalBigUint64Array => {
                     tag = array_buffer_view_tag::kBigUint64Array;
                 }
-                11 /* kExternalBigInt64Array */ => {
+                kExternalBigInt64Array => {
                     tag = array_buffer_view_tag::kBigInt64Array;
                 }
-                10 /* kExternalUint8ClampedArray */ => {
+                kExternalUint8ClampedArray => {
                     tag = array_buffer_view_tag::kUint8ClampedArray;
                 }
-                8 /* kExternalFloat32Array */ => {
+                kExternalFloat32Array => {
                     tag = array_buffer_view_tag::kFloat32Array;
                 }
-                9 /* kExternalFloat64Array */ => {
+                kExternalFloat64Array => {
                     tag = array_buffer_view_tag::kFloat64Array;
                 }
-                7 /* kExternalFloat16Array */ => {
+                kExternalFloat16Array => {
                     tag = array_buffer_view_tag::kFloat16Array;
                 }
                 _ => {}

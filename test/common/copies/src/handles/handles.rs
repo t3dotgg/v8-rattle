@@ -45,6 +45,11 @@ pub unsafe fn UncheckedCast_JSWeakMap_Object(value: Handle_Object) -> Handle_JSW
 }
 
 #[inline]
+pub unsafe fn UncheckedCast_WasmExportedFunction_Object(value: Handle_Object) -> Handle_WasmExportedFunction {
+    Handle_WasmExportedFunction::new_usize_ptr(value.base.location())
+}
+
+#[inline]
 pub unsafe fn UncheckedCast_WasmExportedFunction_JSAny(value: Handle_JSAny) -> Handle_WasmExportedFunction {
     Handle_WasmExportedFunction::new_usize_ptr(value.base.location())
 }
@@ -97,6 +102,15 @@ pub unsafe fn handle_CppGCManaged_ManagedData(
     isolate: *mut Isolate,
 ) -> Handle_CppGCManaged_ManagedData {
     Handle_CppGCManaged_ManagedData::new(object, isolate)
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_WasmExportedFunction_Object_DirectHandle_Object(
+    value: DirectHandle_Object,
+) -> DirectHandle_WasmExportedFunction {
+    DirectHandle_WasmExportedFunction::new_WasmExportedFunction(UncheckedCast_WasmExportedFunction_Object(
+        value.handle_,
+    ))
 }
 
 #[inline]

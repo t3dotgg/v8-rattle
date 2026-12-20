@@ -146,8 +146,7 @@ pub mod operand_type {
     pub const kRegOutPair: u8 = 20;
     pub const kRegOutTriple: u8 = 21;
     pub const kRegInOut: u8 = 22;
-    pub const kLast: u8 =
-        (-1i32 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1) as u8;
+    pub const kLast: u8 = 22;
 }
 
 pub type ImplicitRegisterUse = u8;
@@ -175,7 +174,7 @@ pub struct BytecodeOperands {
 }
 
 impl BytecodeOperands {
-    pub const kOperandScaleCount: i32 = 0 + 1 + 1 + 1;
+    pub const kOperandScaleCount: i32 = 3;
 
     #[inline]
     pub unsafe fn OperandScaleAsIndex(operand_scale: OperandScale) -> i32 { operand_scale as i32 >> 1 }

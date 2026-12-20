@@ -3835,7 +3835,7 @@ impl ExternalReferenceTable {
     // The number of stub cache external references, see AddStubCache.
     pub const kStubCacheReferenceCount: i32 = 6 * 4;
 
-    pub const kStatsCountersReferenceCount: i32 = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+    pub const kStatsCountersReferenceCount: i32 = 8;
 
     pub const kSizeIsolateIndependent: i32 = Self::kSpecialReferenceCount
         + Self::kExternalReferenceCountIsolateIndependent

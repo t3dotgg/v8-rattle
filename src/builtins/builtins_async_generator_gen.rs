@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-async-generator-gen.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -83,7 +84,6 @@ use crate::src::compiler::code_assembler::{
     TypedCodeAssemblerVariable_Object,
 };
 use crate::src::objects::contexts::Context;
-use crate::src::objects::instance_type::JS_ASYNC_GENERATOR_OBJECT_TYPE;
 use crate::src::objects::js_generator::{
     AsyncGeneratorRequest, JSAsyncGeneratorObject, JSGeneratorObject, JSGeneratorObject_ResumeMode,
 };
@@ -290,7 +290,7 @@ impl AsyncGeneratorBuiltinsAssembler {
                     receiver,
                     rt::EMPTY.as_ptr(),
                 )),
-                JS_ASYNC_GENERATOR_OBJECT_TYPE,
+                instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE,
             )),
             if_receiverisincompatible,
             goto_hint::kNone,

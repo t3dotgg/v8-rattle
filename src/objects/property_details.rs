@@ -221,13 +221,13 @@ impl Representation {
 
     #[inline]
     pub unsafe fn Mnemonic(self) -> *const i8 {
-        match self.kind_ {
-            0 /* kNone */ => return c"v".as_ptr(),
-            4 /* kTagged */ => return c"t".as_ptr(),
-            1 /* kSmi */ => return c"s".as_ptr(),
-            2 /* kDouble */ => return c"d".as_ptr(),
-            3 /* kHeapObject */ => return c"h".as_ptr(),
-            5 /* kWasmValue */ => return c"w".as_ptr(),
+        match self.kind_ as Representation_Kind {
+            Self::kNone => return c"v".as_ptr(),
+            Self::kTagged => return c"t".as_ptr(),
+            Self::kSmi => return c"s".as_ptr(),
+            Self::kDouble => return c"d".as_ptr(),
+            Self::kHeapObject => return c"h".as_ptr(),
+            Self::kWasmValue => return c"w".as_ptr(),
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")

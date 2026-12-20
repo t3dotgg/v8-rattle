@@ -11,10 +11,8 @@ use crate::src::base::macros::bit_cast_usize_f64;
 use crate::src::common::globals::kSystemPointerSize;
 use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::src::copies::base::logging::CmpEQImpl_BasePage_ptr_BasePage_ptr;
-use crate::src::copies::lib::array::array_u32_1032;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRootsPointerTable;
 use crate::src::handles::handles::{
     Handle_08de, Handle_2162, Handle_58d8, Handle_687d, Handle_HeapNumber, Handle_HeapObject, Handle_Object,
     Handle_ReadOnly_ArgumentsMarker, Handle_ReadOnly_ArrayList, Handle_ReadOnly_ByteArray, Handle_ReadOnly_Cell,
@@ -36,23 +34,19 @@ use crate::src::heap::base_page::BasePage;
 use crate::src::heap::heap::Heap;
 use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::objects::casting::{
-    Cast_HeapNumber_Object_Tagged, UncheckedCast_0a86, UncheckedCast_139a, UncheckedCast_2041, UncheckedCast_2e1a,
-    UncheckedCast_3e6b, UncheckedCast_3f00, UncheckedCast_5556, UncheckedCast_7de3, UncheckedCast_90ac,
-    UncheckedCast_90ad, UncheckedCast_90d0, UncheckedCast_ReadOnly_ArgumentsMarker_Object,
+    Cast_HeapNumber_Object_Tagged, UncheckedCast_139a, UncheckedCast_2041, UncheckedCast_3e6b, UncheckedCast_3f00,
+    UncheckedCast_5556, UncheckedCast_90ac, UncheckedCast_ReadOnly_ArgumentsMarker_Object,
     UncheckedCast_ReadOnly_ArrayList_Object, UncheckedCast_ReadOnly_ByteArray_Object,
-    UncheckedCast_ReadOnly_Cell_Object, UncheckedCast_ReadOnly_ContextCell_Object,
-    UncheckedCast_ReadOnly_DescriptorArray_Object, UncheckedCast_ReadOnly_EnumCache_Object,
-    UncheckedCast_ReadOnly_ExceptionHole_Object, UncheckedCast_ReadOnly_False_Object,
-    UncheckedCast_ReadOnly_FeedbackCell_Object, UncheckedCast_ReadOnly_FeedbackMetadata_Object,
-    UncheckedCast_ReadOnly_FixedArray_Object, UncheckedCast_ReadOnly_HashSeedWrapper_Object,
-    UncheckedCast_ReadOnly_HashTableHole_Object, UncheckedCast_ReadOnly_HeapNumber_Object,
-    UncheckedCast_ReadOnly_InterceptorInfo_Object, UncheckedCast_ReadOnly_Map_Object,
-    UncheckedCast_ReadOnly_NameDictionary_Object, UncheckedCast_ReadOnly_Null_Object,
-    UncheckedCast_ReadOnly_NumberDictionary_Object, UncheckedCast_ReadOnly_OptimizedOut_Object,
-    UncheckedCast_ReadOnly_OrderedHashMap_Object, UncheckedCast_ReadOnly_OrderedHashSet_Object,
-    UncheckedCast_ReadOnly_PromiseHole_Object, UncheckedCast_ReadOnly_PropertyArray_Object,
-    UncheckedCast_ReadOnly_PropertyCellHole_Object, UncheckedCast_ReadOnly_ScopeInfo_Object,
-    UncheckedCast_ReadOnly_StaleRegister_Object, UncheckedCast_ReadOnly_String__Object,
+    UncheckedCast_ReadOnly_Cell_Object, UncheckedCast_ReadOnly_DescriptorArray_Object,
+    UncheckedCast_ReadOnly_EnumCache_Object, UncheckedCast_ReadOnly_ExceptionHole_Object,
+    UncheckedCast_ReadOnly_False_Object, UncheckedCast_ReadOnly_FixedArray_Object,
+    UncheckedCast_ReadOnly_HashSeedWrapper_Object, UncheckedCast_ReadOnly_HashTableHole_Object,
+    UncheckedCast_ReadOnly_HeapNumber_Object, UncheckedCast_ReadOnly_InterceptorInfo_Object,
+    UncheckedCast_ReadOnly_Map_Object, UncheckedCast_ReadOnly_NameDictionary_Object,
+    UncheckedCast_ReadOnly_Null_Object, UncheckedCast_ReadOnly_NumberDictionary_Object,
+    UncheckedCast_ReadOnly_OptimizedOut_Object, UncheckedCast_ReadOnly_OrderedHashMap_Object,
+    UncheckedCast_ReadOnly_OrderedHashSet_Object, UncheckedCast_ReadOnly_PropertyArray_Object,
+    UncheckedCast_ReadOnly_ScopeInfo_Object, UncheckedCast_ReadOnly_String__Object,
     UncheckedCast_ReadOnly_Symbol_Object, UncheckedCast_ReadOnly_TdzHole_Object, UncheckedCast_ReadOnly_TheHole_Object,
     UncheckedCast_ReadOnly_True_Object, UncheckedCast_ReadOnly_Undefined_Object,
     UncheckedCast_ReadOnly_WasmNull_Object, UncheckedCast_ReadOnly_WeakArrayList_Object,
@@ -64,21 +58,31 @@ use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::tagged::{
     Tagged_1340, Tagged_HeapObject, Tagged_Map, Tagged_Object, Tagged_ReadOnly_ArgumentsMarker,
     Tagged_ReadOnly_ArrayList, Tagged_ReadOnly_Boolean, Tagged_ReadOnly_ByteArray, Tagged_ReadOnly_Cell,
-    Tagged_ReadOnly_ContextCell, Tagged_ReadOnly_DescriptorArray, Tagged_ReadOnly_EnumCache,
-    Tagged_ReadOnly_ExceptionHole, Tagged_ReadOnly_False, Tagged_ReadOnly_FeedbackCell,
-    Tagged_ReadOnly_FeedbackMetadata, Tagged_ReadOnly_FixedArray, Tagged_ReadOnly_HashSeedWrapper,
-    Tagged_ReadOnly_HashTableHole, Tagged_ReadOnly_HeapNumber, Tagged_ReadOnly_InterceptorInfo,
-    Tagged_ReadOnly_InternalizedString, Tagged_ReadOnly_Map, Tagged_ReadOnly_NameDictionary, Tagged_ReadOnly_Null,
-    Tagged_ReadOnly_NumberDictionary, Tagged_ReadOnly_OptimizedOut, Tagged_ReadOnly_OrderedHashMap,
-    Tagged_ReadOnly_OrderedHashSet, Tagged_ReadOnly_OrderedNameDictionary, Tagged_ReadOnly_PromiseHole,
-    Tagged_ReadOnly_PropertyArray, Tagged_ReadOnly_PropertyCellHole, Tagged_ReadOnly_RegisteredSymbolTable,
-    Tagged_ReadOnly_ScopeInfo, Tagged_ReadOnly_SelfReferenceMarker, Tagged_ReadOnly_StaleRegister,
-    Tagged_ReadOnly_String_, Tagged_ReadOnly_SwissNameDictionary, Tagged_ReadOnly_Symbol, Tagged_ReadOnly_TdzHole,
-    Tagged_ReadOnly_TerminationException, Tagged_ReadOnly_TheHole, Tagged_ReadOnly_True, Tagged_ReadOnly_Undefined,
-    Tagged_ReadOnly_UninitializedHole, Tagged_ReadOnly_WasmNull, Tagged_ReadOnly_WeakArrayList,
-    Tagged_ReadOnly_WeakFixedArray, Tagged_ad52, Tagged_ba1b, Tagged_eaed,
+    Tagged_ReadOnly_DescriptorArray, Tagged_ReadOnly_EnumCache, Tagged_ReadOnly_ExceptionHole, Tagged_ReadOnly_False,
+    Tagged_ReadOnly_FixedArray, Tagged_ReadOnly_HashSeedWrapper, Tagged_ReadOnly_HashTableHole,
+    Tagged_ReadOnly_HeapNumber, Tagged_ReadOnly_InterceptorInfo, Tagged_ReadOnly_InternalizedString,
+    Tagged_ReadOnly_Map, Tagged_ReadOnly_NameDictionary, Tagged_ReadOnly_Null, Tagged_ReadOnly_NumberDictionary,
+    Tagged_ReadOnly_OptimizedOut, Tagged_ReadOnly_OrderedHashMap, Tagged_ReadOnly_OrderedHashSet,
+    Tagged_ReadOnly_PropertyArray, Tagged_ReadOnly_RegisteredSymbolTable, Tagged_ReadOnly_ScopeInfo,
+    Tagged_ReadOnly_SelfReferenceMarker, Tagged_ReadOnly_String_, Tagged_ReadOnly_SwissNameDictionary,
+    Tagged_ReadOnly_Symbol, Tagged_ReadOnly_TdzHole, Tagged_ReadOnly_TerminationException, Tagged_ReadOnly_TheHole,
+    Tagged_ReadOnly_True, Tagged_ReadOnly_Undefined, Tagged_ReadOnly_WasmNull, Tagged_ReadOnly_WeakArrayList,
+    Tagged_ReadOnly_WeakFixedArray,
 };
 use crate::src::objects::visitors::{RootVisitor, RootVisitor_vtable, VisitorSynchronization, root};
+#[cfg(feature = "testing")]
+use crate::test_::common::copies::src::objects::casting::{
+    UncheckedCast_0a86, UncheckedCast_2e1a, UncheckedCast_7de3, UncheckedCast_90ad, UncheckedCast_90d0,
+    UncheckedCast_ReadOnly_ContextCell_Object, UncheckedCast_ReadOnly_FeedbackCell_Object,
+    UncheckedCast_ReadOnly_FeedbackMetadata_Object, UncheckedCast_ReadOnly_PromiseHole_Object,
+    UncheckedCast_ReadOnly_PropertyCellHole_Object, UncheckedCast_ReadOnly_StaleRegister_Object,
+};
+#[cfg(feature = "testing")]
+use crate::test_::common::copies::src::objects::tagged::{
+    Tagged_ReadOnly_ContextCell, Tagged_ReadOnly_FeedbackCell, Tagged_ReadOnly_FeedbackMetadata,
+    Tagged_ReadOnly_OrderedNameDictionary, Tagged_ReadOnly_PromiseHole, Tagged_ReadOnly_PropertyCellHole,
+    Tagged_ReadOnly_StaleRegister, Tagged_ReadOnly_UninitializedHole, Tagged_ad52, Tagged_ba1b, Tagged_eaed,
+};
 
 #[inline(always)]
 pub unsafe fn op_lt(lhs: RootIndex, rhs: RootIndex) -> bool { lhs < rhs }
@@ -6579,6 +6583,7 @@ impl ReadOnlyRoots {
     #[inline(always)]
     pub unsafe fn embedder_data_array_map(self) -> Tagged_ReadOnly_Map { self.unchecked_embedder_data_array_map() }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn empty_array_boilerplate_description(self) -> Tagged_eaed {
         self.unchecked_empty_array_boilerplate_description()
@@ -6590,6 +6595,7 @@ impl ReadOnlyRoots {
     #[inline(always)]
     pub unsafe fn empty_byte_array(self) -> Tagged_ReadOnly_ByteArray { self.unchecked_empty_byte_array() }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn empty_closure_feedback_cell_array(self) -> Tagged_ad52 {
         self.unchecked_empty_closure_feedback_cell_array()
@@ -6603,6 +6609,7 @@ impl ReadOnlyRoots {
     #[inline(always)]
     pub unsafe fn empty_enum_cache(self) -> Tagged_ReadOnly_EnumCache { self.unchecked_empty_enum_cache() }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn empty_feedback_metadata(self) -> Tagged_ReadOnly_FeedbackMetadata {
         self.unchecked_empty_feedback_metadata()
@@ -6616,6 +6623,7 @@ impl ReadOnlyRoots {
         self.unchecked_empty_function_scope_info()
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn empty_object_boilerplate_description(self) -> Tagged_ba1b {
         self.unchecked_empty_object_boilerplate_description()
@@ -6631,6 +6639,7 @@ impl ReadOnlyRoots {
         self.unchecked_empty_ordered_hash_set()
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn empty_ordered_property_dictionary(self) -> Tagged_ReadOnly_OrderedNameDictionary {
         self.unchecked_empty_ordered_property_dictionary()
@@ -7714,6 +7723,7 @@ impl ReadOnlyRoots {
     #[inline(always)]
     pub unsafe fn m_string(self) -> Tagged_ReadOnly_InternalizedString { self.unchecked_m_string() }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn many_closures_cell(self) -> Tagged_ReadOnly_FeedbackCell { self.unchecked_many_closures_cell() }
 
@@ -8179,6 +8189,7 @@ impl ReadOnlyRoots {
         self.unchecked_promise_handled_by_symbol()
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn promise_hole_value(self) -> Tagged_ReadOnly_PromiseHole { self.unchecked_promise_hole_value() }
 
@@ -8201,6 +8212,7 @@ impl ReadOnlyRoots {
     #[inline(always)]
     pub unsafe fn property_array_map(self) -> Tagged_ReadOnly_Map { self.unchecked_property_array_map() }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn property_cell_hole_value(self) -> Tagged_ReadOnly_PropertyCellHole {
         self.unchecked_property_cell_hole_value()
@@ -8572,6 +8584,7 @@ impl ReadOnlyRoots {
     #[inline(always)]
     pub unsafe fn stack_trace_info_map(self) -> Tagged_ReadOnly_Map { self.unchecked_stack_trace_info_map() }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn stale_register(self) -> Tagged_ReadOnly_StaleRegister { self.unchecked_stale_register() }
 
@@ -10370,6 +10383,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_Map_Object(self.object_at(root_index::kEmbedderDataArrayMap))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_empty_array_boilerplate_description(self) -> Tagged_eaed {
         UncheckedCast_7de3(self.object_at(root_index::kEmptyArrayBoilerplateDescription))
@@ -10385,6 +10399,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_ByteArray_Object(self.object_at(root_index::kEmptyByteArray))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_empty_closure_feedback_cell_array(self) -> Tagged_ad52 {
         UncheckedCast_90ad(self.object_at(root_index::kEmptyClosureFeedbackCellArray))
@@ -10400,6 +10415,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_EnumCache_Object(self.object_at(root_index::kEmptyEnumCache))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_empty_feedback_metadata(self) -> Tagged_ReadOnly_FeedbackMetadata {
         UncheckedCast_ReadOnly_FeedbackMetadata_Object(self.object_at(root_index::kEmptyFeedbackMetadata))
@@ -10415,6 +10431,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_ScopeInfo_Object(self.object_at(root_index::kEmptyFunctionScopeInfo))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_empty_object_boilerplate_description(self) -> Tagged_ba1b {
         UncheckedCast_2e1a(self.object_at(root_index::kEmptyObjectBoilerplateDescription))
@@ -10430,6 +10447,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_OrderedHashSet_Object(self.object_at(root_index::kEmptyOrderedHashSet))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_empty_ordered_property_dictionary(self) -> Tagged_ReadOnly_OrderedNameDictionary {
         UncheckedCast_0a86(self.object_at(root_index::kEmptyOrderedPropertyDictionary))
@@ -12055,6 +12073,7 @@ impl ReadOnlyRoots {
         UncheckedCast_2041(self.object_at(root_index::km_string))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_many_closures_cell(self) -> Tagged_ReadOnly_FeedbackCell {
         UncheckedCast_ReadOnly_FeedbackCell_Object(self.object_at(root_index::kManyClosuresCell))
@@ -12700,6 +12719,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_Symbol_Object(self.object_at(root_index::kpromise_handled_by_symbol))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_promise_hole_value(self) -> Tagged_ReadOnly_PromiseHole {
         UncheckedCast_ReadOnly_PromiseHole_Object(self.object_at(root_index::kPromiseHoleValue))
@@ -12730,6 +12750,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_Map_Object(self.object_at(root_index::kPropertyArrayMap))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_property_cell_hole_value(self) -> Tagged_ReadOnly_PropertyCellHole {
         UncheckedCast_ReadOnly_PropertyCellHole_Object(self.object_at(root_index::kPropertyCellHoleValue))
@@ -13235,6 +13256,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_Map_Object(self.object_at(root_index::kStackTraceInfoMap))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_stale_register(self) -> Tagged_ReadOnly_StaleRegister {
         UncheckedCast_ReadOnly_StaleRegister_Object(self.object_at(root_index::kStaleRegister))
@@ -13645,6 +13667,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_Map_Object(self.object_at(root_index::kUncompiledDataWithoutPreparseDataWithJobMap))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_undefined_context_cell(self) -> Tagged_ReadOnly_ContextCell {
         UncheckedCast_ReadOnly_ContextCell_Object(self.object_at(root_index::kUndefinedContextCell))
@@ -13700,6 +13723,7 @@ impl ReadOnlyRoots {
         UncheckedCast_ReadOnly_Symbol_Object(self.object_at(root_index::kuninitialized_symbol))
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn unchecked_uninitialized_value(self) -> Tagged_ReadOnly_UninitializedHole {
         UncheckedCast_90d0(self.object_at(root_index::kUninitializedValue))
@@ -14030,6 +14054,7 @@ impl ReadOnlyRoots {
         self.unchecked_uncompiled_data_without_preparse_data_with_job_map()
     }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn undefined_context_cell(self) -> Tagged_ReadOnly_ContextCell {
         self.unchecked_undefined_context_cell()
@@ -14069,6 +14094,7 @@ impl ReadOnlyRoots {
     #[inline(always)]
     pub unsafe fn uninitialized_symbol(self) -> Tagged_ReadOnly_Symbol { self.unchecked_uninitialized_symbol() }
 
+    #[cfg(feature = "testing")]
     #[inline(always)]
     pub unsafe fn uninitialized_value(self) -> Tagged_ReadOnly_UninitializedHole {
         self.unchecked_uninitialized_value()
@@ -14321,10 +14347,7 @@ impl ReadOnlyRoots {
 
     #[inline(always)]
     pub unsafe fn address_at(self, root_index: RootIndex) -> usize {
-        V8HeapCompressionScheme::DecompressTagged(*array_u32_1032::op_index(
-            StaticReadOnlyRootsPointerTable.p(),
-            root_index as usize,
-        ))
+        V8HeapCompressionScheme::DecompressTagged(crate::static_roots::AddressOf(root_index))
     }
 }
 
@@ -15528,11 +15551,8 @@ impl ReadOnlyRoots {
 
     pub unsafe fn InitFromStaticRootsTable(this: *mut Self, cage_base: usize) {
         let mut pos: RootIndex = root_index::kFirstReadOnlyRoot;
-        for element in rt::values(
-            array_u32_1032::begin(StaticReadOnlyRootsPointerTable.p()).__i_,
-            array_u32_1032::end(StaticReadOnlyRootsPointerTable.p()).__i_,
-        ) {
-            let ptr = V8HeapCompressionScheme::DecompressTagged(element);
+        while pos <= root_index::kLastReadOnlyRoot {
+            let ptr = V8HeapCompressionScheme::DecompressTagged(crate::static_roots::AddressOf(pos));
             *(*this).read_only_roots_.add(pos as usize) = ptr;
             op_inc(&raw mut pos);
         }
@@ -16692,1502 +16712,29 @@ pub mod root_index {
     pub const kRootListLength: u16 = 1146;
     pub const kFirstRoot: u16 = 0;
     pub const kLastRoot: u16 = (kRootListLength as i32 - 1) as u16;
-    pub const kReadOnlyRootsCount: u16 = 0
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1;
-    pub const kImmortalImmovableRootsCount: u16 = (kReadOnlyRootsCount as i32
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1) as u16;
+    pub const kReadOnlyRootsCount: u16 = 1032;
+    pub const kImmortalImmovableRootsCount: u16 = (kReadOnlyRootsCount as i32 + 79) as u16;
     pub const kFirstReadOnlyRoot: u16 = kFirstRoot;
     pub const kLastReadOnlyRoot: u16 = (kFirstReadOnlyRoot as i32 + kReadOnlyRootsCount as i32 - 1) as u16;
     pub const kFirstHeapNumberRoot: u16 = kNanValue;
     pub const kLastHeapNumberRoot: u16 = kSmiMaxValuePlusOne;
     pub const kFirstJSReceiverMapRoot: u16 = kJSMessageObjectMap;
-    pub const kSingleCharacterStringRootsCount: u16 = 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1;
+    pub const kSingleCharacterStringRootsCount: u16 = 256;
     pub const kFirstSingleCharacterString: u16 = kascii_nul_string;
     pub const kLastSingleCharacterString: u16 =
         (kFirstSingleCharacterString as i32 + kSingleCharacterStringRootsCount as i32 - 1) as u16;
     pub const kFirstNameForProtector: u16 = kconstructor_string;
-    pub const kNameForProtectorCount: u16 = 0 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+    pub const kNameForProtectorCount: u16 = 12;
     pub const kLastNameForProtector: u16 = (kFirstNameForProtector as i32 + kNameForProtectorCount as i32 - 1) as u16;
-    pub const kTrustedObjectMapRootsCount: u16 =
-        0 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+    pub const kTrustedObjectMapRootsCount: u16 = 27;
     pub const kFirstTrustedObjectMap: u16 = kAtomRegExpDataMap;
     pub const kLastTrustedObjectMap: u16 =
         (kFirstTrustedObjectMap as i32 + kTrustedObjectMapRootsCount as i32 - 1) as u16;
-    pub const kSerializableTrustedObjectMapRootsCount: u16 = 0 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+    pub const kSerializableTrustedObjectMapRootsCount: u16 = 7;
     pub const kFirstSerializableTrustedObjectMap: u16 = kBytecodeArrayMap;
     pub const kLastSerializableTrustedObjectMap: u16 =
         (kFirstSerializableTrustedObjectMap as i32 + kSerializableTrustedObjectMapRootsCount as i32 - 1) as u16;
-    pub const kMutableRootsCount: u16 = 0
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1;
+    pub const kMutableRootsCount: u16 = 106;
     pub const kFirstStrongRoot: u16 = (kLastReadOnlyRoot as i32 + 1) as u16;
     pub const kLastStrongRoot: u16 = (kFirstStrongRoot as i32 + kMutableRootsCount as i32 - 1) as u16;
     pub const kFirstStrongOrReadOnlyRoot: u16 = kFirstRoot;
@@ -18198,36 +16745,7 @@ pub mod root_index {
     pub const kFirstSmiRoot: u16 = (kLastStrongRoot as i32 + 1) as u16;
     pub const kLastSmiRoot: u16 = kLastRoot;
     pub const kFirstBuiltinWithSfiRoot: u16 = kProxyRevokeSharedFun;
-    pub const kLastBuiltinWithSfiRoot: u16 = (kFirstBuiltinWithSfiRoot as i32
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        - 1) as u16;
+    pub const kLastBuiltinWithSfiRoot: u16 = (kFirstBuiltinWithSfiRoot as i32 + 28 - 1) as u16;
 }
 
 // Represents a storage of V8 heap roots.

@@ -4481,8 +4481,7 @@ impl Runtime {
     pub const kInlineDeoptimizeNow: Runtime_FunctionId = 723;
     pub const kNumFunctions: Runtime_FunctionId = 724;
 
-    pub const kNumInlineFunctions: i32 =
-        1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+    pub const kNumInlineFunctions: i32 = 22;
 }
 
 pub type Runtime_IntrinsicType = u32;

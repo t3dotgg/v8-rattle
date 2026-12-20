@@ -4,6 +4,7 @@
 //
 // From tools/debug_helper/corruption-harness.cc
 
+use crate::instance_types;
 use crate::imports::{abort, cerr, stderr};
 use crate::include::libplatform::libplatform::{idle_task_support, in_process_stack_dumping, priority_mode};
 use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, ArrayBuffer_Allocator_vtable};
@@ -42,7 +43,6 @@ use crate::src::copies::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
 use crate::src::objects::casting::{Cast_JSFunction_JSReceiver_Tagged, Cast_Script_HeapObject_Tagged};
 use crate::src::objects::heap_object::{HeapObject, IsScript_Tagged_HeapObject};
-use crate::src::objects::instance_type::LAST_TYPE;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::map::Map;
 use crate::src::objects::script::Script;
@@ -162,7 +162,7 @@ pub unsafe fn CorruptObjectMapAndAbort(info: *const FunctionCallbackInfo_Value) 
     let obj_arg: Local_Object = FunctionCallbackInfo_Value::op_index(info, 0).As_Object();
     let target_object: Tagged_JSReceiver =
         Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const obj_arg), false).op_deref();
-    let kInvalidInstanceType = (LAST_TYPE as i32 + 1) as u16;
+    let kInvalidInstanceType = (instance_types::LAST_TYPE as i32 + 1) as u16;
     HeapObject::WriteField_u16(
         target_object.op_arrow() as *const HeapObject,
         offset_of!(Map, instance_type_),

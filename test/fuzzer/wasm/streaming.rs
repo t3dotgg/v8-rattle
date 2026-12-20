@@ -5,17 +5,23 @@
 // From test/fuzzer/wasm/streaming.cc
 
 use crate::include::libplatform::libplatform::message_loop_behavior;
+use crate::include::v8_context::Context_Scope;
+use crate::include::v8_internal::KB;
+use crate::include::v8_isolate::Isolate_Scope;
 use crate::lib::__memory::allocator::allocator_i8;
 use crate::lib::__memory::shared_ptr::{
     shared_ptr_CompilationResultResolver, shared_ptr_NativeModule, shared_ptr_StreamingDecoder, weak_ptr_NativeModule,
 };
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::string::string;
+use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
 use crate::lib::string_view::string_view;
+use crate::src::base::logging::V8_Fatal;
 use crate::src::base::unique_array::{UniqueArray_const_u8, UniqueArray_u8, UniqueCopyOf_Vector_const_u8};
 use crate::src::base::vector::Vector_const_u8;
+use crate::src::copies::base::logging::CmpEQImpl_u32_u32;
 use crate::src::copies::lib::__functional::function::__Cr_function_fn_68286;
 use crate::src::execution::isolate::Isolate;
+use crate::src::flags::flags::{FlagValue_usize, v8_flags};
 use crate::src::handles::handles::{
     DirectHandle_JSAny, DirectHandle_Object, DirectHandle_String_, DirectHandle_WasmModuleObject, HandleScope,
 };
@@ -32,6 +38,7 @@ use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_objects::WasmModuleObject;
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::test_::common::copies::lib::__memory::shared_ptr::make_shared_TestResolver_Isolate_ptr_ref_0;
+use crate::test_::common::wasm::fuzzer_common::EnableExperimentalWasmFeatures;
 use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
 
 // Some properties of the compilation result to check. Extend if needed.
@@ -343,4 +350,72 @@ pub unsafe fn CompileSync(
             &mut rt::scoped(WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow())).0,
         )),
     );
+}
+
+#[cfg(feature = "v8_simple_wasm_streaming_fuzzer")]
+pub unsafe fn LLVMFuzzerInitialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i32 {
+    FuzzerSupport::InitializeFuzzerSupport(argc, argv);
+    0
+}
+
+#[cfg(feature = "v8_simple_wasm_streaming_fuzzer")]
+pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
+    if size < 1 {
+        return 0;
+    }
+    let support = FuzzerSupport::Get();
+    let isolate = FuzzerSupport::GetIsolate(support);
+    let i_isolate = isolate as *mut Isolate;
+    let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
+    let _handle_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(isolate));
+    rt::local!(context_scope, Context_Scope);
+    Context_Scope::ctor(context_scope, FuzzerSupport::GetContext(support));
+    let _context_scope = rt::guard(context_scope);
+    // We explicitly enable staged/experimental WebAssembly features here to
+    // increase fuzzer coverage. For libfuzzer fuzzers it is not possible that the
+    // fuzzer enables the flag by itself.
+    EnableExperimentalWasmFeatures(isolate);
+    // Limit the maximum module size to avoid OOM.
+    FlagValue_usize::Set(&raw mut (*v8_flags.p()).wasm_max_module_size, (256 * KB) as usize);
+    let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
+    let data_vec = Vector_const_u8::new_u8_ptr(data, size.wrapping_sub(1));
+    let config = *data.add(size.wrapping_sub(1));
+    rt::local!(streaming_result, CompilationResult);
+    CompileStreaming(streaming_result, support, enabled_features, data_vec, config);
+    let _streaming_result = rt::guard(streaming_result);
+    rt::local!(sync_result, CompilationResult);
+    CompileSync(sync_result, i_isolate, enabled_features, data_vec);
+    let _sync_result = rt::guard(sync_result);
+    if (*streaming_result).failed != (*sync_result).failed {
+        let error_msg: *const i8 = if (*streaming_result).failed {
+            string::c_str(&raw const (*streaming_result).error_message)
+        } else {
+            string::c_str(&raw const (*sync_result).error_message)
+        };
+        V8_Fatal(
+            c"Streaming compilation did%s fail, sync compilation did%s. Error message: %s\n".as_ptr(),
+            rt::va!(
+                if (*streaming_result).failed { rt::EMPTY.as_ptr() } else { c" not".as_ptr() },
+                if (*sync_result).failed { rt::EMPTY.as_ptr() } else { c" not".as_ptr() },
+                error_msg
+            ),
+        );
+    }
+    if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
+        &raw const (*streaming_result).error_message,
+        &raw const (*sync_result).error_message,
+    ) {
+        V8_Fatal(
+            c"Error messages differ:\nstreaming: %s\n     sync: %s".as_ptr(),
+            rt::va!(
+                string::c_str(&raw const (*streaming_result).error_message),
+                string::c_str(&raw const (*sync_result).error_message)
+            ),
+        );
+    }
+    let _cmp = CmpEQImpl_u32_u32((*streaming_result).imported_functions, (*sync_result).imported_functions);
+    rt::check!(_cmp, V8_Fatal, c"streaming_result.imported_functions == sync_result.imported_functions");
+    let _cmp = CmpEQImpl_u32_u32((*streaming_result).declared_functions, (*sync_result).declared_functions);
+    rt::check!(_cmp, V8_Fatal, c"streaming_result.declared_functions == sync_result.declared_functions");
+    0
 }

@@ -4,6 +4,10 @@
   --dev             a quick build: no optimization, and debug assertions
   --profile FILE    how often each part of the code ran in a training (default: tools/profile/profile.txt; `no`: optimize without). The compiler optimizes by it,
                     and tools/layout puts the code into the order in which it runs. Not with --dev
+  --count WHAT      programs that count how often each part of them runs, for a new profile: `blocks` by a compiler with counters ($RATTLE_COUNTING, default:
+                    ~/rattle/counting), or `order` for tools/layout. Into out/count-WHAT
+  --renew           programs of the build also write lists that are source: Torque's builtins, the bytecodes' handlers, the instance types. If a change makes them others, this
+                    puts the new ones into the source and builds again. Without it that is an error
   --keep-builtins   the builtins and the snapshot stay as they are, if they are there. That saves half a minute after a change that can't matter to them. It is
                     wrong after one of the layout of heap objects, of what the builtins call, or of a compiler that makes them
   --out FOLDER      where all goes (default: out)
@@ -24,7 +28,7 @@ What it does, each step only if something that it reads has changed:
 out/release or out/dev has the programs with what they read: snapshot_blob.bin, icudtl.dat and, for the test runner, v8_build_config.json. `v8-rattle` is d8, by its
 own name. All else is in out/work, most of it for both kinds of build.
 """
-import argparse, concurrent.futures, fcntl, hashlib, json, os, re, shlex, shutil, subprocess, sys, time
+import argparse, concurrent.futures, fcntl, filecmp, hashlib, json, os, re, shlex, shutil, subprocess, sys, time
 
 source = os.path.dirname(os.path.realpath(__file__))
 # Rattle's crates, and which of the others each uses.
@@ -36,6 +40,10 @@ generated = {'regexp_special_case.rs': 'v8', 'torque_generated': 'builtins'}
 
 class Failed(Exception):
     pass
+
+
+class Renewed(Exception):
+    """The source has a new list, so the build begins again."""
 
 
 def files_below(path):
@@ -76,13 +84,14 @@ def write(path, text):
 
 class Build:
     def __init__(self, options):
-        self.options, self.how = options, 'dev' if options.dev else 'release'
+        self.options, self.how, self.count = options, 'dev' if options.dev else 'release', options.count
         self.out = os.path.abspath(options.out or f'{source}/out')
         self.work = f'{self.out}/work'
-        self.crate, self.third, self.tools, self.together = f'{self.work}/crate', f'{self.work}/third_party', f'{self.work}/tools', f'{self.out}/{self.how}'
+        self.crate, self.third, self.tools, self.together = f'{self.work}/crate', f'{self.work}/third_party', f'{self.work}/tools', f'{self.out}/{f"count-{self.count}" if self.count else self.how}'
         self.profile = None if options.dev or options.profile == 'no' else os.path.abspath(options.profile or f'{source}/tools/profile/profile.txt')
         self.threads = options.j or os.cpu_count()
         self.rattle = os.path.abspath(os.path.expanduser(options.rattle))
+        self.counting = os.path.abspath(os.path.expanduser(os.environ.get('RATTLE_COUNTING', '~/rattle/counting')))
         self.clang = os.path.abspath(options.clang) if options.clang else os.path.dirname(os.path.dirname(os.path.realpath(shutil.which('clang') or 'clang')))
         with open(f'{source}/build.json') as f:
             self.plan = json.load(f)
@@ -215,9 +224,9 @@ class Build:
 
     # ----------------------------------------------------------------------------------------------------------- rattle
 
-    def compile(self, step, crate, *arguments, cwd=source):
+    def compile(self, step, crate, *arguments, cwd=source, by=None):
         """The root of a crate is given from the folder `cwd`: a program has the paths of its source in the messages of what can't happen, and is the same wherever this tree is."""
-        return self.run([f'{self.rattle}/build/rattle', step, '--crate-name', crate, '--library-crates', ','.join(library), '--threads', str(self.threads), *arguments], cwd=cwd)
+        return self.run([f'{by or self.rattle}/build/rattle', step, '--crate-name', crate, '--library-crates', ','.join(library), '--threads', str(self.threads), *arguments], cwd=cwd)
 
     @staticmethod
     def interfaces(paths):
@@ -247,7 +256,7 @@ class Build:
 
         self.step('rattle', [f'{self.rattle}/build/rattle', f'{self.rattle}/library'], rattle_library, [f'{it}.rts' for it in self.library])
         for how in sorted({'dev', self.how}):
-            self.step(f'{how}/rt', [f'{it}.rti' for it in self.library] + [f'{source}/rt'], lambda: rt(how), [f'{self.rt(how)}.rtb'])
+            self.step(f'{how}/rt', [f'{it}.rti' for it in self.library] + [f'{source}/rt', f'{self.rattle}/build/rattle'], lambda: rt(how), [f'{self.rt(how)}.rtb'])
 
     def rt(self, how):
         return f'{self.work}/{how}/rt/rt'
@@ -274,7 +283,7 @@ class Build:
             self.compile('link', 'layout', '--unproved', '--output', self.layout, f'{at}/layout.rts')
             os.chmod(self.layout, 0o755)
 
-        self.step('layout', [layout, *(f'{it}.rtb' for it in self.library)], tool, [self.layout])
+        self.step('layout', [layout, *(f'{it}.rtb' for it in self.library), f'{self.rattle}/build/rattle'], tool, [self.layout])
         self.step('profile', [self.profile, names, *self.code()], lambda: self.run([sys.executable, names, 'unpack', self.profile, self.crate, self.counts, self.order]).strip(), [self.counts, self.order])
 
     def code(self, features=None):
@@ -283,64 +292,73 @@ class Build:
 
     def program(self, name, how, to):
         """Makes a program, or finds that it is as it should be, and puts it into the folder `to`. Gives its path."""
-        features, at, rt = self.plan['programs'][name], f'{self.work}/{how}/{name}', self.rt(how)
-        os.makedirs(at, exist_ok=True)
+        count = self.count if to == self.together else None
+        features, way, rt = self.plan['programs'][name], f'count-{count}' if count else how, self.rt(how)
+        at, checked = f'{self.work}/{way}/{name}', f'{self.work}/{how}/{name}/v8.rtb'
+        for it in at, os.path.dirname(checked):
+            os.makedirs(it, exist_ok=True)
         is_library = name.endswith('.so')
         builtins = f'{self.work}/embedded.S' if name in self.plan['with builtins'] and not is_library else f'{source}/src/snapshot/embedded/embedded-empty.S'
         by_profile = how == 'release' and self.profile is not None
+        by_order = by_profile and count != 'blocks'
+        compiler = self.counting if count == 'blocks' else self.rattle
+        pointers = f'{source}/tools/pointers.py'
         objects, laid = [f'{at}/v8.rts'] + ([f'{it}.rts' for it in [rt, *self.library]] if how == 'dev' else []), f'{at}/laid.rts'
 
         def bodies():
             self.compile('bodies', 'v8', *(word for it in ('rattle', *features) for word in ('--feature', f'v8/{it}')), *(['--no-debug-assertions', 'v8'] if how == 'release' else []),
-                         '--max-expanded-bytes', str(16 << 30), '--output', f'{at}/v8.rtb', '--export-output', f'{at}/v8.rtg',
+                         '--max-expanded-bytes', str(16 << 30), '--output', checked, '--export-output', f'{checked[:-1]}g',
                          *self.interfaces([self.library[0], self.library[-1], rt]), 'v8.rs', cwd=self.crate)
 
         def machine_code():
             if how == 'release':
                 by = ['--profile', self.counts] if by_profile else []
-                self.compile('object', 'v8', '-O3', '--whole-program', *by, '--output', objects[0], f'{at}/v8.rtb', f'{rt}.rtb', *(f'{it}.rtb' for it in self.library))
+                self.compile('object', 'v8', '-O3', '--whole-program', *by, '--output', objects[0], checked, f'{rt}.rtb', *(f'{it}.rtb' for it in self.library), by=compiler)
             else:
-                self.compile('object', 'v8', '--output', objects[0], f'{at}/v8.rtb', *(f'{it}.rtg' for it in [*self.library, rt]))
+                self.compile('object', 'v8', '--output', objects[0], checked, *(f'{it}.rtg' for it in [*self.library, rt]))
 
         def image():
             self.compile('imports', 'v8', '--output', f'{at}/imports.o', *objects)
-            native = [it for it in files_below(f'{source}/rt/native') if it.endswith(('.c', '.S'))] + [f'{source}/natives.c', builtins]
+            native = [it for it in files_below(f'{source}/rt/native') if it.endswith(('.c', '.S'))] + [f'{source}/natives.c', builtins, *([f'{source}/tools/profile/counters.c'] if count else [])]
             own = [f'{at}/{os.path.basename(it)}.o' for it in native]
             flags = ['-O2', '-fPIC', '-fno-omit-frame-pointer', '-ffunction-sections', '-fdata-sections', *(['-DRT_LIBRARY', '-fvisibility=hidden'] if is_library else [])]
-            kind, libraries = ['-static-pie'], ['-Wl,--start-lib', *self.objects, '-Wl,--end-lib']
+            kind, libraries = ['-static-pie', '-Wl,-z,pack-relative-relocs'], ['-Wl,--start-lib', *self.objects, '-Wl,--end-lib']
             if is_library:  # Other programs see its functions, but not those of the libraries in it, which they may have themselves. The linker hides what is from an archive.
                 kind = ['-shared', '-rdynamic', '-Wl,-z,defs', '-Wl,-z,nodelete', f'-Wl,-soname={name}', '-Wl,--exclude-libs,ALL']
                 libraries = ['-Wl,--start-group', f'{at}/libraries.a', *(it for it in self.objects if it.endswith('.a')), '-Wl,--end-group']
                 self.run([f'{self.clang}/bin/llvm-ar', 'rcsT', f'{at}/libraries.a', *(it for it in self.objects if it.endswith('.o'))])
             self.at_once(lambda it: self.run([f'{self.clang}/bin/clang', *flags, '-c', it[0], '-o', it[1]]), list(zip(native, own)))
             runtime = self.run([f'{self.clang}/bin/clang', '--target=x86_64-unknown-linux-gnu', '--rtlib=compiler-rt', '-print-libgcc-file-name']).strip()
-            self.run([f'{self.clang}/bin/clang++', f'{at}/imports.o', *own, '--target=x86_64-unknown-linux-gnu', *kind, '-nostdlib++', '-fuse-ld=lld', '-Wl,--build-id=fast',
-                      '-Wl,-z,noexecstack', '-Wl,-z,relro', '-Wl,-z,now', '-Wl,--icf=all', '-Wl,--gc-sections', '-Wl,--no-demangle', f'-Wl,-Map={at}/image.map',
+            self.run([f'{self.clang}/bin/clang++', f'{at}/imports.o', *own, *self.plan['link'], *kind, '-Wl,--icf=all', f'-Wl,-Map={at}/image.map',
                       *libraries, runtime, '-ldl', '-lpthread', '-lrt', '-lm', '-o', f'{at}/image'])
 
         def order():
+            if count:
+                return self.run([self.layout, 'count', objects[0], self.counts, laid]).strip().replace('\n', '; ')
             # With `--thread` no function needs r14 or r15 any more, and V8's machine code calls ours without a stub.
             how = [*([] if is_library else [f'--thread={thread_register(f"{at}/image")}']), *(['--no-fold'] if name in self.plan['not folded'] else [])]
             return self.run([self.layout, 'apply', *how, objects[0], self.order, laid]).strip().replace('\n', '; ')
 
         def link():
-            command = [f'{self.rattle}/build/rattle', 'link', '--crate-name', 'v8', '--library-crates', ','.join(library), '--threads', str(self.threads), '--unproved',
+            command = [f'{compiler}/build/rattle', 'link', '--crate-name', 'v8', '--library-crates', ','.join(library), '--threads', str(self.threads), '--unproved',
                        '--image', f'{at}/image', '--output', f'{at}/{name}']
-            if by_profile:
+            if by_order:
                 # What tools/layout writes has no list of its items, and the linker takes such a file only from a pipe.
                 self.run(['bash', '-c', f'exec {shlex.join(command)} <(cat {shlex.quote(laid)})'])
-                self.run([self.layout, 'check', laid, f'{at}/{name}'])
+                if not count:
+                    self.run([self.layout, 'check', laid, f'{at}/{name}'])
             else:
                 self.run([*command, *objects])
+            said = self.run([sys.executable, pointers, f'{at}/{name}']).strip()
             os.chmod(f'{at}/{name}', 0o755)
-            return f'{os.path.getsize(f"{at}/{name}") / 1e6:.0f} MB'
+            return f'{os.path.getsize(f"{at}/{name}") / 1e6:.0f} MB; {said}'
 
-        self.step(f'{how}/{name}/bodies', [*self.code(features), f'{rt}.rti', ' '.join(features)], bodies, [f'{at}/v8.rtb'])
-        self.step(f'{how}/{name}/machine code', [f'{at}/v8.rtb', f'{rt}.rtb', *([self.counts] if by_profile else [])], machine_code, [objects[0]])
-        self.step(f'{how}/{name}/image', [*objects, *self.objects, builtins, f'{source}/rt/native', f'{source}/natives.c', f'by {self.clang}'], image, [f'{at}/image'])
-        if by_profile:
-            self.step(f'{how}/{name}/order', [objects[0], self.order, self.layout, f'{at}/image'], order, [laid])
-        self.step(f'{how}/{name}/link', [laid if by_profile else objects[0], *objects[1:], f'{at}/image'], link, [f'{at}/{name}'])
+        self.step(f'{how}/{name}/bodies', [*self.code(features), f'{rt}.rti', f'{self.rattle}/build/rattle', ' '.join(features)], bodies, [checked])
+        self.step(f'{way}/{name}/machine code', [checked, f'{rt}.rtb', f'{compiler}/build/rattle', *([self.counts] if by_profile else [])], machine_code, [objects[0]])
+        self.step(f'{way}/{name}/image', [*objects, *self.objects, builtins, f'{source}/rt/native', f'{source}/natives.c', f'by {self.clang}', *self.plan['link']], image, [f'{at}/image'])
+        if by_order:
+            self.step(f'{way}/{name}/order', [objects[0], self.counts if count else self.order, self.layout, f'{at}/image'], order, [laid])
+        self.step(f'{way}/{name}/link', [laid if by_order else objects[0], *objects[1:], f'{at}/image', pointers], link, [f'{at}/{name}'])
         self.link(f'{at}/{name}', f'{to}/{name}')
         return f'{to}/{name}'
 
@@ -357,23 +375,39 @@ class Build:
     def tool(self, name):
         return self.program(name, 'dev', self.tools)
 
+    def listed(self, new, program):
+        """The source has a list that a program of the build also writes, so that nobody has to count. Both have to be the same, or a change is only half made."""
+        old = self.plan['lists'][os.path.basename(new)]
+        if filecmp.cmp(new, f'{source}/{old}', shallow=False):
+            return
+        if not self.options.renew:
+            raise Failed(f'{program} writes another {old} from this source: {new}. If a change of yours is meant to do that, build with --renew')
+        shutil.copyfile(new, f'{source}/{old}')
+        raise Renewed(f'{old} is new, by {program}')
+
     def generators(self):
+        handlers, lister = f'{self.work}/lists/bytecode_handlers.rs', self.tool('bytecode_builtins_list_generator')
+        self.step('bytecode handlers', [lister], lambda: os.makedirs(os.path.dirname(handlers), exist_ok=True) or self.run([lister, handlers]) and '', [handlers])
+        self.listed(handlers, 'bytecode_builtins_list_generator')
+
         special_case = self.tool('gen-regexp-special-case')
         to = f'{self.crate}/regexp_special_case.rs'
         self.step('special case', [special_case], lambda: self.run([special_case, to]) and '', [to])
 
         layouts, metagen = f'{self.work}/layouts', self.tool('metagen')
-        self.step('layouts', [metagen], lambda: os.makedirs(layouts, exist_ok=True) or self.run([metagen, layouts]) and '', [f'{layouts}/layouts.json'])
+        types = f'{layouts}/instance_types_of_classes.rs'
+        self.step('layouts', [metagen], lambda: os.makedirs(layouts, exist_ok=True) or self.run([metagen, layouts]) and '', [f'{layouts}/layouts.json', types])
+        self.listed(types, 'metagen')
 
-        torque, builtins, files = self.tool('torque'), f'{self.crate}/torque_generated', self.plan['torque files']
+        torque, builtins, new, files = self.tool('torque'), f'{self.crate}/torque_generated', f'{self.work}/torque_generated', self.plan['torque files']
+        of_all = f'{new}/torque_builtins.rs'
 
         def of_torque():
-            new = f'{self.work}/torque_generated'
             shutil.rmtree(new, ignore_errors=True)
             for it in files:  # Torque makes no folders
                 os.makedirs(f"{new}/{os.path.dirname(it.removeprefix('src/')).replace('-', '_')}", exist_ok=True)
             self.run([torque, '-output-rust', '-o', new, '-v8-root', source, '-layout-json', f'{layouts}/layouts.json', '-use-cpp-layouts', *files])
-            of = {os.path.relpath(it, new) for it in files_below(new) if it.endswith('.rs')}
+            of = {os.path.relpath(it, new) for it in files_below(new) if it.endswith('.rs') and it != of_all}
             for it in files_below(builtins) if os.path.isdir(builtins) else []:
                 if os.path.relpath(it, builtins) not in of:
                     os.remove(it)
@@ -382,7 +416,8 @@ class Build:
                     write(f'{builtins}/{it}', f.read())
             return f'{len(of)} files from {len(files)}'
 
-        self.step('builtins in Rattle', [torque, f'{layouts}/layouts.json', *(f'{source}/{it}' for it in files)], of_torque, [f'{builtins}/mod.rs'])
+        self.step('builtins in Rattle', [torque, f'{layouts}/layouts.json', *(f'{source}/{it}' for it in files)], of_torque, [f'{builtins}/mod.rs', of_all])
+        self.listed(of_all, 'torque')
 
     def snapshot(self):
         """The builtins' machine code and the heap of a new context."""
@@ -421,6 +456,8 @@ def arguments(words=None):
     p.add_argument('--out')
     p.add_argument('--dev', action='store_true')
     p.add_argument('--profile')
+    p.add_argument('--count', choices=['blocks', 'order'])
+    p.add_argument('--renew', action='store_true')
     p.add_argument('--keep-builtins', action='store_true')
     p.add_argument('--rattle', default=os.environ.get('RATTLE', '~/rattle/now'))
     p.add_argument('--clang', default=os.environ.get('CLANG'))
@@ -440,7 +477,12 @@ def main():
         every = build.plan['programs']
         if unknown := [it for it in options.programs if it not in every and it != 'all']:
             raise Failed(f"no program {', '.join(unknown)}. There are: {', '.join(every)}")
-        build.all(list(every) if 'all' in options.programs else options.programs or build.plan['tested'])
+        while True:
+            try:
+                build.all(list(every) if 'all' in options.programs else options.programs or build.plan['tested'])
+                break
+            except Renewed as it:
+                print(f'{it}. Again from the start')
     except Failed as failure:
         sys.exit(f'build.py: {failure}')
     print(f'{time.time() - start:7.1f} s in all; {build.together}')

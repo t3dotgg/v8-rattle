@@ -5,10 +5,11 @@
 //
 // From src/objects/objects-inl.h, src/objects/objects.cc, src/objects/objects.h
 
+use crate::instance_types;
 use crate::copies::src::base::overflowing_math::NegateWithWraparound_i32;
 use crate::imports::stdout;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
-use crate::include::v8_internal::{Internals, kHeapObjectTag};
+use crate::include::v8_internal::kHeapObjectTag;
 use crate::include::v8_isolate::Isolate_UseCounterFeature;
 use crate::include::v8_maybe::{
     Just_ComparisonResult, Just_PropertyAttributes, Just_ShouldThrow, Just_ShouldThrow_148, Just_bool, Just_bool_148,
@@ -278,94 +279,9 @@ use crate::src::objects::heap_object::{
 };
 use crate::src::objects::hole::Hole;
 use crate::src::objects::instance_type::{
-    ACCESSOR_INFO_TYPE, ACCESSOR_PAIR_TYPE, ACCESS_CHECK_INFO_TYPE, ALIASED_ARGUMENTS_ENTRY_TYPE, ALLOCATION_SITE_TYPE,
-    ARRAY_BOILERPLATE_DESCRIPTION_TYPE, ARRAY_LIST_TYPE, ASYNC_GENERATOR_REQUEST_TYPE, ASYNC_RESUME_TASK_TYPE,
-    ATOM_REG_EXP_DATA_TYPE, AWAIT_CONTEXT_TYPE, BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, BIGINT_TYPE,
-    BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, BIG_INT_BASE_TYPE, BLOCK_CONTEXT_TYPE, BREAK_POINT_INFO_TYPE,
-    BREAK_POINT_TYPE, BYTECODE_ARRAY_TYPE, BYTECODE_WRAPPER_TYPE, BYTE_ARRAY_TYPE, CALLABLE_TASK_TYPE,
-    CALLBACK_TASK_TYPE, CALL_SITE_INFO_TYPE, CATCH_CONTEXT_TYPE, CELL_TYPE, CLASS_BOILERPLATE_TYPE,
-    CLASS_POSITIONS_TYPE, CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, CODE_TYPE, CODE_WRAPPER_TYPE, CONS_ONE_BYTE_STRING_TYPE,
-    CONS_TWO_BYTE_STRING_TYPE, CONTEXT_CELL_TYPE, COVERAGE_INFO_TYPE, CPP_GCMANAGED_BASE_TYPE,
-    CPP_HEAP_EXTERNAL_OBJECT_TYPE, DEBUG_EVALUATE_CONTEXT_TYPE, DEBUG_INFO_TYPE, DEBUG_SCRIPT_SCOPE_INFO_TYPE,
-    DESCRIPTOR_ARRAY_TYPE, DICTIONARY_TEMPLATE_INFO_TYPE, DOUBLE_STRING_CACHE_TYPE, EMBEDDER_DATA_ARRAY_TYPE,
-    ENUM_CACHE_TYPE, EPHEMERON_HASH_TABLE_TYPE, ERROR_STACK_DATA_TYPE, EVAL_CONTEXT_TYPE,
-    EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, FEEDBACK_CELL_TYPE, FEEDBACK_METADATA_TYPE,
-    FEEDBACK_VECTOR_TYPE, FILLER_TYPE, FIRST_CONTEXT_TYPE, FIRST_FIXED_ARRAY_TYPE, FIRST_WEAK_FIXED_ARRAY_TYPE,
-    FIXED_ARRAY_TYPE, FIXED_DOUBLE_ARRAY_TYPE, FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, FOREIGN_TYPE,
-    FOR_IN_ENUMERATOR_HOLDER_TYPE, FREE_SPACE_TYPE, FUNCTION_CONTEXT_TYPE, FUNCTION_TEMPLATE_INFO_TYPE,
-    FUNCTION_TEMPLATE_RARE_DATA_TYPE, GLOBAL_DICTIONARY_TYPE, HASH_SEED_WRAPPER_TYPE, HASH_TABLE_TYPE,
-    HEAP_NUMBER_TYPE, HOLE_TYPE, INSTRUCTION_STREAM_TYPE, INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, INTERCEPTOR_INFO_TYPE,
-    INTERNALIZED_ONE_BYTE_STRING_TYPE, INTERNALIZED_TWO_BYTE_STRING_TYPE, INTERPRETER_DATA_TYPE, IR_REG_EXP_DATA_TYPE,
     InstanceType, IsBigInt_InstanceType, IsHeapNumber_InstanceType, IsJSApiObject_InstanceType, IsJSReceiverMap,
     IsMap_InstanceType, IsName_InstanceType, IsOddball_InstanceType, IsScopeInfo_InstanceType, IsScript_InstanceType,
-    IsSharedFunctionInfo_InstanceType, IsTemplateInfo_InstanceType, JS_API_OBJECT_TYPE, JS_ARGUMENTS_OBJECT_TYPE,
-    JS_ARRAY_BUFFER_TYPE, JS_ARRAY_CONSTRUCTOR_TYPE, JS_ARRAY_ITERATOR_PROTOTYPE_TYPE, JS_ARRAY_ITERATOR_TYPE,
-    JS_ARRAY_TYPE, JS_ASYNC_DISPOSABLE_STACK_TYPE, JS_ASYNC_FROM_SYNC_ITERATOR_TYPE, JS_ASYNC_FUNCTION_OBJECT_TYPE,
-    JS_ASYNC_GENERATOR_OBJECT_TYPE, JS_BOUND_FUNCTION_TYPE, JS_CLASS_CONSTRUCTOR_TYPE, JS_COLLATOR_TYPE,
-    JS_CONTEXT_EXTENSION_OBJECT_TYPE, JS_DATA_VIEW_TYPE, JS_DATE_TIME_FORMAT_TYPE, JS_DATE_TYPE,
-    JS_DEFERRED_MODULE_NAMESPACE_TYPE, JS_DETACHED_TYPED_ARRAY_TYPE, JS_DISPLAY_NAMES_TYPE,
-    JS_DISPOSABLE_STACK_BASE_TYPE, JS_DURATION_FORMAT_TYPE, JS_ERROR_TYPE, JS_EXTERNAL_OBJECT_TYPE,
-    JS_FINALIZATION_REGISTRY_TYPE, JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE, JS_FUNCTION_WITH_PROTOTYPE_TYPE,
-    JS_GENERATOR_OBJECT_TYPE, JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE, JS_ITERATOR_CONCAT_HELPER_TYPE,
-    JS_ITERATOR_DROP_HELPER_TYPE, JS_ITERATOR_FILTER_HELPER_TYPE, JS_ITERATOR_FLAT_MAP_HELPER_TYPE,
-    JS_ITERATOR_MAP_HELPER_TYPE, JS_ITERATOR_PROTOTYPE_TYPE, JS_ITERATOR_TAKE_HELPER_TYPE, JS_ITERATOR_ZIP_HELPER_TYPE,
-    JS_ITERATOR_ZIP_KEYED_HELPER_TYPE, JS_LAST_DUMMY_API_OBJECT_TYPE, JS_LIST_FORMAT_TYPE, JS_LOCALE_TYPE,
-    JS_MAP_ITERATOR_PROTOTYPE_TYPE, JS_MAP_KEY_ITERATOR_TYPE, JS_MAP_KEY_VALUE_ITERATOR_TYPE, JS_MAP_TYPE,
-    JS_MAP_VALUE_ITERATOR_TYPE, JS_MESSAGE_OBJECT_TYPE, JS_MODULE_NAMESPACE_TYPE, JS_NUMBER_FORMAT_TYPE,
-    JS_OBJECT_PROTOTYPE_TYPE, JS_OBJECT_TYPE, JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE, JS_PLURAL_RULES_TYPE,
-    JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_CONSTRUCTOR_TYPE, JS_PROMISE_PROTOTYPE_TYPE, JS_PROMISE_TYPE, JS_PROXY_TYPE,
-    JS_RAB_GSAB_DATA_VIEW_TYPE, JS_RAW_JSON_TYPE, JS_REG_EXP_CONSTRUCTOR_TYPE, JS_REG_EXP_PROTOTYPE_TYPE,
-    JS_REG_EXP_STRING_ITERATOR_TYPE, JS_REG_EXP_TYPE, JS_RELATIVE_TIME_FORMAT_TYPE, JS_SEGMENTER_TYPE,
-    JS_SEGMENTS_TYPE, JS_SEGMENT_ITERATOR_TYPE, JS_SET_ITERATOR_PROTOTYPE_TYPE, JS_SET_KEY_VALUE_ITERATOR_TYPE,
-    JS_SET_PROTOTYPE_TYPE, JS_SET_TYPE, JS_SET_VALUE_ITERATOR_TYPE, JS_SHADOW_REALM_TYPE, JS_SPECIAL_API_OBJECT_TYPE,
-    JS_STRING_ITERATOR_PROTOTYPE_TYPE, JS_STRING_ITERATOR_TYPE, JS_SYNC_DISPOSABLE_STACK_TYPE,
-    JS_TEMPORAL_DURATION_TYPE, JS_TEMPORAL_INSTANT_TYPE, JS_TEMPORAL_PLAIN_DATE_TIME_TYPE, JS_TEMPORAL_PLAIN_DATE_TYPE,
-    JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE, JS_TEMPORAL_PLAIN_TIME_TYPE, JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
-    JS_TEMPORAL_ZONED_DATE_TIME_TYPE, JS_TYPED_ARRAY_PROTOTYPE_TYPE, JS_TYPED_ARRAY_TYPE, JS_V8_BREAK_ITERATOR_TYPE,
-    JS_VALID_ITERATOR_WRAPPER_TYPE, JS_WEAK_MAP_TYPE, JS_WEAK_REF_TYPE, JS_WEAK_SET_TYPE, JS_WRAPPED_FUNCTION_TYPE,
-    LAST_CONTEXT_TYPE, LAST_CUSTOM_ELEMENTS_RECEIVER, LAST_FIXED_ARRAY_TYPE, LAST_SPECIAL_RECEIVER_TYPE,
-    LAST_WEAK_FIXED_ARRAY_TYPE, LOAD_HANDLER_TYPE, MAP_TYPE, MEGA_DOM_HANDLER_TYPE, MODULE_CONTEXT_TYPE,
-    MODULE_REQUEST_TYPE, NAME_DICTIONARY_TYPE, NAME_TO_INDEX_HASH_TABLE_TYPE, NATIVE_CONTEXT_TYPE,
-    NUMBER_DICTIONARY_TYPE, OBJECT_BOILERPLATE_DESCRIPTION_TYPE, OBJECT_TEMPLATE_INFO_TYPE, ODDBALL_TYPE,
-    ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE, ORDERED_HASH_MAP_TYPE, ORDERED_HASH_SET_TYPE, ORDERED_NAME_DICTIONARY_TYPE,
-    PREPARSE_DATA_TYPE, PROMISE_CAPABILITY_TYPE, PROMISE_FULFILL_REACTION_JOB_TASK_TYPE, PROMISE_REACTION_TYPE,
-    PROMISE_REJECT_REACTION_JOB_TASK_TYPE, PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE, PROPERTY_ARRAY_TYPE,
-    PROPERTY_CELL_TYPE, PROPERTY_DESCRIPTOR_OBJECT_TYPE, PROTECTED_FIXED_ARRAY_TYPE, PROTECTED_WEAK_FIXED_ARRAY_TYPE,
-    PROTOTYPE_INFO_TYPE, PROTOTYPE_SHARED_CLOSURE_INFO_TYPE, REGISTERED_SYMBOL_TABLE_TYPE,
-    REG_EXP_BOILERPLATE_DESCRIPTION_TYPE, REG_EXP_DATA_TYPE, REG_EXP_DATA_WRAPPER_TYPE, REG_EXP_MATCH_INFO_TYPE,
-    SCOPE_INFO_TYPE, SCRIPT_CONTEXT_TABLE_TYPE, SCRIPT_CONTEXT_TYPE, SCRIPT_OR_MODULE_TYPE, SCRIPT_TYPE,
-    SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE, SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE, SHARED_FUNCTION_INFO_TYPE, SHARED_FUNCTION_INFO_WRAPPER_TYPE,
-    SHARED_SEQ_ONE_BYTE_STRING_TYPE, SHARED_SEQ_TWO_BYTE_STRING_TYPE, SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, SIMPLE_NAME_DICTIONARY_TYPE, SIMPLE_NUMBER_DICTIONARY_TYPE,
-    SLICED_ONE_BYTE_STRING_TYPE, SLICED_TWO_BYTE_STRING_TYPE, SLOPPY_ARGUMENTS_ELEMENTS_TYPE,
-    SMALL_ORDERED_HASH_MAP_TYPE, SMALL_ORDERED_HASH_SET_TYPE, SMALL_ORDERED_NAME_DICTIONARY_TYPE, SORT_STATE_TYPE,
-    SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE, SOURCE_TEXT_MODULE_TYPE, STACK_FRAME_INFO_TYPE, STACK_TRACE_INFO_TYPE,
-    STORE_HANDLER_TYPE, SWISS_NAME_DICTIONARY_TYPE, SYMBOL_TYPE, SYNTHETIC_MODULE_TYPE,
-    TEMPLATE_OBJECT_DESCRIPTION_TYPE, THIN_ONE_BYTE_STRING_TYPE, THIN_TWO_BYTE_STRING_TYPE, TRANSITION_ARRAY_TYPE,
-    TRUSTED_BYTE_ARRAY_TYPE, TRUSTED_FIXED_ARRAY_TYPE, TRUSTED_FOREIGN_TYPE, TRUSTED_WEAK_FIXED_ARRAY_TYPE,
-    TUPLE2_TYPE, TURBOFAN_BITSET_TYPE_TYPE, TURBOFAN_HEAP_CONSTANT_TYPE_TYPE, TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE,
-    TURBOFAN_RANGE_TYPE_TYPE, TURBOFAN_UNION_TYPE_TYPE, TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE,
-    TURBOSHAFT_FLOAT64_SET_TYPE_TYPE, TURBOSHAFT_WORD32_RANGE_TYPE_TYPE, TURBOSHAFT_WORD32_SET_TYPE_TYPE,
-    TURBOSHAFT_WORD64_RANGE_TYPE_TYPE, TURBOSHAFT_WORD64_SET_TYPE_TYPE, UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
-    UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE, UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, UNINITIALIZED_HEAP_NUMBER_TYPE, WASM_ARRAY_TYPE,
-    WASM_CAPI_FUNCTION_DATA_TYPE, WASM_CONTINUATION_OBJECT_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_CUSTOM_MAP_WRAPPER_TYPE,
-    WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE, WASM_DISPATCH_TABLE_TYPE, WASM_EXCEPTION_PACKAGE_TYPE,
-    WASM_EXCEPTION_TAG_TYPE, WASM_EXPORTED_FUNCTION_DATA_TYPE, WASM_FAST_API_CALL_DATA_TYPE, WASM_FUNCTION_DATA_TYPE,
-    WASM_FUNC_REF_TYPE, WASM_GLOBAL_OBJECT_TYPE, WASM_IMPORT_DATA_TYPE, WASM_INSTANCE_OBJECT_TYPE,
-    WASM_INTERNAL_FUNCTION_TYPE, WASM_MEMORY_OBJECT_TYPE, WASM_MODULE_OBJECT_TYPE, WASM_NULL_TYPE,
-    WASM_RESUME_DATA_TYPE, WASM_STACK_OBJECT_TYPE, WASM_STRING_VIEW_ITER_TYPE, WASM_STRUCT_TYPE,
-    WASM_SUSPENDER_OBJECT_TYPE, WASM_SUSPENDING_OBJECT_TYPE, WASM_TABLE_OBJECT_TYPE, WASM_TAG_OBJECT_TYPE,
-    WASM_TRUSTED_INSTANCE_DATA_TYPE, WASM_TYPE_INFO_TYPE, WASM_VALUE_OBJECT_TYPE, WEAK_ARRAY_LIST_TYPE, WEAK_CELL_TYPE,
-    WEAK_FIXED_ARRAY_TYPE, WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, WITH_CONTEXT_TYPE,
+    IsSharedFunctionInfo_InstanceType, IsTemplateInfo_InstanceType,
 };
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
@@ -2145,7 +2061,7 @@ impl JSArray {
 
 #[inline]
 pub unsafe fn IsSpecialReceiverInstanceType(instance_type: InstanceType) -> bool {
-    instance_type <= LAST_SPECIAL_RECEIVER_TYPE
+    instance_type <= instance_types::LAST_SPECIAL_RECEIVER_TYPE
 }
 
 // This should be in objects/map-inl.h, but can't, because of a cyclic
@@ -2158,7 +2074,7 @@ pub unsafe fn IsSpecialReceiverMap(map: Tagged_Map) -> bool {
 
 #[inline]
 pub unsafe fn IsCustomElementsReceiverInstanceType(instance_type: InstanceType) -> bool {
-    instance_type <= LAST_CUSTOM_ELEMENTS_RECEIVER
+    instance_type <= instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER
 }
 
 // This should be in objects/map-inl.h, but can't, because of a cyclic
@@ -2193,9 +2109,9 @@ impl HeapObject {
         // TODO(ishell, v8:8875): Consider using aligned allocations for BigInt.
         if *InSharedSpace::to_bool_ref(&raw const in_shared_space) {
             let instance_type = Map::instance_type(map.op_arrow()) as i32;
-            if instance_type == WASM_STRUCT_TYPE as i32
-                || instance_type == WASM_ARRAY_TYPE as i32
-                || instance_type == WASM_CUSTOM_MAP_TYPE as i32
+            if instance_type == instance_types::WASM_STRUCT_TYPE as i32
+                || instance_type == instance_types::WASM_ARRAY_TYPE as i32
+                || instance_type == instance_types::WASM_CUSTOM_MAP_TYPE as i32
             {
                 return kDoubleAligned;
             }
@@ -2545,29 +2461,29 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
         let _ss = rt::guard(ss);
         ostream::op_shl_i32(
             op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"[api object] ".as_ptr()),
-            (instance_type as i16 as i32).wrapping_sub(Internals::kFirstJSApiObjectType),
+            (instance_type as i16 as i32).wrapping_sub(crate::instance_types::api::kFirstJSApiObjectType),
         );
         stringstream::str__const(ret, ss);
         return;
     }
     match instance_type {
-        INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+        instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+        instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+        instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+        instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+        instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(
                 ret,
                 c"UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(),
@@ -2575,7 +2491,7 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
             );
             return;
         }
-        UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+        instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(
                 ret,
                 c"UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(),
@@ -2583,275 +2499,275 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
             );
             return;
         }
-        SEQ_TWO_BYTE_STRING_TYPE => {
+        instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CONS_TWO_BYTE_STRING_TYPE => {
+        instance_types::CONS_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"CONS_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        EXTERNAL_TWO_BYTE_STRING_TYPE => {
+        instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SLICED_TWO_BYTE_STRING_TYPE => {
+        instance_types::SLICED_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SLICED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        THIN_TWO_BYTE_STRING_TYPE => {
+        instance_types::THIN_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"THIN_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SEQ_ONE_BYTE_STRING_TYPE => {
+        instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CONS_ONE_BYTE_STRING_TYPE => {
+        instance_types::CONS_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        EXTERNAL_ONE_BYTE_STRING_TYPE => {
+        instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SLICED_ONE_BYTE_STRING_TYPE => {
+        instance_types::SLICED_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        THIN_ONE_BYTE_STRING_TYPE => {
+        instance_types::THIN_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+        instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+        instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
+        instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SHARED_SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+        instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
+        instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SHARED_SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+        instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+        instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+        instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
             string::ctor_0(ret, c"SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SYMBOL_TYPE => {
+        instance_types::SYMBOL_TYPE => {
             string::ctor_0(ret, c"SYMBOL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BIG_INT_BASE_TYPE => {
+        instance_types::BIG_INT_BASE_TYPE => {
             string::ctor_0(ret, c"BIG_INT_BASE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        HEAP_NUMBER_TYPE => {
+        instance_types::HEAP_NUMBER_TYPE => {
             string::ctor_0(ret, c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ODDBALL_TYPE => {
+        instance_types::ODDBALL_TYPE => {
             string::ctor_0(ret, c"ODDBALL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
+        instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
             string::ctor_0(ret, c"PROMISE_FULFILL_REACTION_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
+        instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
             string::ctor_0(ret, c"PROMISE_REJECT_REACTION_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ASYNC_RESUME_TASK_TYPE => {
+        instance_types::ASYNC_RESUME_TASK_TYPE => {
             string::ctor_0(ret, c"ASYNC_RESUME_TASK_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CALLABLE_TASK_TYPE => {
+        instance_types::CALLABLE_TASK_TYPE => {
             string::ctor_0(ret, c"CALLABLE_TASK_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CALLBACK_TASK_TYPE => {
+        instance_types::CALLBACK_TASK_TYPE => {
             string::ctor_0(ret, c"CALLBACK_TASK_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
+        instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
             string::ctor_0(ret, c"PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        LOAD_HANDLER_TYPE => {
+        instance_types::LOAD_HANDLER_TYPE => {
             string::ctor_0(ret, c"LOAD_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        STORE_HANDLER_TYPE => {
+        instance_types::STORE_HANDLER_TYPE => {
             string::ctor_0(ret, c"STORE_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ACCESS_CHECK_INFO_TYPE => {
+        instance_types::ACCESS_CHECK_INFO_TYPE => {
             string::ctor_0(ret, c"ACCESS_CHECK_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ACCESSOR_PAIR_TYPE => {
+        instance_types::ACCESSOR_PAIR_TYPE => {
             string::ctor_0(ret, c"ACCESSOR_PAIR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ALIASED_ARGUMENTS_ENTRY_TYPE => {
+        instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
             string::ctor_0(ret, c"ALIASED_ARGUMENTS_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
+        instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
             string::ctor_0(ret, c"ARRAY_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ASYNC_GENERATOR_REQUEST_TYPE => {
+        instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
             string::ctor_0(ret, c"ASYNC_GENERATOR_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BREAK_POINT_TYPE => {
+        instance_types::BREAK_POINT_TYPE => {
             string::ctor_0(ret, c"BREAK_POINT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BREAK_POINT_INFO_TYPE => {
+        instance_types::BREAK_POINT_INFO_TYPE => {
             string::ctor_0(ret, c"BREAK_POINT_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BYTECODE_WRAPPER_TYPE => {
+        instance_types::BYTECODE_WRAPPER_TYPE => {
             string::ctor_0(ret, c"BYTECODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CALL_SITE_INFO_TYPE => {
+        instance_types::CALL_SITE_INFO_TYPE => {
             string::ctor_0(ret, c"CALL_SITE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CLASS_BOILERPLATE_TYPE => {
+        instance_types::CLASS_BOILERPLATE_TYPE => {
             string::ctor_0(ret, c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CLASS_POSITIONS_TYPE => {
+        instance_types::CLASS_POSITIONS_TYPE => {
             string::ctor_0(ret, c"CLASS_POSITIONS_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CODE_WRAPPER_TYPE => {
+        instance_types::CODE_WRAPPER_TYPE => {
             string::ctor_0(ret, c"CODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
+        instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
             string::ctor_0(ret, c"DEBUG_SCRIPT_SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ENUM_CACHE_TYPE => {
+        instance_types::ENUM_CACHE_TYPE => {
             string::ctor_0(ret, c"ENUM_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ERROR_STACK_DATA_TYPE => {
+        instance_types::ERROR_STACK_DATA_TYPE => {
             string::ctor_0(ret, c"ERROR_STACK_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FEEDBACK_CELL_TYPE => {
+        instance_types::FEEDBACK_CELL_TYPE => {
             string::ctor_0(ret, c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FOR_IN_ENUMERATOR_HOLDER_TYPE => {
+        instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
             string::ctor_0(ret, c"FOR_IN_ENUMERATOR_HOLDER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
+        instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
             string::ctor_0(ret, c"FUNCTION_TEMPLATE_RARE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        MODULE_REQUEST_TYPE => {
+        instance_types::MODULE_REQUEST_TYPE => {
             string::ctor_0(ret, c"MODULE_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROMISE_CAPABILITY_TYPE => {
+        instance_types::PROMISE_CAPABILITY_TYPE => {
             string::ctor_0(ret, c"PROMISE_CAPABILITY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROMISE_REACTION_TYPE => {
+        instance_types::PROMISE_REACTION_TYPE => {
             string::ctor_0(ret, c"PROMISE_REACTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
+        instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
             string::ctor_0(ret, c"PROPERTY_DESCRIPTOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROTOTYPE_INFO_TYPE => {
+        instance_types::PROTOTYPE_INFO_TYPE => {
             string::ctor_0(ret, c"PROTOTYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
+        instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
             string::ctor_0(ret, c"PROTOTYPE_SHARED_CLOSURE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
+        instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
             string::ctor_0(ret, c"REG_EXP_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        REG_EXP_DATA_WRAPPER_TYPE => {
+        instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
             string::ctor_0(ret, c"REG_EXP_DATA_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SCRIPT_TYPE => {
+        instance_types::SCRIPT_TYPE => {
             string::ctor_0(ret, c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SCRIPT_OR_MODULE_TYPE => {
+        instance_types::SCRIPT_OR_MODULE_TYPE => {
             string::ctor_0(ret, c"SCRIPT_OR_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
+        instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
             string::ctor_0(ret, c"SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        STACK_FRAME_INFO_TYPE => {
+        instance_types::STACK_FRAME_INFO_TYPE => {
             string::ctor_0(ret, c"STACK_FRAME_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        STACK_TRACE_INFO_TYPE => {
+        instance_types::STACK_TRACE_INFO_TYPE => {
             string::ctor_0(ret, c"STACK_TRACE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
+        instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
             string::ctor_0(ret, c"TEMPLATE_OBJECT_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TUPLE2_TYPE => {
+        instance_types::TUPLE2_TYPE => {
             string::ctor_0(ret, c"TUPLE2_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_EXCEPTION_TAG_TYPE => {
+        instance_types::WASM_EXCEPTION_TAG_TYPE => {
             string::ctor_0(ret, c"WASM_EXCEPTION_TAG_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
+        instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
             string::ctor_0(ret, c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
+        instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
             string::ctor_0(ret, c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
+        instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
             string::ctor_0(ret, c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
+        instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
             string::ctor_0(
                 ret,
                 c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE".as_ptr(),
@@ -2859,951 +2775,951 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
             );
             return;
         }
-        REG_EXP_DATA_TYPE => {
+        instance_types::REG_EXP_DATA_TYPE => {
             string::ctor_0(ret, c"REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ATOM_REG_EXP_DATA_TYPE => {
+        instance_types::ATOM_REG_EXP_DATA_TYPE => {
             string::ctor_0(ret, c"ATOM_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        IR_REG_EXP_DATA_TYPE => {
+        instance_types::IR_REG_EXP_DATA_TYPE => {
             string::ctor_0(ret, c"IR_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_FUNCTION_DATA_TYPE => {
+        instance_types::WASM_FUNCTION_DATA_TYPE => {
             string::ctor_0(ret, c"WASM_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_CAPI_FUNCTION_DATA_TYPE => {
+        instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => {
             string::ctor_0(ret, c"WASM_CAPI_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_EXPORTED_FUNCTION_DATA_TYPE => {
+        instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => {
             string::ctor_0(ret, c"WASM_EXPORTED_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BYTECODE_ARRAY_TYPE => {
+        instance_types::BYTECODE_ARRAY_TYPE => {
             string::ctor_0(ret, c"BYTECODE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CODE_TYPE => {
+        instance_types::CODE_TYPE => {
             string::ctor_0(ret, c"CODE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        DEBUG_INFO_TYPE => {
+        instance_types::DEBUG_INFO_TYPE => {
             string::ctor_0(ret, c"DEBUG_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        INTERPRETER_DATA_TYPE => {
+        instance_types::INTERPRETER_DATA_TYPE => {
             string::ctor_0(ret, c"INTERPRETER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_DISPATCH_TABLE_TYPE => {
+        instance_types::WASM_DISPATCH_TABLE_TYPE => {
             string::ctor_0(ret, c"WASM_DISPATCH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_INTERNAL_FUNCTION_TYPE => {
+        instance_types::WASM_INTERNAL_FUNCTION_TYPE => {
             string::ctor_0(ret, c"WASM_INTERNAL_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_SUSPENDER_OBJECT_TYPE => {
+        instance_types::WASM_SUSPENDER_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_SUSPENDER_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_TRUSTED_INSTANCE_DATA_TYPE => {
+        instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => {
             string::ctor_0(ret, c"WASM_TRUSTED_INSTANCE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROTECTED_FIXED_ARRAY_TYPE => {
+        instance_types::PROTECTED_FIXED_ARRAY_TYPE => {
             string::ctor_0(ret, c"PROTECTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
+        instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
             string::ctor_0(ret, c"PROTECTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TRUSTED_BYTE_ARRAY_TYPE => {
+        instance_types::TRUSTED_BYTE_ARRAY_TYPE => {
             string::ctor_0(ret, c"TRUSTED_BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TRUSTED_FIXED_ARRAY_TYPE => {
+        instance_types::TRUSTED_FIXED_ARRAY_TYPE => {
             string::ctor_0(ret, c"TRUSTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
+        instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
             string::ctor_0(ret, c"TRUSTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        INSTRUCTION_STREAM_TYPE => {
+        instance_types::INSTRUCTION_STREAM_TYPE => {
             string::ctor_0(ret, c"INSTRUCTION_STREAM_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SHARED_FUNCTION_INFO_WRAPPER_TYPE => {
+        instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE => {
             string::ctor_0(ret, c"SHARED_FUNCTION_INFO_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TRUSTED_FOREIGN_TYPE => {
+        instance_types::TRUSTED_FOREIGN_TYPE => {
             string::ctor_0(ret, c"TRUSTED_FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => {
+        instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => {
             string::ctor_0(ret, c"WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_IMPORT_DATA_TYPE => {
+        instance_types::WASM_IMPORT_DATA_TYPE => {
             string::ctor_0(ret, c"WASM_IMPORT_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        MAP_TYPE => {
+        instance_types::MAP_TYPE => {
             string::ctor_0(ret, c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_CUSTOM_MAP_TYPE => {
+        instance_types::WASM_CUSTOM_MAP_TYPE => {
             string::ctor_0(ret, c"WASM_CUSTOM_MAP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FOREIGN_TYPE => {
+        instance_types::FOREIGN_TYPE => {
             string::ctor_0(ret, c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FIXED_ARRAY_TYPE => {
+        instance_types::FIXED_ARRAY_TYPE => {
             string::ctor_0(ret, c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        HASH_TABLE_TYPE => {
+        instance_types::HASH_TABLE_TYPE => {
             string::ctor_0(ret, c"HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        EPHEMERON_HASH_TABLE_TYPE => {
+        instance_types::EPHEMERON_HASH_TABLE_TYPE => {
             string::ctor_0(ret, c"EPHEMERON_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        GLOBAL_DICTIONARY_TYPE => {
+        instance_types::GLOBAL_DICTIONARY_TYPE => {
             string::ctor_0(ret, c"GLOBAL_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        NAME_DICTIONARY_TYPE => {
+        instance_types::NAME_DICTIONARY_TYPE => {
             string::ctor_0(ret, c"NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        NAME_TO_INDEX_HASH_TABLE_TYPE => {
+        instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE => {
             string::ctor_0(ret, c"NAME_TO_INDEX_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        NUMBER_DICTIONARY_TYPE => {
+        instance_types::NUMBER_DICTIONARY_TYPE => {
             string::ctor_0(ret, c"NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        REGISTERED_SYMBOL_TABLE_TYPE => {
+        instance_types::REGISTERED_SYMBOL_TABLE_TYPE => {
             string::ctor_0(ret, c"REGISTERED_SYMBOL_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SIMPLE_NAME_DICTIONARY_TYPE => {
+        instance_types::SIMPLE_NAME_DICTIONARY_TYPE => {
             string::ctor_0(ret, c"SIMPLE_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SIMPLE_NUMBER_DICTIONARY_TYPE => {
+        instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
             string::ctor_0(ret, c"SIMPLE_NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ORDERED_HASH_MAP_TYPE => {
+        instance_types::ORDERED_HASH_MAP_TYPE => {
             string::ctor_0(ret, c"ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ORDERED_HASH_SET_TYPE => {
+        instance_types::ORDERED_HASH_SET_TYPE => {
             string::ctor_0(ret, c"ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ORDERED_NAME_DICTIONARY_TYPE => {
+        instance_types::ORDERED_NAME_DICTIONARY_TYPE => {
             string::ctor_0(ret, c"ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WEAK_FIXED_ARRAY_TYPE => {
+        instance_types::WEAK_FIXED_ARRAY_TYPE => {
             string::ctor_0(ret, c"WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TRANSITION_ARRAY_TYPE => {
+        instance_types::TRANSITION_ARRAY_TYPE => {
             string::ctor_0(ret, c"TRANSITION_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BYTE_ARRAY_TYPE => {
+        instance_types::BYTE_ARRAY_TYPE => {
             string::ctor_0(ret, c"BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
+        instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
             string::ctor_0(ret, c"CLOSURE_FEEDBACK_CELL_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FIXED_DOUBLE_ARRAY_TYPE => {
+        instance_types::FIXED_DOUBLE_ARRAY_TYPE => {
             string::ctor_0(ret, c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
+        instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
             string::ctor_0(ret, c"OBJECT_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        REG_EXP_MATCH_INFO_TYPE => {
+        instance_types::REG_EXP_MATCH_INFO_TYPE => {
             string::ctor_0(ret, c"REG_EXP_MATCH_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
+        instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
             string::ctor_0(ret, c"SLOPPY_ARGUMENTS_ELEMENTS_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => {
+        instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => {
             string::ctor_0(ret, c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        AWAIT_CONTEXT_TYPE => {
+        instance_types::AWAIT_CONTEXT_TYPE => {
             string::ctor_0(ret, c"AWAIT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BLOCK_CONTEXT_TYPE => {
+        instance_types::BLOCK_CONTEXT_TYPE => {
             string::ctor_0(ret, c"BLOCK_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CATCH_CONTEXT_TYPE => {
+        instance_types::CATCH_CONTEXT_TYPE => {
             string::ctor_0(ret, c"CATCH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        DEBUG_EVALUATE_CONTEXT_TYPE => {
+        instance_types::DEBUG_EVALUATE_CONTEXT_TYPE => {
             string::ctor_0(ret, c"DEBUG_EVALUATE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        EVAL_CONTEXT_TYPE => {
+        instance_types::EVAL_CONTEXT_TYPE => {
             string::ctor_0(ret, c"EVAL_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FUNCTION_CONTEXT_TYPE => {
+        instance_types::FUNCTION_CONTEXT_TYPE => {
             string::ctor_0(ret, c"FUNCTION_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        MODULE_CONTEXT_TYPE => {
+        instance_types::MODULE_CONTEXT_TYPE => {
             string::ctor_0(ret, c"MODULE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        NATIVE_CONTEXT_TYPE => {
+        instance_types::NATIVE_CONTEXT_TYPE => {
             string::ctor_0(ret, c"NATIVE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SCRIPT_CONTEXT_TYPE => {
+        instance_types::SCRIPT_CONTEXT_TYPE => {
             string::ctor_0(ret, c"SCRIPT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WITH_CONTEXT_TYPE => {
+        instance_types::WITH_CONTEXT_TYPE => {
             string::ctor_0(ret, c"WITH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOSHAFT_FLOAT64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOSHAFT_WORD32_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOSHAFT_WORD32_SET_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOSHAFT_WORD32_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOSHAFT_WORD64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOSHAFT_WORD64_SET_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOSHAFT_WORD64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOFAN_BITSET_TYPE_TYPE => {
+        instance_types::TURBOFAN_BITSET_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOFAN_BITSET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => {
+        instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOFAN_HEAP_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
+        instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOFAN_RANGE_TYPE_TYPE => {
+        instance_types::TURBOFAN_RANGE_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOFAN_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        TURBOFAN_UNION_TYPE_TYPE => {
+        instance_types::TURBOFAN_UNION_TYPE_TYPE => {
             string::ctor_0(ret, c"TURBOFAN_UNION_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SMALL_ORDERED_HASH_MAP_TYPE => {
+        instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {
             string::ctor_0(ret, c"SMALL_ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SMALL_ORDERED_HASH_SET_TYPE => {
+        instance_types::SMALL_ORDERED_HASH_SET_TYPE => {
             string::ctor_0(ret, c"SMALL_ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
+        instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
             string::ctor_0(ret, c"SMALL_ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FUNCTION_TEMPLATE_INFO_TYPE => {
+        instance_types::FUNCTION_TEMPLATE_INFO_TYPE => {
             string::ctor_0(ret, c"FUNCTION_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        OBJECT_TEMPLATE_INFO_TYPE => {
+        instance_types::OBJECT_TEMPLATE_INFO_TYPE => {
             string::ctor_0(ret, c"OBJECT_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        DICTIONARY_TEMPLATE_INFO_TYPE => {
+        instance_types::DICTIONARY_TEMPLATE_INFO_TYPE => {
             string::ctor_0(ret, c"DICTIONARY_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SOURCE_TEXT_MODULE_TYPE => {
+        instance_types::SOURCE_TEXT_MODULE_TYPE => {
             string::ctor_0(ret, c"SOURCE_TEXT_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SYNTHETIC_MODULE_TYPE => {
+        instance_types::SYNTHETIC_MODULE_TYPE => {
             string::ctor_0(ret, c"SYNTHETIC_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ACCESSOR_INFO_TYPE => {
+        instance_types::ACCESSOR_INFO_TYPE => {
             string::ctor_0(ret, c"ACCESSOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ALLOCATION_SITE_TYPE => {
+        instance_types::ALLOCATION_SITE_TYPE => {
             string::ctor_0(ret, c"ALLOCATION_SITE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ARRAY_LIST_TYPE => {
+        instance_types::ARRAY_LIST_TYPE => {
             string::ctor_0(ret, c"ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CELL_TYPE => {
+        instance_types::CELL_TYPE => {
             string::ctor_0(ret, c"CELL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CONTEXT_CELL_TYPE => {
+        instance_types::CONTEXT_CELL_TYPE => {
             string::ctor_0(ret, c"CONTEXT_CELL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        COVERAGE_INFO_TYPE => {
+        instance_types::COVERAGE_INFO_TYPE => {
             string::ctor_0(ret, c"COVERAGE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CPP_GCMANAGED_BASE_TYPE => {
+        instance_types::CPP_GCMANAGED_BASE_TYPE => {
             string::ctor_0(ret, c"CPP_GCMANAGED_BASE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        CPP_HEAP_EXTERNAL_OBJECT_TYPE => {
+        instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE => {
             string::ctor_0(ret, c"CPP_HEAP_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        DESCRIPTOR_ARRAY_TYPE => {
+        instance_types::DESCRIPTOR_ARRAY_TYPE => {
             string::ctor_0(ret, c"DESCRIPTOR_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        DOUBLE_STRING_CACHE_TYPE => {
+        instance_types::DOUBLE_STRING_CACHE_TYPE => {
             string::ctor_0(ret, c"DOUBLE_STRING_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        EMBEDDER_DATA_ARRAY_TYPE => {
+        instance_types::EMBEDDER_DATA_ARRAY_TYPE => {
             string::ctor_0(ret, c"EMBEDDER_DATA_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FEEDBACK_METADATA_TYPE => {
+        instance_types::FEEDBACK_METADATA_TYPE => {
             string::ctor_0(ret, c"FEEDBACK_METADATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FEEDBACK_VECTOR_TYPE => {
+        instance_types::FEEDBACK_VECTOR_TYPE => {
             string::ctor_0(ret, c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FILLER_TYPE => {
+        instance_types::FILLER_TYPE => {
             string::ctor_0(ret, c"FILLER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FREE_SPACE_TYPE => {
+        instance_types::FREE_SPACE_TYPE => {
             string::ctor_0(ret, c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        HASH_SEED_WRAPPER_TYPE => {
+        instance_types::HASH_SEED_WRAPPER_TYPE => {
             string::ctor_0(ret, c"HASH_SEED_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        HOLE_TYPE => {
+        instance_types::HOLE_TYPE => {
             string::ctor_0(ret, c"HOLE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        INTERCEPTOR_INFO_TYPE => {
+        instance_types::INTERCEPTOR_INFO_TYPE => {
             string::ctor_0(ret, c"INTERCEPTOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        MEGA_DOM_HANDLER_TYPE => {
+        instance_types::MEGA_DOM_HANDLER_TYPE => {
             string::ctor_0(ret, c"MEGA_DOM_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
+        instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
             string::ctor_0(ret, c"ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PREPARSE_DATA_TYPE => {
+        instance_types::PREPARSE_DATA_TYPE => {
             string::ctor_0(ret, c"PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROPERTY_ARRAY_TYPE => {
+        instance_types::PROPERTY_ARRAY_TYPE => {
             string::ctor_0(ret, c"PROPERTY_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        PROPERTY_CELL_TYPE => {
+        instance_types::PROPERTY_CELL_TYPE => {
             string::ctor_0(ret, c"PROPERTY_CELL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SCOPE_INFO_TYPE => {
+        instance_types::SCOPE_INFO_TYPE => {
             string::ctor_0(ret, c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SCRIPT_CONTEXT_TABLE_TYPE => {
+        instance_types::SCRIPT_CONTEXT_TABLE_TYPE => {
             string::ctor_0(ret, c"SCRIPT_CONTEXT_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SHARED_FUNCTION_INFO_TYPE => {
+        instance_types::SHARED_FUNCTION_INFO_TYPE => {
             string::ctor_0(ret, c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SORT_STATE_TYPE => {
+        instance_types::SORT_STATE_TYPE => {
             string::ctor_0(ret, c"SORT_STATE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        SWISS_NAME_DICTIONARY_TYPE => {
+        instance_types::SWISS_NAME_DICTIONARY_TYPE => {
             string::ctor_0(ret, c"SWISS_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UNINITIALIZED_HEAP_NUMBER_TYPE => {
+        instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => {
             string::ctor_0(ret, c"UNINITIALIZED_HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_CONTINUATION_OBJECT_TYPE => {
+        instance_types::WASM_CONTINUATION_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_FAST_API_CALL_DATA_TYPE => {
+        instance_types::WASM_FAST_API_CALL_DATA_TYPE => {
             string::ctor_0(ret, c"WASM_FAST_API_CALL_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_FUNC_REF_TYPE => {
+        instance_types::WASM_FUNC_REF_TYPE => {
             string::ctor_0(ret, c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_NULL_TYPE => {
+        instance_types::WASM_NULL_TYPE => {
             string::ctor_0(ret, c"WASM_NULL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_RESUME_DATA_TYPE => {
+        instance_types::WASM_RESUME_DATA_TYPE => {
             string::ctor_0(ret, c"WASM_RESUME_DATA_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_STACK_OBJECT_TYPE => {
+        instance_types::WASM_STACK_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_STRING_VIEW_ITER_TYPE => {
+        instance_types::WASM_STRING_VIEW_ITER_TYPE => {
             string::ctor_0(ret, c"WASM_STRING_VIEW_ITER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_TYPE_INFO_TYPE => {
+        instance_types::WASM_TYPE_INFO_TYPE => {
             string::ctor_0(ret, c"WASM_TYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WEAK_ARRAY_LIST_TYPE => {
+        instance_types::WEAK_ARRAY_LIST_TYPE => {
             string::ctor_0(ret, c"WEAK_ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WEAK_CELL_TYPE => {
+        instance_types::WEAK_CELL_TYPE => {
             string::ctor_0(ret, c"WEAK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_ARRAY_TYPE => {
+        instance_types::WASM_ARRAY_TYPE => {
             string::ctor_0(ret, c"WASM_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_STRUCT_TYPE => {
+        instance_types::WASM_STRUCT_TYPE => {
             string::ctor_0(ret, c"WASM_STRUCT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_PROXY_TYPE => {
+        instance_types::JS_PROXY_TYPE => {
             string::ctor_0(ret, c"JS_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_OBJECT_TYPE => {
+        instance_types::JS_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_MODULE_NAMESPACE_TYPE => {
+        instance_types::JS_MODULE_NAMESPACE_TYPE => {
             string::ctor_0(ret, c"JS_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_DEFERRED_MODULE_NAMESPACE_TYPE => {
+        instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE => {
             string::ctor_0(ret, c"JS_DEFERRED_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_GLOBAL_OBJECT_TYPE => {
+        instance_types::JS_GLOBAL_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_GLOBAL_PROXY_TYPE => {
+        instance_types::JS_GLOBAL_PROXY_TYPE => {
             string::ctor_0(ret, c"JS_GLOBAL_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SPECIAL_API_OBJECT_TYPE => {
+        instance_types::JS_SPECIAL_API_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_SPECIAL_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_PRIMITIVE_WRAPPER_TYPE => {
+        instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
             string::ctor_0(ret, c"JS_PRIMITIVE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_API_OBJECT_TYPE => {
+        instance_types::JS_API_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_LAST_DUMMY_API_OBJECT_TYPE => {
+        instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_LAST_DUMMY_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_DATA_VIEW_TYPE => {
+        instance_types::JS_DATA_VIEW_TYPE => {
             string::ctor_0(ret, c"JS_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_RAB_GSAB_DATA_VIEW_TYPE => {
+        instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
             string::ctor_0(ret, c"JS_RAB_GSAB_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TYPED_ARRAY_TYPE => {
+        instance_types::JS_TYPED_ARRAY_TYPE => {
             string::ctor_0(ret, c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_DETACHED_TYPED_ARRAY_TYPE => {
+        instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => {
             string::ctor_0(ret, c"JS_DETACHED_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ARRAY_BUFFER_TYPE => {
+        instance_types::JS_ARRAY_BUFFER_TYPE => {
             string::ctor_0(ret, c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE => {
+        instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_FUNCTION_WITH_PROTOTYPE_TYPE => {
+        instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_FUNCTION_WITH_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ARRAY_CONSTRUCTOR_TYPE => {
+        instance_types::JS_ARRAY_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"JS_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_PROMISE_CONSTRUCTOR_TYPE => {
+        instance_types::JS_PROMISE_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"JS_PROMISE_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_REG_EXP_CONSTRUCTOR_TYPE => {
+        instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"JS_REG_EXP_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_CLASS_CONSTRUCTOR_TYPE => {
+        instance_types::JS_CLASS_CONSTRUCTOR_TYPE => {
             string::ctor_0(ret, c"JS_CLASS_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_BOUND_FUNCTION_TYPE => {
+        instance_types::JS_BOUND_FUNCTION_TYPE => {
             string::ctor_0(ret, c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_WRAPPED_FUNCTION_TYPE => {
+        instance_types::JS_WRAPPED_FUNCTION_TYPE => {
             string::ctor_0(ret, c"JS_WRAPPED_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ARRAY_ITERATOR_PROTOTYPE_TYPE => {
+        instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_ARRAY_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_PROTOTYPE_TYPE => {
+        instance_types::JS_ITERATOR_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_MAP_ITERATOR_PROTOTYPE_TYPE => {
+        instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_MAP_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_OBJECT_PROTOTYPE_TYPE => {
+        instance_types::JS_OBJECT_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_OBJECT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_PROMISE_PROTOTYPE_TYPE => {
+        instance_types::JS_PROMISE_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_PROMISE_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_REG_EXP_PROTOTYPE_TYPE => {
+        instance_types::JS_REG_EXP_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_REG_EXP_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SET_ITERATOR_PROTOTYPE_TYPE => {
+        instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_SET_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SET_PROTOTYPE_TYPE => {
+        instance_types::JS_SET_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_SET_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_STRING_ITERATOR_PROTOTYPE_TYPE => {
+        instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_STRING_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TYPED_ARRAY_PROTOTYPE_TYPE => {
+        instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE => {
             string::ctor_0(ret, c"JS_TYPED_ARRAY_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_CONCAT_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_CONCAT_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_DROP_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_DROP_HELPER_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_DROP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_FILTER_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_FILTER_HELPER_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_FILTER_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_FLAT_MAP_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_FLAT_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_MAP_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_MAP_HELPER_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_TAKE_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_TAKE_HELPER_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_TAKE_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_ZIP_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_ZIP_HELPER_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_ZIP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ITERATOR_ZIP_KEYED_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE => {
             string::ctor_0(ret, c"JS_ITERATOR_ZIP_KEYED_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_MAP_KEY_ITERATOR_TYPE => {
+        instance_types::JS_MAP_KEY_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_MAP_KEY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_MAP_KEY_VALUE_ITERATOR_TYPE => {
+        instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_MAP_VALUE_ITERATOR_TYPE => {
+        instance_types::JS_MAP_VALUE_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SET_KEY_VALUE_ITERATOR_TYPE => {
+        instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SET_VALUE_ITERATOR_TYPE => {
+        instance_types::JS_SET_VALUE_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_SET_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_DISPOSABLE_STACK_BASE_TYPE => {
+        instance_types::JS_DISPOSABLE_STACK_BASE_TYPE => {
             string::ctor_0(ret, c"JS_DISPOSABLE_STACK_BASE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ASYNC_DISPOSABLE_STACK_TYPE => {
+        instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE => {
             string::ctor_0(ret, c"JS_ASYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SYNC_DISPOSABLE_STACK_TYPE => {
+        instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE => {
             string::ctor_0(ret, c"JS_SYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_GENERATOR_OBJECT_TYPE => {
+        instance_types::JS_GENERATOR_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ASYNC_FUNCTION_OBJECT_TYPE => {
+        instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_ASYNC_FUNCTION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ASYNC_GENERATOR_OBJECT_TYPE => {
+        instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_ASYNC_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_MAP_TYPE => {
+        instance_types::JS_MAP_TYPE => {
             string::ctor_0(ret, c"JS_MAP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SET_TYPE => {
+        instance_types::JS_SET_TYPE => {
             string::ctor_0(ret, c"JS_SET_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE => {
+        instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE => {
             string::ctor_0(ret, c"JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_PROMISE_TYPE => {
+        instance_types::JS_PROMISE_TYPE => {
             string::ctor_0(ret, c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_WEAK_MAP_TYPE => {
+        instance_types::JS_WEAK_MAP_TYPE => {
             string::ctor_0(ret, c"JS_WEAK_MAP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_WEAK_SET_TYPE => {
+        instance_types::JS_WEAK_SET_TYPE => {
             string::ctor_0(ret, c"JS_WEAK_SET_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ARGUMENTS_OBJECT_TYPE => {
+        instance_types::JS_ARGUMENTS_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_ARGUMENTS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ARRAY_TYPE => {
+        instance_types::JS_ARRAY_TYPE => {
             string::ctor_0(ret, c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ARRAY_ITERATOR_TYPE => {
+        instance_types::JS_ARRAY_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_ARRAY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ASYNC_FROM_SYNC_ITERATOR_TYPE => {
+        instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_ASYNC_FROM_SYNC_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_COLLATOR_TYPE => {
+        instance_types::JS_COLLATOR_TYPE => {
             string::ctor_0(ret, c"JS_COLLATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_CONTEXT_EXTENSION_OBJECT_TYPE => {
+        instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_CONTEXT_EXTENSION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_DATE_TYPE => {
+        instance_types::JS_DATE_TYPE => {
             string::ctor_0(ret, c"JS_DATE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_DATE_TIME_FORMAT_TYPE => {
+        instance_types::JS_DATE_TIME_FORMAT_TYPE => {
             string::ctor_0(ret, c"JS_DATE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_DISPLAY_NAMES_TYPE => {
+        instance_types::JS_DISPLAY_NAMES_TYPE => {
             string::ctor_0(ret, c"JS_DISPLAY_NAMES_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_DURATION_FORMAT_TYPE => {
+        instance_types::JS_DURATION_FORMAT_TYPE => {
             string::ctor_0(ret, c"JS_DURATION_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_ERROR_TYPE => {
+        instance_types::JS_ERROR_TYPE => {
             string::ctor_0(ret, c"JS_ERROR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_EXTERNAL_OBJECT_TYPE => {
+        instance_types::JS_EXTERNAL_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_FINALIZATION_REGISTRY_TYPE => {
+        instance_types::JS_FINALIZATION_REGISTRY_TYPE => {
             string::ctor_0(ret, c"JS_FINALIZATION_REGISTRY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_LIST_FORMAT_TYPE => {
+        instance_types::JS_LIST_FORMAT_TYPE => {
             string::ctor_0(ret, c"JS_LIST_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_LOCALE_TYPE => {
+        instance_types::JS_LOCALE_TYPE => {
             string::ctor_0(ret, c"JS_LOCALE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_MESSAGE_OBJECT_TYPE => {
+        instance_types::JS_MESSAGE_OBJECT_TYPE => {
             string::ctor_0(ret, c"JS_MESSAGE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_NUMBER_FORMAT_TYPE => {
+        instance_types::JS_NUMBER_FORMAT_TYPE => {
             string::ctor_0(ret, c"JS_NUMBER_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_PLURAL_RULES_TYPE => {
+        instance_types::JS_PLURAL_RULES_TYPE => {
             string::ctor_0(ret, c"JS_PLURAL_RULES_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_RAW_JSON_TYPE => {
+        instance_types::JS_RAW_JSON_TYPE => {
             string::ctor_0(ret, c"JS_RAW_JSON_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_REG_EXP_TYPE => {
+        instance_types::JS_REG_EXP_TYPE => {
             string::ctor_0(ret, c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_REG_EXP_STRING_ITERATOR_TYPE => {
+        instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_REG_EXP_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_RELATIVE_TIME_FORMAT_TYPE => {
+        instance_types::JS_RELATIVE_TIME_FORMAT_TYPE => {
             string::ctor_0(ret, c"JS_RELATIVE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SEGMENT_ITERATOR_TYPE => {
+        instance_types::JS_SEGMENT_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_SEGMENT_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SEGMENTER_TYPE => {
+        instance_types::JS_SEGMENTER_TYPE => {
             string::ctor_0(ret, c"JS_SEGMENTER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SEGMENTS_TYPE => {
+        instance_types::JS_SEGMENTS_TYPE => {
             string::ctor_0(ret, c"JS_SEGMENTS_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_SHADOW_REALM_TYPE => {
+        instance_types::JS_SHADOW_REALM_TYPE => {
             string::ctor_0(ret, c"JS_SHADOW_REALM_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_STRING_ITERATOR_TYPE => {
+        instance_types::JS_STRING_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TEMPORAL_DURATION_TYPE => {
+        instance_types::JS_TEMPORAL_DURATION_TYPE => {
             string::ctor_0(ret, c"JS_TEMPORAL_DURATION_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TEMPORAL_INSTANT_TYPE => {
+        instance_types::JS_TEMPORAL_INSTANT_TYPE => {
             string::ctor_0(ret, c"JS_TEMPORAL_INSTANT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TEMPORAL_PLAIN_DATE_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE => {
             string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_DATE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TEMPORAL_PLAIN_DATE_TIME_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE => {
             string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE => {
             string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TEMPORAL_PLAIN_TIME_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE => {
             string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_TIME_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE => {
             string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_TEMPORAL_ZONED_DATE_TIME_TYPE => {
+        instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE => {
             string::ctor_0(ret, c"JS_TEMPORAL_ZONED_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_V8_BREAK_ITERATOR_TYPE => {
+        instance_types::JS_V8_BREAK_ITERATOR_TYPE => {
             string::ctor_0(ret, c"JS_V8_BREAK_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_VALID_ITERATOR_WRAPPER_TYPE => {
+        instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE => {
             string::ctor_0(ret, c"JS_VALID_ITERATOR_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        JS_WEAK_REF_TYPE => {
+        instance_types::JS_WEAK_REF_TYPE => {
             string::ctor_0(ret, c"JS_WEAK_REF_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_CUSTOM_MAP_WRAPPER_TYPE => {
+        instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE => {
             string::ctor_0(ret, c"WASM_CUSTOM_MAP_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_EXCEPTION_PACKAGE_TYPE => {
+        instance_types::WASM_EXCEPTION_PACKAGE_TYPE => {
             string::ctor_0(ret, c"WASM_EXCEPTION_PACKAGE_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_GLOBAL_OBJECT_TYPE => {
+        instance_types::WASM_GLOBAL_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_INSTANCE_OBJECT_TYPE => {
+        instance_types::WASM_INSTANCE_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_MEMORY_OBJECT_TYPE => {
+        instance_types::WASM_MEMORY_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_MODULE_OBJECT_TYPE => {
+        instance_types::WASM_MODULE_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_SUSPENDING_OBJECT_TYPE => {
+        instance_types::WASM_SUSPENDING_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_SUSPENDING_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_TABLE_OBJECT_TYPE => {
+        instance_types::WASM_TABLE_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_TAG_OBJECT_TYPE => {
+        instance_types::WASM_TAG_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
-        WASM_VALUE_OBJECT_TYPE => {
+        instance_types::WASM_VALUE_OBJECT_TYPE => {
             string::ctor_0(ret, c"WASM_VALUE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator_i8));
             return;
         }
@@ -7509,89 +7425,97 @@ impl HeapObject {
         }
         // Only inline the most frequent cases.
         let instance_type = Map::instance_type(map.op_arrow());
-        if instance_type == MAP_TYPE {
+        if instance_type == instance_types::MAP_TYPE {
             return Map::AllocatedSize(UncheckedCast_Map_HeapObject(this).op_arrow());
         }
-        if IsInRange_InstanceType_InstanceType(instance_type, FIRST_FIXED_ARRAY_TYPE, LAST_FIXED_ARRAY_TYPE) {
+        if IsInRange_InstanceType_InstanceType(
+            instance_type,
+            instance_types::FIRST_FIXED_ARRAY_TYPE,
+            instance_types::LAST_FIXED_ARRAY_TYPE,
+        ) {
             return TaggedArrayBase_FixedArray_Object::AllocatedSize(
                 UncheckedCast_FixedArray_HeapObject(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             );
         }
-        if instance_type == ARRAY_LIST_TYPE {
+        if instance_type == instance_types::ARRAY_LIST_TYPE {
             return TaggedArrayBase_ArrayList_Object_HeapObject::AllocatedSize(
                 UncheckedCast_ArrayList_HeapObject(this).op_arrow()
                     as *const TaggedArrayBase_ArrayList_Object_HeapObject,
             );
         }
-        if instance_type == BYTE_ARRAY_TYPE {
+        if instance_type == instance_types::BYTE_ARRAY_TYPE {
             return PrimitiveArrayBase_ByteArray_u8::AllocatedSize(
                 UncheckedCast_ByteArray_HeapObject(this).op_arrow() as *const PrimitiveArrayBase_ByteArray_u8
             );
         }
-        if instance_type == CLOSURE_FEEDBACK_CELL_ARRAY_TYPE {
+        if instance_type == instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE {
             return TaggedArrayBase_ebc1::AllocatedSize(
                 UncheckedCast_bb0b(this).op_arrow() as *const TaggedArrayBase_ebc1
             );
         }
-        if instance_type == FIXED_ARRAY_TYPE {
+        if instance_type == instance_types::FIXED_ARRAY_TYPE {
             return TaggedArrayBase_FixedArray_Object::AllocatedSize(
                 UncheckedCast_FixedArray_HeapObject(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
             );
         }
-        if instance_type == FIXED_DOUBLE_ARRAY_TYPE {
+        if instance_type == instance_types::FIXED_DOUBLE_ARRAY_TYPE {
             return PrimitiveArrayBase_FixedDoubleArray_f64::AllocatedSize(
                 UncheckedCast_FixedDoubleArray_HeapObject(this).op_arrow()
                     as *const PrimitiveArrayBase_FixedDoubleArray_f64,
             );
         }
-        if instance_type == OBJECT_BOILERPLATE_DESCRIPTION_TYPE {
+        if instance_type == instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE {
             return TaggedArrayBase_bc34::AllocatedSize(
                 UncheckedCast_aa00(this).op_arrow() as *const TaggedArrayBase_bc34
             );
         }
-        if instance_type == REG_EXP_MATCH_INFO_TYPE {
+        if instance_type == instance_types::REG_EXP_MATCH_INFO_TYPE {
             return TaggedArrayBase_RegExpMatchInfo_Smi::AllocatedSize(
                 UncheckedCast_RegExpMatchInfo_HeapObject(this).op_arrow() as *const TaggedArrayBase_RegExpMatchInfo_Smi,
             );
         }
-        if instance_type == SCRIPT_CONTEXT_TABLE_TYPE {
+        if instance_type == instance_types::SCRIPT_CONTEXT_TABLE_TYPE {
             return TaggedArrayBase_442b::AllocatedSize(
                 UncheckedCast_ScriptContextTable_HeapObject(this).op_arrow() as *const TaggedArrayBase_442b
             );
         }
-        if instance_type == SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
+        if instance_type == instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
             return TaggedArrayBase_bd90::AllocatedSize(
                 UncheckedCast_8177(this).op_arrow() as *const TaggedArrayBase_bd90
             );
         }
-        if instance_type == WEAK_ARRAY_LIST_TYPE {
+        if instance_type == instance_types::WEAK_ARRAY_LIST_TYPE {
             return WeakArrayList::AllocatedSize(UncheckedCast_WeakArrayList_HeapObject(this).op_arrow());
         }
-        if instance_type == WEAK_FIXED_ARRAY_TYPE {
+        if instance_type == instance_types::WEAK_FIXED_ARRAY_TYPE {
             return TaggedArrayBase_WeakFixedArray_MaybeObject::AllocatedSize(
                 UncheckedCast_WeakFixedArray_HeapObject(this).op_arrow()
                     as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
             );
         }
-        if instance_type == WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE {
+        if instance_type == instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE {
             return TaggedArrayBase_56cf::AllocatedSize(
                 UncheckedCast_b4f8(this).op_arrow() as *const TaggedArrayBase_56cf
             );
         }
-        if instance_type == SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
+        if instance_type == instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
             return TaggedArrayBase_bd90::AllocatedSize(
                 UncheckedCast_8177(this).op_arrow() as *const TaggedArrayBase_bd90
             );
         }
-        if IsInRange_InstanceType_InstanceType(instance_type, FIRST_CONTEXT_TYPE, LAST_CONTEXT_TYPE) {
-            if instance_type == NATIVE_CONTEXT_TYPE {
+        if IsInRange_InstanceType_InstanceType(
+            instance_type,
+            instance_types::FIRST_CONTEXT_TYPE,
+            instance_types::LAST_CONTEXT_TYPE,
+        ) {
+            if instance_type == instance_types::NATIVE_CONTEXT_TYPE {
                 return NativeContext::kSize as i32;
             }
             return Context::SizeFor(Context::length(UncheckedCast_Context_HeapObject(this).op_arrow()));
         }
-        if instance_type == SEQ_ONE_BYTE_STRING_TYPE
-            || instance_type == INTERNALIZED_ONE_BYTE_STRING_TYPE
-            || instance_type == SHARED_SEQ_ONE_BYTE_STRING_TYPE
+        if instance_type == instance_types::SEQ_ONE_BYTE_STRING_TYPE
+            || instance_type == instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE
+            || instance_type == instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE
         {
             // Strings may get concurrently truncated, hence we have to access its
             // length synchronized.
@@ -7600,18 +7524,18 @@ impl HeapObject {
                 kAcquireLoad,
             ) as i32);
         }
-        if instance_type == BYTECODE_ARRAY_TYPE {
+        if instance_type == instance_types::BYTECODE_ARRAY_TYPE {
             return BytecodeArray::SizeFor(BytecodeArray::length_AcquireLoadTag(
                 UncheckedCast_BytecodeArray_HeapObject(this).op_arrow(),
                 kAcquireLoad,
             ));
         }
-        if instance_type == FREE_SPACE_TYPE {
+        if instance_type == instance_types::FREE_SPACE_TYPE {
             return FreeSpace::size(UncheckedCast_FreeSpace_HeapObject(this).op_arrow(), kRelaxedLoad);
         }
-        if instance_type == SEQ_TWO_BYTE_STRING_TYPE
-            || instance_type == INTERNALIZED_TWO_BYTE_STRING_TYPE
-            || instance_type == SHARED_SEQ_TWO_BYTE_STRING_TYPE
+        if instance_type == instance_types::SEQ_TWO_BYTE_STRING_TYPE
+            || instance_type == instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE
+            || instance_type == instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE
         {
             // Strings may get concurrently truncated, hence we have to access its
             // length synchronized.
@@ -7620,56 +7544,60 @@ impl HeapObject {
                 kAcquireLoad,
             ) as i32);
         }
-        if instance_type == FIXED_DOUBLE_ARRAY_TYPE {
+        if instance_type == instance_types::FIXED_DOUBLE_ARRAY_TYPE {
             return PrimitiveArrayBase_FixedDoubleArray_f64::AllocatedSize(
                 UncheckedCast_FixedDoubleArray_HeapObject(this).op_arrow()
                     as *const PrimitiveArrayBase_FixedDoubleArray_f64,
             );
         }
-        if instance_type == TRUSTED_FIXED_ARRAY_TYPE {
+        if instance_type == instance_types::TRUSTED_FIXED_ARRAY_TYPE {
             return TaggedArrayBase_bb52::AllocatedSize(
                 UncheckedCast_TrustedFixedArray_HeapObject(this).op_arrow() as *const TaggedArrayBase_bb52
             );
         }
-        if instance_type == PROTECTED_FIXED_ARRAY_TYPE {
+        if instance_type == instance_types::PROTECTED_FIXED_ARRAY_TYPE {
             return TaggedArrayBase_a8fc::AllocatedSize(
                 UncheckedCast_ProtectedFixedArray_HeapObject(this).op_arrow() as *const TaggedArrayBase_a8fc
             );
         }
-        if instance_type == PROTECTED_WEAK_FIXED_ARRAY_TYPE {
+        if instance_type == instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE {
             return TaggedArrayBase_0a70::AllocatedSize(
                 UncheckedCast_f7e0(this).op_arrow() as *const TaggedArrayBase_0a70
             );
         }
-        if instance_type == TRUSTED_WEAK_FIXED_ARRAY_TYPE {
+        if instance_type == instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE {
             return TaggedArrayBase_6b0d::AllocatedSize(
                 UncheckedCast_TrustedWeakFixedArray_HeapObject(this).op_arrow() as *const TaggedArrayBase_6b0d,
             );
         }
-        if instance_type == TRUSTED_BYTE_ARRAY_TYPE {
+        if instance_type == instance_types::TRUSTED_BYTE_ARRAY_TYPE {
             return PrimitiveArrayBase_TrustedByteArray_4388::AllocatedSize(
                 UncheckedCast_TrustedByteArray_HeapObject(this).op_arrow()
                     as *const PrimitiveArrayBase_TrustedByteArray_4388,
             );
         }
-        if instance_type == FEEDBACK_METADATA_TYPE {
+        if instance_type == instance_types::FEEDBACK_METADATA_TYPE {
             return FeedbackMetadata::AllocatedSize(UncheckedCast_FeedbackMetadata_HeapObject(this).op_arrow());
         }
-        if instance_type == DESCRIPTOR_ARRAY_TYPE {
+        if instance_type == instance_types::DESCRIPTOR_ARRAY_TYPE {
             return DescriptorArray::SizeFor(DescriptorArray::number_of_all_descriptors(
                 UncheckedCast_DescriptorArray_HeapObject(this).op_arrow(),
             ) as i32);
         }
-        if IsInRange_InstanceType_InstanceType(instance_type, FIRST_WEAK_FIXED_ARRAY_TYPE, LAST_WEAK_FIXED_ARRAY_TYPE) {
+        if IsInRange_InstanceType_InstanceType(
+            instance_type,
+            instance_types::FIRST_WEAK_FIXED_ARRAY_TYPE,
+            instance_types::LAST_WEAK_FIXED_ARRAY_TYPE,
+        ) {
             return TaggedArrayBase_WeakFixedArray_MaybeObject::AllocatedSize(
                 UncheckedCast_WeakFixedArray_HeapObject(this).op_arrow()
                     as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
             );
         }
-        if instance_type == WEAK_ARRAY_LIST_TYPE {
+        if instance_type == instance_types::WEAK_ARRAY_LIST_TYPE {
             return WeakArrayList::AllocatedSize(UncheckedCast_WeakArrayList_HeapObject(this).op_arrow());
         }
-        if instance_type == SMALL_ORDERED_HASH_SET_TYPE {
+        if instance_type == instance_types::SMALL_ORDERED_HASH_SET_TYPE {
             return SmallOrderedHashTableImpl_SmallOrderedHashSet::SizeFor(
                 SmallOrderedHashTableImpl_SmallOrderedHashSet::Capacity(
                     UncheckedCast_SmallOrderedHashSet_HeapObject(this).op_arrow()
@@ -7677,7 +7605,7 @@ impl HeapObject {
                 ),
             );
         }
-        if instance_type == SMALL_ORDERED_HASH_MAP_TYPE {
+        if instance_type == instance_types::SMALL_ORDERED_HASH_MAP_TYPE {
             return SmallOrderedHashTableImpl_SmallOrderedHashMap::SizeFor(
                 SmallOrderedHashTableImpl_SmallOrderedHashMap::Capacity(
                     UncheckedCast_SmallOrderedHashMap_HeapObject(this).op_arrow()
@@ -7685,19 +7613,19 @@ impl HeapObject {
                 ),
             );
         }
-        if instance_type == SMALL_ORDERED_NAME_DICTIONARY_TYPE {
+        if instance_type == instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE {
             return SmallOrderedHashTableImpl_SmallOrderedNameDictionary::SizeFor(
                 SmallOrderedHashTableImpl_SmallOrderedNameDictionary::Capacity(
                     UncheckedCast_bed5(this).op_arrow() as *const SmallOrderedHashTableImpl_SmallOrderedNameDictionary
                 ),
             );
         }
-        if instance_type == SWISS_NAME_DICTIONARY_TYPE {
+        if instance_type == instance_types::SWISS_NAME_DICTIONARY_TYPE {
             return SwissNameDictionary::SizeFor(SwissNameDictionary::Capacity(
                 UncheckedCast_SwissNameDictionary_HeapObject(this).op_arrow(),
             )) as i32;
         }
-        if instance_type == PROPERTY_ARRAY_TYPE {
+        if instance_type == instance_types::PROPERTY_ARRAY_TYPE {
             return PropertyArray::SizeFor(*SafeHeapObjectSize::base_value_a903e(
                 &mut PropertyArray::length_AcquireLoadTag(
                     UncheckedCast_PropertyArray_HeapObject(this).op_arrow(),
@@ -7705,89 +7633,89 @@ impl HeapObject {
                 ),
             ) as i32);
         }
-        if instance_type == SCOPE_INFO_TYPE {
+        if instance_type == instance_types::SCOPE_INFO_TYPE {
             return ScopeInfo::AllocatedSize(UncheckedCast_ScopeInfo_HeapObject(this).op_arrow());
         }
-        if instance_type == FEEDBACK_VECTOR_TYPE {
+        if instance_type == instance_types::FEEDBACK_VECTOR_TYPE {
             return FeedbackVector::SizeFor(*SafeHeapObjectSize::base_value_a903e(&mut FeedbackVector::length(
                 UncheckedCast_FeedbackVector_HeapObject(this).op_arrow(),
             )) as i32);
         }
-        if instance_type == BIGINT_TYPE {
+        if instance_type == instance_types::BIGINT_TYPE {
             return BigInt::SizeFor(BigIntBase::length(
                 UncheckedCast_BigInt_HeapObject(this).op_arrow() as *const BigIntBase
             )) as i32;
         }
-        if instance_type == PREPARSE_DATA_TYPE {
+        if instance_type == instance_types::PREPARSE_DATA_TYPE {
             let data = UncheckedCast_PreparseData_HeapObject(this);
             return PreparseData::SizeFor(
                 PreparseData::data_length(data.op_arrow()),
                 PreparseData::children_length(data.op_arrow()),
             );
         }
-        if instance_type == INSTRUCTION_STREAM_TYPE {
+        if instance_type == instance_types::INSTRUCTION_STREAM_TYPE {
             return InstructionStream::Size(UncheckedCast_InstructionStream_HeapObject(this).op_arrow());
         }
-        if instance_type == COVERAGE_INFO_TYPE {
+        if instance_type == instance_types::COVERAGE_INFO_TYPE {
             return CoverageInfo::SizeFor(CoverageInfo::slot_count(
                 UncheckedCast_CoverageInfo_HeapObject(this).op_arrow(),
             ));
         }
-        if instance_type == WASM_TYPE_INFO_TYPE {
+        if instance_type == instance_types::WASM_TYPE_INFO_TYPE {
             return WasmTypeInfo::SizeFor(WasmTypeInfo::supertypes_length(
                 UncheckedCast_WasmTypeInfo_HeapObject(this).op_arrow(),
             ));
         }
-        if instance_type == WASM_STRUCT_TYPE {
+        if instance_type == instance_types::WASM_STRUCT_TYPE {
             return WasmStruct::GcSafeSize(map);
         }
-        if instance_type == WASM_CUSTOM_MAP_TYPE {
+        if instance_type == instance_types::WASM_CUSTOM_MAP_TYPE {
             // Not a typo: WasmCustomMap reuses some WasmStruct infrastructure.
             return WasmStruct::GcSafeSize(map);
         }
-        if instance_type == WASM_ARRAY_TYPE {
+        if instance_type == instance_types::WASM_ARRAY_TYPE {
             return WasmArray::SizeFor(
                 map,
                 WasmArray::length(UncheckedCast_WasmArray_HeapObject(this).op_arrow()) as i32,
             );
         }
-        if instance_type == WASM_NULL_TYPE {
+        if instance_type == instance_types::WASM_NULL_TYPE {
             return WasmNull::kSize;
         }
-        if instance_type == WASM_DISPATCH_TABLE_TYPE {
+        if instance_type == instance_types::WASM_DISPATCH_TABLE_TYPE {
             return WasmDispatchTable::SizeFor(WasmDispatchTable::capacity(
                 UncheckedCast_WasmDispatchTable_HeapObject(this).op_arrow(),
             ));
         }
-        if instance_type == WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE {
+        if instance_type == instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE {
             return WasmDispatchTableForImports::SizeFor(WasmDispatchTableForImports::length(
                 UncheckedCast_f1a2(this).op_arrow(),
             ));
         }
-        if instance_type == DOUBLE_STRING_CACHE_TYPE {
+        if instance_type == instance_types::DOUBLE_STRING_CACHE_TYPE {
             return DoubleStringCache::SizeFor(DoubleStringCache::capacity(
                 UncheckedCast_DoubleStringCache_HeapObject(this).op_arrow(),
             ) as i32);
         }
-        if instance_type == EMBEDDER_DATA_ARRAY_TYPE {
+        if instance_type == instance_types::EMBEDDER_DATA_ARRAY_TYPE {
             return EmbedderDataArray::SizeFor(EmbedderDataArray::length(
                 UncheckedCast_EmbedderDataArray_HeapObject(this).op_arrow(),
             ));
         }
-        if instance_type == HOLE_TYPE {
+        if instance_type == instance_types::HOLE_TYPE {
             return size_of::<Hole>() as i32;
         }
-        if instance_type == TURBOSHAFT_WORD32_SET_TYPE_TYPE {
+        if instance_type == instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE {
             return TurboshaftWord32SetType::SizeFor(TurboshaftWord32SetType::set_size(
                 UncheckedCast_7fe2(this).op_arrow(),
             ) as i32);
         }
-        if instance_type == TURBOSHAFT_WORD64_SET_TYPE_TYPE {
+        if instance_type == instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE {
             return TurboshaftWord64SetType::SizeFor(TurboshaftWord64SetType::set_size(
                 UncheckedCast_2846(this).op_arrow(),
             ) as i32);
         }
-        if instance_type == TURBOSHAFT_FLOAT64_SET_TYPE_TYPE {
+        if instance_type == instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE {
             return TurboshaftFloat64SetType::SizeFor(TurboshaftFloat64SetType::set_size(
                 UncheckedCast_0737(this).op_arrow(),
             ) as i32);
@@ -7809,159 +7737,292 @@ impl HeapObject {
 
     pub unsafe fn NeedsRehashing_InstanceType(this: *const Self, instance_type: InstanceType) -> bool {
         match instance_type {
-            DESCRIPTOR_ARRAY_TYPE => {
+            instance_types::DESCRIPTOR_ARRAY_TYPE => {
                 DescriptorArray::number_of_descriptors(
                     Cast_DescriptorArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
                 ) > 1
             }
-            TRANSITION_ARRAY_TYPE => {
+            instance_types::TRANSITION_ARRAY_TYPE => {
                 TransitionArray::number_of_transitions(
                     Cast_TransitionArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
                 ) > 1
             }
-            ORDERED_HASH_MAP_TYPE | ORDERED_HASH_SET_TYPE => false,
-            NAME_DICTIONARY_TYPE
-            | NAME_TO_INDEX_HASH_TABLE_TYPE
-            | REGISTERED_SYMBOL_TABLE_TYPE
-            | GLOBAL_DICTIONARY_TYPE
-            | NUMBER_DICTIONARY_TYPE
-            | SIMPLE_NUMBER_DICTIONARY_TYPE
-            | HASH_TABLE_TYPE
-            | SMALL_ORDERED_HASH_MAP_TYPE
-            | SMALL_ORDERED_HASH_SET_TYPE
-            | SMALL_ORDERED_NAME_DICTIONARY_TYPE
-            | SWISS_NAME_DICTIONARY_TYPE
-            | JS_MAP_TYPE
-            | JS_SET_TYPE => true,
+            instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => false,
+            instance_types::NAME_DICTIONARY_TYPE
+            | instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE
+            | instance_types::REGISTERED_SYMBOL_TABLE_TYPE
+            | instance_types::GLOBAL_DICTIONARY_TYPE
+            | instance_types::NUMBER_DICTIONARY_TYPE
+            | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE
+            | instance_types::HASH_TABLE_TYPE
+            | instance_types::SMALL_ORDERED_HASH_MAP_TYPE
+            | instance_types::SMALL_ORDERED_HASH_SET_TYPE
+            | instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE
+            | instance_types::SWISS_NAME_DICTIONARY_TYPE
+            | instance_types::JS_MAP_TYPE
+            | instance_types::JS_SET_TYPE => true,
             _ => false,
         }
     }
 
     pub unsafe fn CanBeRehashed(this: *const Self) -> bool {
-        match Map::instance_type(Self::map(this).op_arrow()) as i32 {
-            2113 /* JS_MAP_TYPE */ | 2114 /* JS_SET_TYPE */ => true,
-            215 /* ORDERED_HASH_MAP_TYPE */ | 216 /* ORDERED_HASH_SET_TYPE */ => rt::fatal!(V8_Fatal, c"unreachable code"),
-            217 /* ORDERED_NAME_DICTIONARY_TYPE */ => false,
-            209 /* NAME_DICTIONARY_TYPE */ | 210 /* NAME_TO_INDEX_HASH_TABLE_TYPE */ | 212 /* REGISTERED_SYMBOL_TABLE_TYPE */ | 208 /* GLOBAL_DICTIONARY_TYPE */ | 211 /* NUMBER_DICTIONARY_TYPE */ | 214 /* SIMPLE_NUMBER_DICTIONARY_TYPE */ | 283 /* SWISS_NAME_DICTIONARY_TYPE */ => true,
-            264 /* DESCRIPTOR_ARRAY_TYPE */ => true,
-            219 /* TRANSITION_ARRAY_TYPE */ => true,
-            248 /* SMALL_ORDERED_HASH_MAP_TYPE */ => SmallOrderedHashTableImpl_SmallOrderedHashMap::NumberOfElements(Cast_SmallOrderedHashMap_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *const SmallOrderedHashTableImpl_SmallOrderedHashMap) == 0,
-            249 /* SMALL_ORDERED_HASH_SET_TYPE */ => SmallOrderedHashTableImpl_SmallOrderedHashMap::NumberOfElements(Cast_SmallOrderedHashMap_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *const SmallOrderedHashTableImpl_SmallOrderedHashMap) == 0,
-            250 /* SMALL_ORDERED_NAME_DICTIONARY_TYPE */ => SmallOrderedHashTableImpl_SmallOrderedNameDictionary::NumberOfElements(Cast_ba7e(this, SourceLocation::CurrentIfDebug()).op_arrow() as *const SmallOrderedHashTableImpl_SmallOrderedNameDictionary) == 0,
+        match Map::instance_type(Self::map(this).op_arrow()) {
+            instance_types::JS_MAP_TYPE | instance_types::JS_SET_TYPE => true,
+            instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
+            instance_types::ORDERED_NAME_DICTIONARY_TYPE => false,
+            instance_types::NAME_DICTIONARY_TYPE
+            | instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE
+            | instance_types::REGISTERED_SYMBOL_TABLE_TYPE
+            | instance_types::GLOBAL_DICTIONARY_TYPE
+            | instance_types::NUMBER_DICTIONARY_TYPE
+            | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE
+            | instance_types::SWISS_NAME_DICTIONARY_TYPE => true,
+            instance_types::DESCRIPTOR_ARRAY_TYPE => true,
+            instance_types::TRANSITION_ARRAY_TYPE => true,
+            instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {
+                SmallOrderedHashTableImpl_SmallOrderedHashMap::NumberOfElements(
+                    Cast_SmallOrderedHashMap_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                        as *const SmallOrderedHashTableImpl_SmallOrderedHashMap,
+                ) == 0
+            }
+            instance_types::SMALL_ORDERED_HASH_SET_TYPE => {
+                SmallOrderedHashTableImpl_SmallOrderedHashMap::NumberOfElements(
+                    Cast_SmallOrderedHashMap_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                        as *const SmallOrderedHashTableImpl_SmallOrderedHashMap,
+                ) == 0
+            }
+            instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
+                SmallOrderedHashTableImpl_SmallOrderedNameDictionary::NumberOfElements(
+                    Cast_ba7e(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                        as *const SmallOrderedHashTableImpl_SmallOrderedNameDictionary,
+                ) == 0
+            }
             _ => false,
         }
     }
 
     pub unsafe fn RehashBasedOnMap_Isolate(this: *mut Self, isolate: *mut Isolate) {
-        match Map::instance_type(Self::map(this).op_arrow()) as i32 {
-            206 /* HASH_TABLE_TYPE */ => {
-                HashTable_ObjectHashTable_132a::Rehash(&raw mut (*Cast_ObjectHashTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base);
+        match Map::instance_type(Self::map(this).op_arrow()) {
+            instance_types::HASH_TABLE_TYPE => {
+                HashTable_ObjectHashTable_132a::Rehash(
+                    &raw mut (*Cast_ObjectHashTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base,
+                );
             }
-            209 /* NAME_DICTIONARY_TYPE */ => {
-                HashTable_NameDictionary_bcd9::Rehash(&raw mut (*Cast_NameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base.base);
+            instance_types::NAME_DICTIONARY_TYPE => {
+                HashTable_NameDictionary_bcd9::Rehash(
+                    &raw mut (*Cast_NameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base
+                        .base,
+                );
             }
-            210 /* NAME_TO_INDEX_HASH_TABLE_TYPE */ => {
-                HashTable_3975::Rehash(Cast_NameToIndexHashTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut HashTable_3975);
+            instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE => {
+                HashTable_3975::Rehash(
+                    Cast_NameToIndexHashTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                        as *mut HashTable_3975,
+                );
             }
-            212 /* REGISTERED_SYMBOL_TABLE_TYPE */ => {
-                HashTable_c424::Rehash(Cast_RegisteredSymbolTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut HashTable_c424);
+            instance_types::REGISTERED_SYMBOL_TABLE_TYPE => {
+                HashTable_c424::Rehash(
+                    Cast_RegisteredSymbolTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                        as *mut HashTable_c424,
+                );
             }
-            283 /* SWISS_NAME_DICTIONARY_TYPE */ => {
-                SwissNameDictionary::Rehash_Isolate(Cast_SwissNameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(), isolate);
+            instance_types::SWISS_NAME_DICTIONARY_TYPE => {
+                SwissNameDictionary::Rehash_Isolate(
+                    Cast_SwissNameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    isolate,
+                );
             }
-            208 /* GLOBAL_DICTIONARY_TYPE */ => {
-                HashTable_GlobalDictionary_a754::Rehash(&raw mut (*Cast_GlobalDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base.base);
+            instance_types::GLOBAL_DICTIONARY_TYPE => {
+                HashTable_GlobalDictionary_a754::Rehash(
+                    &raw mut (*Cast_GlobalDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base
+                        .base,
+                );
             }
-            211 /* NUMBER_DICTIONARY_TYPE */ => {
-                HashTable_NumberDictionary_b611::Rehash(&raw mut (*Cast_NumberDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base);
+            instance_types::NUMBER_DICTIONARY_TYPE => {
+                HashTable_NumberDictionary_b611::Rehash(
+                    &raw mut (*Cast_NumberDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base,
+                );
             }
-            213 /* SIMPLE_NAME_DICTIONARY_TYPE */ => {
-                HashTable_83f8::Rehash(&raw mut (*Cast_SimpleNameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base);
+            instance_types::SIMPLE_NAME_DICTIONARY_TYPE => {
+                HashTable_83f8::Rehash(
+                    &raw mut (*Cast_SimpleNameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base,
+                );
             }
-            214 /* SIMPLE_NUMBER_DICTIONARY_TYPE */ => {
-                HashTable_ae69::Rehash(&raw mut (*Cast_2001(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base);
+            instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
+                HashTable_ae69::Rehash(
+                    &raw mut (*Cast_2001(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base,
+                );
             }
-            264 /* DESCRIPTOR_ARRAY_TYPE */ => {
-                DescriptorArray::Sort(Cast_DescriptorArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow());
+            instance_types::DESCRIPTOR_ARRAY_TYPE => {
+                DescriptorArray::Sort(
+                    Cast_DescriptorArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                );
             }
-            219 /* TRANSITION_ARRAY_TYPE */ => {
-                TransitionArray::Sort(Cast_TransitionArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(), true);
+            instance_types::TRANSITION_ARRAY_TYPE => {
+                TransitionArray::Sort(
+                    Cast_TransitionArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    true,
+                );
             }
-            248 /* SMALL_ORDERED_HASH_MAP_TYPE */ => {}
-            249 /* SMALL_ORDERED_HASH_SET_TYPE */ => {}
-            215 /* ORDERED_HASH_MAP_TYPE */ | 216 /* ORDERED_HASH_SET_TYPE */ => {
+            instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {}
+            instance_types::SMALL_ORDERED_HASH_SET_TYPE => {}
+            instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            2113 /* JS_MAP_TYPE */ => {
-                JSMap::Rehash(Cast_JSMap_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(), Isolate::AsIsolate(isolate));
+            instance_types::JS_MAP_TYPE => {
+                JSMap::Rehash(
+                    Cast_JSMap_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    Isolate::AsIsolate(isolate),
+                );
             }
-            2114 /* JS_SET_TYPE */ => {
-                JSSet::Rehash(Cast_JSSet_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(), Isolate::AsIsolate(isolate));
+            instance_types::JS_SET_TYPE => {
+                JSSet::Rehash(
+                    Cast_JSSet_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    Isolate::AsIsolate(isolate),
+                );
             }
-            250 /* SMALL_ORDERED_NAME_DICTIONARY_TYPE */ => {}
-            8 /* INTERNALIZED_ONE_BYTE_STRING_TYPE */ | 0 /* INTERNALIZED_TWO_BYTE_STRING_TYPE */ => {
-                Name::EnsureHash(Cast_String__HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Name);
+            instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {}
+            instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+                Name::EnsureHash(
+                    Cast_String__HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Name
+                );
             }
             _ => {
                 // TODO(ishell): remove once b/326043780 is no longer an issue.
-                Isolate::PushParamsAndDie(Isolate::AsIsolate(isolate), c"unexpected instance type in RehashBasedOnMap".as_ptr(), Self::ptr(this) as *mut rt::c_void, Self::map(this).base.base.ptr() as *mut rt::c_void, Map::instance_type(Self::map(this).op_arrow()) as usize as *mut rt::c_void, std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>());
+                Isolate::PushParamsAndDie(
+                    Isolate::AsIsolate(isolate),
+                    c"unexpected instance type in RehashBasedOnMap".as_ptr(),
+                    Self::ptr(this) as *mut rt::c_void,
+                    Self::map(this).base.base.ptr() as *mut rt::c_void,
+                    Map::instance_type(Self::map(this).op_arrow()) as usize as *mut rt::c_void,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    std::ptr::null_mut::<rt::c_void>(),
+                    std::ptr::null_mut::<rt::c_void>(),
+                );
             }
         }
     }
 
     pub unsafe fn RehashBasedOnMap_LocalIsolate(this: *mut Self, isolate: *mut LocalIsolate) {
-        match Map::instance_type(Self::map(this).op_arrow()) as i32 {
-            206 /* HASH_TABLE_TYPE */ => {
-                HashTable_ObjectHashTable_132a::Rehash(&raw mut (*Cast_ObjectHashTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base);
+        match Map::instance_type(Self::map(this).op_arrow()) {
+            instance_types::HASH_TABLE_TYPE => {
+                HashTable_ObjectHashTable_132a::Rehash(
+                    &raw mut (*Cast_ObjectHashTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base,
+                );
             }
-            209 /* NAME_DICTIONARY_TYPE */ => {
-                HashTable_NameDictionary_bcd9::Rehash(&raw mut (*Cast_NameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base.base);
+            instance_types::NAME_DICTIONARY_TYPE => {
+                HashTable_NameDictionary_bcd9::Rehash(
+                    &raw mut (*Cast_NameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base
+                        .base,
+                );
             }
-            210 /* NAME_TO_INDEX_HASH_TABLE_TYPE */ => {
-                HashTable_3975::Rehash(Cast_NameToIndexHashTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut HashTable_3975);
+            instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE => {
+                HashTable_3975::Rehash(
+                    Cast_NameToIndexHashTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                        as *mut HashTable_3975,
+                );
             }
-            212 /* REGISTERED_SYMBOL_TABLE_TYPE */ => {
-                HashTable_c424::Rehash(Cast_RegisteredSymbolTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut HashTable_c424);
+            instance_types::REGISTERED_SYMBOL_TABLE_TYPE => {
+                HashTable_c424::Rehash(
+                    Cast_RegisteredSymbolTable_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
+                        as *mut HashTable_c424,
+                );
             }
-            283 /* SWISS_NAME_DICTIONARY_TYPE */ => {
-                SwissNameDictionary::Rehash_LocalIsolate(Cast_SwissNameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(), isolate);
+            instance_types::SWISS_NAME_DICTIONARY_TYPE => {
+                SwissNameDictionary::Rehash_LocalIsolate(
+                    Cast_SwissNameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    isolate,
+                );
             }
-            208 /* GLOBAL_DICTIONARY_TYPE */ => {
-                HashTable_GlobalDictionary_a754::Rehash(&raw mut (*Cast_GlobalDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base.base);
+            instance_types::GLOBAL_DICTIONARY_TYPE => {
+                HashTable_GlobalDictionary_a754::Rehash(
+                    &raw mut (*Cast_GlobalDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base
+                        .base,
+                );
             }
-            211 /* NUMBER_DICTIONARY_TYPE */ => {
-                HashTable_NumberDictionary_b611::Rehash(&raw mut (*Cast_NumberDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base);
+            instance_types::NUMBER_DICTIONARY_TYPE => {
+                HashTable_NumberDictionary_b611::Rehash(
+                    &raw mut (*Cast_NumberDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base,
+                );
             }
-            213 /* SIMPLE_NAME_DICTIONARY_TYPE */ => {
-                HashTable_83f8::Rehash(&raw mut (*Cast_SimpleNameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base);
+            instance_types::SIMPLE_NAME_DICTIONARY_TYPE => {
+                HashTable_83f8::Rehash(
+                    &raw mut (*Cast_SimpleNameDictionary_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
+                        .base
+                        .base,
+                );
             }
-            214 /* SIMPLE_NUMBER_DICTIONARY_TYPE */ => {
-                HashTable_ae69::Rehash(&raw mut (*Cast_2001(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base);
+            instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
+                HashTable_ae69::Rehash(
+                    &raw mut (*Cast_2001(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base,
+                );
             }
-            264 /* DESCRIPTOR_ARRAY_TYPE */ => {
-                DescriptorArray::Sort(Cast_DescriptorArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow());
+            instance_types::DESCRIPTOR_ARRAY_TYPE => {
+                DescriptorArray::Sort(
+                    Cast_DescriptorArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                );
             }
-            219 /* TRANSITION_ARRAY_TYPE */ => {
-                TransitionArray::Sort(Cast_TransitionArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(), true);
+            instance_types::TRANSITION_ARRAY_TYPE => {
+                TransitionArray::Sort(
+                    Cast_TransitionArray_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    true,
+                );
             }
-            248 /* SMALL_ORDERED_HASH_MAP_TYPE */ => {}
-            249 /* SMALL_ORDERED_HASH_SET_TYPE */ => {}
-            215 /* ORDERED_HASH_MAP_TYPE */ | 216 /* ORDERED_HASH_SET_TYPE */ => {
+            instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {}
+            instance_types::SMALL_ORDERED_HASH_SET_TYPE => {}
+            instance_types::ORDERED_HASH_MAP_TYPE | instance_types::ORDERED_HASH_SET_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            2113 /* JS_MAP_TYPE */ => {
-                JSMap::Rehash(Cast_JSMap_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(), LocalIsolate::AsIsolate(isolate));
+            instance_types::JS_MAP_TYPE => {
+                JSMap::Rehash(
+                    Cast_JSMap_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    LocalIsolate::AsIsolate(isolate),
+                );
             }
-            2114 /* JS_SET_TYPE */ => {
-                JSSet::Rehash(Cast_JSSet_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(), LocalIsolate::AsIsolate(isolate));
+            instance_types::JS_SET_TYPE => {
+                JSSet::Rehash(
+                    Cast_JSSet_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    LocalIsolate::AsIsolate(isolate),
+                );
             }
-            250 /* SMALL_ORDERED_NAME_DICTIONARY_TYPE */ => {}
-            8 /* INTERNALIZED_ONE_BYTE_STRING_TYPE */ | 0 /* INTERNALIZED_TWO_BYTE_STRING_TYPE */ => {
-                Name::EnsureHash(Cast_String__HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Name);
+            instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {}
+            instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+                Name::EnsureHash(
+                    Cast_String__HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Name
+                );
             }
             _ => {
                 // TODO(ishell): remove once b/326043780 is no longer an issue.
-                Isolate::PushParamsAndDie(LocalIsolate::AsIsolate(isolate), c"unexpected instance type in RehashBasedOnMap".as_ptr(), Self::ptr(this) as *mut rt::c_void, Self::map(this).base.base.ptr() as *mut rt::c_void, Map::instance_type(Self::map(this).op_arrow()) as usize as *mut rt::c_void, std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>(), std::ptr::null_mut::<rt::c_void>());
+                Isolate::PushParamsAndDie(
+                    LocalIsolate::AsIsolate(isolate),
+                    c"unexpected instance type in RehashBasedOnMap".as_ptr(),
+                    Self::ptr(this) as *mut rt::c_void,
+                    Self::map(this).base.base.ptr() as *mut rt::c_void,
+                    Map::instance_type(Self::map(this).op_arrow()) as usize as *mut rt::c_void,
+                    std::ptr::null_mut::<rt::c_void>(),
+                    std::ptr::null_mut::<rt::c_void>(),
+                    std::ptr::null_mut::<rt::c_void>(),
+                );
             }
         }
     }
@@ -12289,7 +12350,7 @@ impl JSPromise {
                     .op_arrow(),
                 )
                 .op_arrow(),
-            ) == JS_PROMISE_PROTOTYPE_TYPE
+            ) == instance_types::JS_PROMISE_PROTOTYPE_TYPE
             && Protectors::IsPromiseThenLookupChainIntact(isolate)
         {
             // We can skip the "then" lookup on {resolution} if its [[Prototype]]

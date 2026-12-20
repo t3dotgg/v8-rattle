@@ -27,6 +27,7 @@
 //
 // From test/unittests/objects/weakmaps-unittest.cc
 
+use crate::instance_types;
 use crate::include::v8_local_handle::Local_Object;
 use crate::include::v8_persistent_handle::{Global_Object, PersistentBase_Object, PersistentBase_Value};
 use crate::include::v8_source_location::SourceLocation;
@@ -58,7 +59,6 @@ use crate::src::objects::casting::Cast_EphemeronHashTable_Object_Tagged;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::hash_table::{HashTableBase, HashTable_0777};
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::JS_OBJECT_TYPE;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_collection::JSWeakCollection;
 use crate::src::objects::js_objects::JSObject;
@@ -146,7 +146,7 @@ impl WeakMapsTest_Weakness_Test {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
             let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 factory,
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,
@@ -167,7 +167,7 @@ impl WeakMapsTest_Weakness_Test {
             let _inner_scope_2 = rt::scoped(HandleScope::new(isolate));
             let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 factory,
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,
@@ -434,7 +434,7 @@ impl WeakMapsTest_Shrinking_Test {
             let _inner_scope = rt::scoped(HandleScope::new(isolate));
             let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 factory,
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,
@@ -677,7 +677,7 @@ impl WeakMapsTest_WeakMapPromotionMarkCompact_Test {
         );
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -886,7 +886,7 @@ impl WeakMapsTest_WeakMapScavenge_Test {
         );
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,

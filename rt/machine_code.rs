@@ -156,14 +156,77 @@ impl Signature {
     }
 }
 
-/// The stubs that exist, by function. Each entry has the function's address in its low 48 bits and the stub's number above.
-const ENTRIES: usize = 16384;
-static STUBS: [AtomicU64; ENTRIES] = [const { AtomicU64::new(0) }; ENTRIES];
+/// Numbers of stubs by address, which readers find without a lock. Each entry has the address in its low 48 bits and the number above.
+/// Every start of d8 makes some 1,500 stubs, which a hash spreads over all pages of a table: 8 of the small one, 32 of the large one, which takes over
+/// when the small one is three quarters full.
+struct Table {
+    small: [AtomicU64; 4096],
+    large: [AtomicU64; 16384],
+    count: AtomicUsize,
+}
+
+impl Table {
+    const fn new() -> Table {
+        Table { small: [const { AtomicU64::new(0) }; 4096], large: [const { AtomicU64::new(0) }; 16384], count: AtomicUsize::new(0) }
+    }
+
+    fn entries(&self) -> &[AtomicU64] {
+        if self.count.load(Ordering::Acquire) < self.small.len() / 4 * 3 { &self.small } else { &self.large }
+    }
+
+    /// The first number with this address that will do.
+    fn find(&self, address: usize, will_do: impl Fn(usize) -> bool) -> Option<usize> {
+        let entries = self.entries();
+        let mut at = first_entry(address, entries);
+        loop {
+            let entry = entries[at].load(Ordering::Acquire);
+            if entry == 0 {
+                return None;
+            }
+            let number = (entry >> 48) as usize;
+            if entry << 16 >> 16 == address as u64 && will_do(number) {
+                return Some(number);
+            }
+            at = (at + 1) & (entries.len() - 1);
+        }
+    }
+
+    /// The caller has the lock. Who still looks into the small table when the large one takes over finds what was there, and asks again with the lock
+    /// for anything else.
+    fn add(&self, address: usize, number: usize) {
+        put(self.entries(), (number as u64) << 48 | address as u64);
+        let count = self.count.load(Ordering::Relaxed) + 1;
+        if count == self.small.len() / 4 * 3 {
+            for entry in &self.small {
+                let entry = entry.load(Ordering::Relaxed);
+                if entry != 0 {
+                    put(&self.large, entry);
+                }
+            }
+        }
+        self.count.store(count, Ordering::Release);
+    }
+}
+
+fn put(entries: &[AtomicU64], entry: u64) {
+    let mut at = first_entry((entry << 16 >> 16) as usize, entries);
+    while entries[at].load(Ordering::Relaxed) != 0 {
+        at = (at + 1) & (entries.len() - 1);
+    }
+    entries[at].store(entry, Ordering::Release);
+}
+
+fn first_entry(address: usize, entries: &[AtomicU64]) -> usize {
+    (address as u64 >> 3).wrapping_mul(0x9E37_79B9_7F4A_7C15) as usize >> (64 - entries.len().ilog2())
+}
+
+/// By the function's address.
+static STUBS: Table = Table::new();
 static LOCK: AtomicBool = AtomicBool::new(false);
 /// For each stub's number the address that machine code has in its place, or 0 if it is the stub's.
 static DIRECT: [AtomicUsize; FIRST_OTHER] = [const { AtomicUsize::new(0) }; FIRST_OTHER];
-/// The numbers of those by their addresses, as in `STUBS`.
-static NUMBERS: [AtomicU64; ENTRIES] = [const { AtomicU64::new(0) }; ENTRIES];
+/// The numbers of those, by the address in `DIRECT`.
+static NUMBERS: Table = Table::new();
 static SHORT_TAKEN: AtomicUsize = AtomicUsize::new(0);
 static WORDS_TAKEN: AtomicUsize = AtomicUsize::new(0);
 static FLOATS_TAKEN: AtomicUsize = AtomicUsize::new(0);
@@ -181,16 +244,9 @@ pub fn stub(address: usize) -> usize {
     if !is_plain(address) {
         return address;
     }
-    let mut at = first_entry(address);
-    loop {
-        let entry = STUBS[at].load(Ordering::Acquire);
-        if entry == 0 {
-            return stub_with(address, Signature::SIX_WORDS);
-        }
-        if entry << 16 >> 16 == address as u64 {
-            return stub_at((entry >> 48) as usize);
-        }
-        at = (at + 1) % ENTRIES;
+    match STUBS.find(address, |_| true) {
+        Some(number) => stub_at(number),
+        None => stub_with(address, Signature::SIX_WORDS),
     }
 }
 
@@ -218,43 +274,21 @@ pub fn stub_with(address: usize, signature: Signature) -> usize {
     }
     debug_assert!(address >> 48 == 0);
     let signature = if cfg!(feature = "rattle") { signature.simplest() } else { for_rustc(signature) };
+    let find = || STUBS.find(address, |number| signature_of(number) == signature);
     // V8's compilers ask for the same stubs again and again, so an answer that exists needs no lock.
-    if let Ok(stub) = find(address, signature) {
-        return stub;
+    if let Some(number) = find() {
+        return stub_at(number);
     }
     while LOCK.compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed).is_err() {
         core::hint::spin_loop();
     }
-    let stub = match find(address, signature) {
-        Ok(stub) => stub,
-        Err(free) => {
-            let number = make(address, signature);
-            STUBS[free].store((number as u64) << 48 | address as u64, Ordering::Release);
-            stub_at(number)
-        }
-    };
+    let number = find().unwrap_or_else(|| {
+        let number = make(address, signature);
+        STUBS.add(address, number);
+        number
+    });
     LOCK.store(false, Ordering::Release);
-    stub
-}
-
-/// The stub, or the entry where it belongs.
-fn find(address: usize, signature: Signature) -> Result<usize, usize> {
-    let mut at = first_entry(address);
-    loop {
-        let entry = STUBS[at].load(Ordering::Acquire);
-        if entry == 0 {
-            return Err(at);
-        }
-        let number = (entry >> 48) as usize;
-        if entry << 16 >> 16 == address as u64 && signature_of(number) == signature {
-            return Ok(stub_at(number));
-        }
-        at = (at + 1) % ENTRIES;
-    }
-}
-
-fn first_entry(address: usize) -> usize {
-    (address as u64 >> 3).wrapping_mul(0x9E37_79B9_7F4A_7C15) as usize >> (64 - ENTRIES.ilog2())
+    stub_at(number)
 }
 
 // Numbers of stubs: first those for six words, then those for ten, for floats, and all others.
@@ -310,22 +344,7 @@ fn number_at(stub: usize) -> Option<usize> {
             return Some(first + from_start / size);
         }
     }
-    if is_free() { number_of_direct(stub).ok() } else { None }
-}
-
-/// The number for a function's code, or the entry where it belongs.
-fn number_of_direct(code: usize) -> Result<usize, usize> {
-    let mut at = first_entry(code);
-    loop {
-        let entry = NUMBERS[at].load(Ordering::Acquire);
-        if entry == 0 {
-            return Err(at);
-        }
-        if entry << 16 >> 16 == code as u64 {
-            return Ok((entry >> 48) as usize);
-        }
-        at = (at + 1) % ENTRIES;
-    }
+    if is_free() { NUMBERS.find(stub, |_| true) } else { None }
 }
 
 /// The address at which machine code can call a function itself. Only in a finished program.
@@ -401,12 +420,12 @@ fn make(address: usize, signature: Signature) -> usize {
     function_cell(number).store(function, Ordering::Relaxed);
     if let Some(code) = direct(address, signature) {
         // Of two functions with the same code the second keeps its stub, so that `function_of_stub` can tell them apart.
-        match number_of_direct(code) {
-            Ok(other) if function_cell(other).load(Ordering::Relaxed) != function => {}
-            Ok(_) => DIRECT[number].store(code, Ordering::Relaxed),
-            Err(free) => {
+        match NUMBERS.find(code, |_| true) {
+            Some(other) if function_cell(other).load(Ordering::Relaxed) != function => {}
+            Some(_) => DIRECT[number].store(code, Ordering::Relaxed),
+            None => {
                 DIRECT[number].store(code, Ordering::Relaxed);
-                NUMBERS[free].store((number as u64) << 48 | code as u64, Ordering::Release);
+                NUMBERS.add(code, number);
             }
         }
     }

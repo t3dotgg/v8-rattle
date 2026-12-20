@@ -27,6 +27,7 @@
 //
 // From test/unittests/objects/weaksets-unittest.cc
 
+use crate::instance_types;
 use crate::include::v8_persistent_handle::PersistentBase_Value;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo_void, weak_callback_type};
@@ -55,7 +56,6 @@ use crate::src::objects::casting::Cast_EphemeronHashTable_Object_Tagged;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::hash_table::{HashTableBase, HashTable_0777};
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{JS_OBJECT_TYPE, JS_WEAK_SET_TYPE};
 use crate::src::objects::js_collection::JSWeakCollection;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
@@ -134,7 +134,7 @@ impl WeakSetsTest {
             Isolate::factory(WithIsolateScopeMixin_0583::i_isolate(this as *const WithIsolateScopeMixin_0583));
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_WEAK_SET_TYPE,
+            instance_types::JS_WEAK_SET_TYPE,
             JSWeakCollection::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -236,7 +236,7 @@ impl WeakSetsTest_WeakSet_Weakness_Test {
             )));
             let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 factory,
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,
@@ -491,7 +491,7 @@ impl WeakSetsTest_WeakSet_Shrinking_Test {
             )));
             let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 factory,
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,

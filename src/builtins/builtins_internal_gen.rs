@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-internal-gen.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -137,11 +138,6 @@ use crate::src::objects::elements_kind::{
     FAST_STRING_WRAPPER_ELEMENTS, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS,
 };
 use crate::src::objects::feedback_vector::update_feedback_mode;
-use crate::src::objects::instance_type::{
-    BIGINT_TYPE, FIRST_CONTEXT_TYPE, FIRST_JS_FUNCTION_TYPE, FIRST_NONSTRING_TYPE, HEAP_NUMBER_TYPE, JS_ARRAY_TYPE,
-    JS_DATA_VIEW_TYPE, JS_GENERATOR_OBJECT_TYPE, JS_PRIMITIVE_WRAPPER_TYPE, JS_PROXY_TYPE, LAST_CONTEXT_TYPE,
-    LAST_JS_FUNCTION_TYPE, ODDBALL_TYPE, SYMBOL_TYPE,
-};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{SKIP_WRITE_BARRIER, on_non_existent};
@@ -2244,7 +2240,7 @@ impl DeletePropertyAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(instance_type),
-                JS_PROXY_TYPE as i32,
+                instance_types::JS_PROXY_TYPE as i32,
             )),
             if_proxy,
             goto_hint::kNone,
@@ -5792,7 +5788,7 @@ impl CheckMaglevTypeAssembler {
                 TNode_Word32T::new_Uint16T(instance_type),
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
-                    HEAP_NUMBER_TYPE as i32,
+                    instance_types::HEAP_NUMBER_TYPE as i32,
                 )),
             )),
             is_heap_number,
@@ -5805,7 +5801,7 @@ impl CheckMaglevTypeAssembler {
                 TNode_Word32T::new_Uint16T(instance_type),
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
-                    FIRST_NONSTRING_TYPE as i32,
+                    instance_types::FIRST_NONSTRING_TYPE as i32,
                 )),
             )),
             is_string,
@@ -5818,7 +5814,7 @@ impl CheckMaglevTypeAssembler {
                 TNode_Word32T::new_Uint16T(instance_type),
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
-                    SYMBOL_TYPE as i32,
+                    instance_types::SYMBOL_TYPE as i32,
                 )),
             )),
             is_symbol,
@@ -5831,7 +5827,7 @@ impl CheckMaglevTypeAssembler {
                 TNode_Word32T::new_Uint16T(instance_type),
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
-                    BIGINT_TYPE as i32,
+                    instance_types::BIGINT_TYPE as i32,
                 )),
             )),
             is_big_int,
@@ -5844,7 +5840,7 @@ impl CheckMaglevTypeAssembler {
                 TNode_Word32T::new_Uint16T(instance_type),
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                     &raw mut (*this).base.base_CodeAssembler,
-                    ODDBALL_TYPE as i32,
+                    instance_types::ODDBALL_TYPE as i32,
                 )),
             )),
             is_oddball,
@@ -5855,8 +5851,8 @@ impl CheckMaglevTypeAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::IsInRange_InstanceType(
                 this as *mut CodeStubAssembler,
                 TNode_Word32T::new_Uint16T(instance_type),
-                FIRST_CONTEXT_TYPE,
-                LAST_CONTEXT_TYPE,
+                instance_types::FIRST_CONTEXT_TYPE,
+                instance_types::LAST_CONTEXT_TYPE,
             )),
             is_context,
             goto_hint::kNone,
@@ -6001,7 +5997,7 @@ impl CheckMaglevTypeAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         &raw mut (*this).base.base_CodeAssembler,
-                        JS_ARRAY_TYPE as i32,
+                        instance_types::JS_ARRAY_TYPE as i32,
                     )),
                 )),
                 is_js_array,
@@ -6014,7 +6010,7 @@ impl CheckMaglevTypeAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         &raw mut (*this).base.base_CodeAssembler,
-                        JS_DATA_VIEW_TYPE as i32,
+                        instance_types::JS_DATA_VIEW_TYPE as i32,
                     )),
                 )),
                 is_js_data_view,
@@ -6027,7 +6023,7 @@ impl CheckMaglevTypeAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         &raw mut (*this).base.base_CodeAssembler,
-                        JS_PRIMITIVE_WRAPPER_TYPE as i32,
+                        instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32,
                     )),
                 )),
                 is_primitive_wrapper,
@@ -6040,7 +6036,7 @@ impl CheckMaglevTypeAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         &raw mut (*this).base.base_CodeAssembler,
-                        JS_GENERATOR_OBJECT_TYPE as i32,
+                        instance_types::JS_GENERATOR_OBJECT_TYPE as i32,
                     )),
                 )),
                 is_js_generator_object,
@@ -6051,8 +6047,8 @@ impl CheckMaglevTypeAssembler {
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::IsInRange_InstanceType(
                     this as *mut CodeStubAssembler,
                     TNode_Word32T::new_Uint16T(instance_type),
-                    FIRST_JS_FUNCTION_TYPE,
-                    LAST_JS_FUNCTION_TYPE,
+                    instance_types::FIRST_JS_FUNCTION_TYPE,
+                    instance_types::LAST_JS_FUNCTION_TYPE,
                 )),
                 is_js_function,
                 goto_hint::kNone,

@@ -60,9 +60,6 @@ pub unsafe fn CmpEQImpl_cac3(lhs: Tagged_String_, rhs: Tagged_Union_String__Unde
 }
 
 #[inline(always)]
-pub unsafe fn CmpEQImpl_f64_f64(lhs: f64, rhs: f64) -> bool { lhs == rhs }
-
-#[inline(always)]
 pub unsafe fn CmpEQImpl_f64_i32(lhs: f64, rhs: i32) -> bool { lhs == rhs as f64 }
 
 #[inline(always)]
@@ -70,9 +67,6 @@ pub unsafe fn CmpEQImpl_f64_u32(lhs: f64, rhs: u32) -> bool { lhs == rhs as f64 
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_f32_f64(lhs: f32, rhs: f64) -> bool { lhs as f64 == rhs }
-
-#[inline(always)]
-pub unsafe fn CmpEQImpl_f32_f32(lhs: f32, rhs: f32) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn CmpEQImpl_i32_ptr_void_ptr(lhs: *mut i32, rhs: *mut rt::c_void) -> bool { lhs as *mut rt::c_void == rhs }

@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-regexp-gen.cc, src/builtins/builtins-regexp-gen.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_internal::kNullTrustedPointerHandle;
@@ -113,7 +114,6 @@ use crate::src::logging::counters::Counters;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{ElementsKind, PACKED_ELEMENTS, UINT16_ELEMENTS, UINT8_ELEMENTS};
 use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_RegExpMatchInfo_Smi};
-use crate::src::objects::instance_type::{ATOM_REG_EXP_DATA_TYPE, IR_REG_EXP_DATA_TYPE, JS_REG_EXP_TYPE};
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_regexp::{
     AtomRegExpData, IrRegExpData, JSRegExp, JSRegExpResult, JSRegExpResultWithIndices, JSRegExp_Flag, RegExpData,
@@ -1137,7 +1137,7 @@ impl RegExpBuiltinsAssembler {
                 CodeStubAssembler::HasInstanceType(
                     this as *mut CodeStubAssembler,
                     TNode_HeapObject::new_RegExpData(data),
-                    IR_REG_EXP_DATA_TYPE,
+                    instance_types::IR_REG_EXP_DATA_TYPE,
                 ),
             );
             // The names fixed array associates names at even indices with a capture
@@ -3087,7 +3087,7 @@ impl RegExpExecAtomAssembler {
             CodeStubAssembler::HasInstanceType(
                 &raw mut (*this).base.base,
                 TNode_HeapObject::new_RegExpData(data),
-                ATOM_REG_EXP_DATA_TYPE,
+                instance_types::ATOM_REG_EXP_DATA_TYPE,
             ),
         );
         let needle_string = CodeStubAssembler::LoadObjectField_String_(
@@ -5073,7 +5073,7 @@ impl RegExpPrototypeCompileAssembler {
             &raw mut (*this).base.base,
             context,
             maybe_receiver,
-            JS_REG_EXP_TYPE,
+            instance_types::JS_REG_EXP_TYPE,
             c"RegExp.prototype.compile".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSRegExp_JSRegExp(&mut CodeAssembler::Cast_Object(

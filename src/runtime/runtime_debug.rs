@@ -4,6 +4,7 @@
 //
 // From src/runtime/runtime-debug.cc
 
+use crate::instance_types;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_maybe::Just_ShouldThrow_148;
 use crate::include::v8_promise::Promise;
@@ -112,7 +113,7 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::runtime::runtime_utils::{MakePair, ObjectPair};
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
-use crate::src::snapshot::snapshot::CreateSnapshotDataBlobInternal;
+use crate::src::snapshot::snapshot::{CreateSnapshotDataBlobInternal, Snapshot};
 use crate::src::utils::utils::PrintF;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 
@@ -419,14 +420,16 @@ pub unsafe fn AddIteratorInternalProperties_JSMapIterator(
     iterator: DirectHandle_JSMapIterator,
 ) -> DirectHandle_ArrayList {
     let mut kind: *const i8 = std::ptr::null::<i8>();
-    match Map::instance_type(HeapObject::map(&raw const (*iterator.op_arrow().op_arrow().op_arrow()).base.base.base.base.base).op_arrow()) as i32 {
-        2102 /* JS_MAP_KEY_ITERATOR_TYPE */ => {
+    match Map::instance_type(
+        HeapObject::map(&raw const (*iterator.op_arrow().op_arrow().op_arrow()).base.base.base.base.base).op_arrow(),
+    ) {
+        instance_types::JS_MAP_KEY_ITERATOR_TYPE => {
             kind = c"keys".as_ptr();
         }
-        2103 /* JS_MAP_KEY_VALUE_ITERATOR_TYPE */ | 2105 /* JS_SET_KEY_VALUE_ITERATOR_TYPE */ => {
+        instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
             kind = c"entries".as_ptr();
         }
-        2104 /* JS_MAP_VALUE_ITERATOR_TYPE */ | 2106 /* JS_SET_VALUE_ITERATOR_TYPE */ => {
+        instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => {
             kind = c"values".as_ptr();
         }
         _ => {
@@ -487,14 +490,16 @@ pub unsafe fn AddIteratorInternalProperties_JSSetIterator(
     iterator: DirectHandle_JSSetIterator,
 ) -> DirectHandle_ArrayList {
     let mut kind: *const i8 = std::ptr::null::<i8>();
-    match Map::instance_type(HeapObject::map(&raw const (*iterator.op_arrow().op_arrow().op_arrow()).base.base.base.base.base).op_arrow()) as i32 {
-        2102 /* JS_MAP_KEY_ITERATOR_TYPE */ => {
+    match Map::instance_type(
+        HeapObject::map(&raw const (*iterator.op_arrow().op_arrow().op_arrow()).base.base.base.base.base).op_arrow(),
+    ) {
+        instance_types::JS_MAP_KEY_ITERATOR_TYPE => {
             kind = c"keys".as_ptr();
         }
-        2103 /* JS_MAP_KEY_VALUE_ITERATOR_TYPE */ | 2105 /* JS_SET_KEY_VALUE_ITERATOR_TYPE */ => {
+        instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
             kind = c"entries".as_ptr();
         }
-        2104 /* JS_MAP_VALUE_ITERATOR_TYPE */ | 2106 /* JS_SET_VALUE_ITERATOR_TYPE */ => {
+        instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => {
             kind = c"values".as_ptr();
         }
         _ => {
@@ -2051,4 +2056,4 @@ pub static __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kNoEmbeddedSource: rt
 // We use this flag to tell the serializer not to finalize/seal RO space -
 // this already happened after deserializing the main Isolate.
 pub const __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kSerializerFlags: Flags_SerializerFlag_u32 =
-    Flags_SerializerFlag_u32 { mask_: 2 };
+    Flags_SerializerFlag_u32 { mask_: Snapshot::kAllowActiveIsolateForTesting };

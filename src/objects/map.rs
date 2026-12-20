@@ -5,6 +5,7 @@
 //
 // From src/objects/map-inl.h, src/objects/map.cc, src/objects/map.h
 
+use crate::instance_types;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::min::min_i32;
 use crate::lib::__atomic::atomic::{__atomic_base_u8_0, atomic_u8};
@@ -76,12 +77,12 @@ use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::NumberDictionary;
 use crate::src::objects::elements_kind::{
     DICTIONARY_ELEMENTS, ElementsKind, FAST_SLOPPY_ARGUMENTS_ELEMENTS, FAST_STRING_WRAPPER_ELEMENTS,
-    GetNextTransitionElementsKind, HOLEY_FROZEN_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS, HOLEY_SEALED_ELEMENTS,
-    IsAnyNonextensibleElementsKind, IsDictionaryElementsKind, IsFastElementsKind, IsFastPackedElementsKind,
-    IsFrozenElementsKind, IsMoreGeneralElementsKindTransition, IsNonextensibleElementsKind, IsSealedElementsKind,
-    IsSloppyArgumentsElementsKind, IsSlowArgumentsElementsKind, IsStringWrapperElementsKind, IsTerminalElementsKind,
-    IsTransitionElementsKind, IsTransitionableFastElementsKind, IsTypedArrayElementsKind,
-    IsTypedArrayOrRabGsabTypedArrayElementsKind, IsWasmArrayElementsKind, PACKED_FROZEN_ELEMENTS,
+    GetNextTransitionElementsKind, HOLEY_ELEMENTS, HOLEY_FROZEN_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS,
+    HOLEY_SEALED_ELEMENTS, IsAnyNonextensibleElementsKind, IsDictionaryElementsKind, IsFastElementsKind,
+    IsFastPackedElementsKind, IsFrozenElementsKind, IsMoreGeneralElementsKindTransition, IsNonextensibleElementsKind,
+    IsSealedElementsKind, IsSloppyArgumentsElementsKind, IsSlowArgumentsElementsKind, IsStringWrapperElementsKind,
+    IsTerminalElementsKind, IsTransitionElementsKind, IsTransitionableFastElementsKind, IsTypedArrayElementsKind,
+    IsTypedArrayOrRabGsabTypedArrayElementsKind, IsWasmArrayElementsKind, PACKED_ELEMENTS, PACKED_FROZEN_ELEMENTS,
     PACKED_NONEXTENSIBLE_ELEMENTS, PACKED_SEALED_ELEMENTS, SLOW_SLOPPY_ARGUMENTS_ELEMENTS,
     SLOW_STRING_WRAPPER_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND, kElementsKindCount,
 };
@@ -93,12 +94,9 @@ use crate::src::objects::heap_object::{
     IsWeakFixedArray_Tagged_HeapObject, op_eq_TaggedImpl_1_usize,
 };
 use crate::src::objects::instance_type::{
-    FIRST_JS_RECEIVER_TYPE, FIRST_NONSTRING_TYPE, InstanceType, IsAnyWasmObjectMap, IsJSApiObject_InstanceType,
-    IsJSObjectMap, IsJSObject_InstanceType, IsJSReceiverMap, IsMaybeReadOnlyJSObject_InstanceType, IsShortcutCandidate,
-    JS_ARGUMENTS_OBJECT_TYPE, JS_ARRAY_TYPE, JS_CONTEXT_EXTENSION_OBJECT_TYPE, JS_DETACHED_TYPED_ARRAY_TYPE,
-    JS_OBJECT_PROTOTYPE_TYPE, JS_OBJECT_TYPE, JS_PRIMITIVE_WRAPPER_TYPE, LAST_PRIMITIVE_HEAP_OBJECT_TYPE,
-    kConsStringTag, kExternalStringTag, kOneByteStringTag, kSeqStringTag, kSlicedStringTag, kStringEncodingMask,
-    kStringRepresentationMask, kThinStringTag,
+    InstanceType, IsAnyWasmObjectMap, IsJSApiObject_InstanceType, IsJSObjectMap, IsJSObject_InstanceType,
+    IsJSReceiverMap, IsMaybeReadOnlyJSObject_InstanceType, IsShortcutCandidate, kConsStringTag, kExternalStringTag,
+    kOneByteStringTag, kSeqStringTag, kSlicedStringTag, kStringEncodingMask, kStringRepresentationMask, kThinStringTag,
 };
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_function::JSFunction;
@@ -526,9 +524,9 @@ impl Map {
     // static
     #[inline]
     pub unsafe fn CanHaveFastTransitionableElementsKind_InstanceType(instance_type: InstanceType) -> bool {
-        instance_type == JS_ARRAY_TYPE
-            || instance_type == JS_PRIMITIVE_WRAPPER_TYPE
-            || instance_type == JS_ARGUMENTS_OBJECT_TYPE
+        instance_type == instance_types::JS_ARRAY_TYPE
+            || instance_type == instance_types::JS_PRIMITIVE_WRAPPER_TYPE
+            || instance_type == instance_types::JS_ARGUMENTS_OBJECT_TYPE
     }
 
     #[inline]
@@ -541,7 +539,7 @@ impl Map {
         if Self::is_prototype_map(this) {
             return true;
         }
-        Self::instance_type(this) == JS_OBJECT_TYPE
+        Self::instance_type(this) == instance_types::JS_OBJECT_TYPE
             && Self::NumberOfOwnDescriptors(this) > 0
             && IsUndefined_Tagged_HeapObject(Self::GetBackPointer(this))
     }
@@ -1247,7 +1245,7 @@ pub unsafe fn IsNullOrUndefinedMap(map: Tagged_Map) -> bool {
 
 #[inline]
 pub unsafe fn IsPrimitiveMap(map: Tagged_Map) -> bool {
-    Map::instance_type(map.op_arrow()) <= LAST_PRIMITIVE_HEAP_OBJECT_TYPE
+    Map::instance_type(map.op_arrow()) <= instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE
 }
 
 #[inline(always)]
@@ -1330,7 +1328,8 @@ impl Map {
 
     #[inline]
     pub unsafe fn SetBackPointer(this: *mut Self, value: Tagged_HeapObject, mode: WriteBarrierMode) {
-        let _cmp = CmpGEImpl_InstanceType_InstanceType(Self::instance_type(this), FIRST_JS_RECEIVER_TYPE);
+        let _cmp =
+            CmpGEImpl_InstanceType_InstanceType(Self::instance_type(this), instance_types::FIRST_JS_RECEIVER_TYPE);
         rt::check!(_cmp, V8_Fatal, c"instance_type() >= FIRST_JS_RECEIVER_TYPE");
         rt::check!(IsMap_Tagged_HeapObject(value), V8_Fatal, c"IsMap(value)");
         rt::check!(
@@ -1704,7 +1703,7 @@ impl Map {
     // LINT.IfChange(get_visitor_id)
     pub unsafe fn GetVisitorId(map: Tagged_Map) -> VisitorId {
         let instance_type = Self::instance_type(map.op_arrow()) as i32;
-        if instance_type < FIRST_NONSTRING_TYPE as i32 {
+        if instance_type < instance_types::FIRST_NONSTRING_TYPE as i32 {
             match instance_type as u32 & kStringRepresentationMask {
                 kSeqStringTag => {
                     if (instance_type as u32 & kStringEncodingMask) == kOneByteStringTag {
@@ -1730,154 +1729,304 @@ impl Map {
         if IsJSApiObject_InstanceType(Self::instance_type(map.op_arrow())) {
             return kVisitJSApiObject;
         }
-        match instance_type {
-            269 /* FILLER_TYPE */ => return kVisitFiller,
-            270 /* FREE_SPACE_TYPE */ => return kVisitFreeSpace,
-            266 /* EMBEDDER_DATA_ARRAY_TYPE */ => return kVisitEmbedderDataArray,
-            210 /* NAME_TO_INDEX_HASH_TABLE_TYPE */ | 212 /* REGISTERED_SYMBOL_TABLE_TYPE */ | 206 /* HASH_TABLE_TYPE */ | 215 /* ORDERED_HASH_MAP_TYPE */ | 216 /* ORDERED_HASH_SET_TYPE */ | 217 /* ORDERED_NAME_DICTIONARY_TYPE */ | 209 /* NAME_DICTIONARY_TYPE */ | 213 /* SIMPLE_NAME_DICTIONARY_TYPE */ | 208 /* GLOBAL_DICTIONARY_TYPE */ | 211 /* NUMBER_DICTIONARY_TYPE */ | 214 /* SIMPLE_NUMBER_DICTIONARY_TYPE */ => return kVisitFixedArray,
-            227 /* AWAIT_CONTEXT_TYPE */ | 228 /* BLOCK_CONTEXT_TYPE */ | 229 /* CATCH_CONTEXT_TYPE */ | 230 /* DEBUG_EVALUATE_CONTEXT_TYPE */ | 231 /* EVAL_CONTEXT_TYPE */ | 232 /* FUNCTION_CONTEXT_TYPE */ | 233 /* MODULE_CONTEXT_TYPE */ | 235 /* SCRIPT_CONTEXT_TYPE */ | 236 /* WITH_CONTEXT_TYPE */ => return kVisitContext,
-            234 /* NATIVE_CONTEXT_TYPE */ => return kVisitNativeContext,
-            260 /* CONTEXT_CELL_TYPE */ => return kVisitContextCell,
-            207 /* EPHEMERON_HASH_TABLE_TYPE */ => return kVisitEphemeronHashTable,
-            277 /* PROPERTY_ARRAY_TYPE */ => return kVisitPropertyArray,
-            279 /* SCOPE_INFO_TYPE */ => return kVisitScopeInfo,
-            264 /* DESCRIPTOR_ARRAY_TYPE */ => return kVisitDescriptorArray,
-            155 /* FEEDBACK_CELL_TYPE */ => return kVisitFeedbackCell,
-            267 /* FEEDBACK_METADATA_TYPE */ => return kVisitFeedbackMetadata,
-            268 /* FEEDBACK_VECTOR_TYPE */ => return kVisitFeedbackVector,
-            131 /* ODDBALL_TYPE */ => return kVisitOddball,
-            272 /* HOLE_TYPE */ => return kVisitHole,
-            202 /* MAP_TYPE */ => return kVisitMap,
-            259 /* CELL_TYPE */ => return kVisitCell,
-            278 /* PROPERTY_CELL_TYPE */ => return kVisitPropertyCell,
-            274 /* MEGA_DOM_HANDLER_TYPE */ => return kVisitMegaDomHandler,
-            275 /* ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE */ => return kVisitOnHeapBasicBlockProfilerData,
-            282 /* SORT_STATE_TYPE */ => return kVisitSortState,
-            286 /* WASM_FAST_API_CALL_DATA_TYPE */ => return kVisitWasmFastApiCallData,
-            291 /* WASM_STRING_VIEW_ITER_TYPE */ => return kVisitWasmStringViewIter,
-            243 /* TURBOFAN_BITSET_TYPE_TYPE */ => return kVisitTurbofanBitsetType,
-            247 /* TURBOFAN_UNION_TYPE_TYPE */ => return kVisitTurbofanUnionType,
-            246 /* TURBOFAN_RANGE_TYPE_TYPE */ => return kVisitTurbofanRangeType,
-            244 /* TURBOFAN_HEAP_CONSTANT_TYPE_TYPE */ => return kVisitTurbofanHeapConstantType,
-            245 /* TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE */ => return kVisitTurbofanOtherNumberConstantType,
-            239 /* TURBOSHAFT_WORD32_RANGE_TYPE_TYPE */ => return kVisitTurboshaftWord32RangeType,
-            240 /* TURBOSHAFT_WORD32_SET_TYPE_TYPE */ => return kVisitTurboshaftWord32SetType,
-            241 /* TURBOSHAFT_WORD64_RANGE_TYPE_TYPE */ => return kVisitTurboshaftWord64RangeType,
-            242 /* TURBOSHAFT_WORD64_SET_TYPE_TYPE */ => return kVisitTurboshaftWord64SetType,
-            237 /* TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE */ => return kVisitTurboshaftFloat64RangeType,
-            238 /* TURBOSHAFT_FLOAT64_SET_TYPE_TYPE */ => return kVisitTurboshaftFloat64SetType,
-            219 /* TRANSITION_ARRAY_TYPE */ => return kVisitTransitionArray,
-            2117 /* JS_WEAK_MAP_TYPE */ | 2118 /* JS_WEAK_SET_TYPE */ => return kVisitJSWeakCollection,
-            256 /* ACCESSOR_INFO_TYPE */ => return kVisitAccessorInfo,
-            273 /* INTERCEPTOR_INFO_TYPE */ => return kVisitInterceptorInfo,
-            251 /* FUNCTION_TEMPLATE_INFO_TYPE */ => return kVisitFunctionTemplateInfo,
-            252 /* OBJECT_TEMPLATE_INFO_TYPE */ | 253 /* DICTIONARY_TEMPLATE_INFO_TYPE */ => return kVisitStruct,
-            128 /* SYMBOL_TYPE */ => return kVisitSymbol,
-            2063 /* JS_ARRAY_BUFFER_TYPE */ => return kVisitJSArrayBuffer,
-            2059 /* JS_DATA_VIEW_TYPE */ | 2060 /* JS_RAB_GSAB_DATA_VIEW_TYPE */ => return kVisitJSDataViewOrRabGsabDataView,
-            2130 /* JS_EXTERNAL_OBJECT_TYPE */ => return kVisitJSExternalObject,
-            2064 /* JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE */ | 2065 /* JS_FUNCTION_TYPE */ | 2081 /* JS_CLASS_CONSTRUCTOR_TYPE */ | 2079 /* JS_PROMISE_CONSTRUCTOR_TYPE */ | 2080 /* JS_REG_EXP_CONSTRUCTOR_TYPE */ | 2078 /* JS_ARRAY_CONSTRUCTOR_TYPE */ | 2077 /* UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2073 /* INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2074 /* UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2071 /* INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2075 /* UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2072 /* INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2067 /* BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2066 /* BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2076 /* UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2069 /* FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2070 /* FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE */ | 2068 /* FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE */ => return kVisitJSFunction,
-            2061 /* JS_TYPED_ARRAY_TYPE */ => return kVisitJSTypedArray,
-            2062 /* JS_DETACHED_TYPED_ARRAY_TYPE */ => return kVisitJSTypedArray,
-            265 /* DOUBLE_STRING_CACHE_TYPE */ => return kVisitDoubleStringCache,
-            248 /* SMALL_ORDERED_HASH_MAP_TYPE */ => return kVisitSmallOrderedHashMap,
-            249 /* SMALL_ORDERED_HASH_SET_TYPE */ => return kVisitSmallOrderedHashSet,
-            250 /* SMALL_ORDERED_NAME_DICTIONARY_TYPE */ => return kVisitSmallOrderedNameDictionary,
-            283 /* SWISS_NAME_DICTIONARY_TYPE */ => return kVisitSwissNameDictionary,
-            281 /* SHARED_FUNCTION_INFO_TYPE */ => return kVisitSharedFunctionInfo,
-            276 /* PREPARSE_DATA_TYPE */ => return kVisitPreparseData,
-            261 /* COVERAGE_INFO_TYPE */ => return kVisitCoverageInfo,
-            2116 /* JS_PROMISE_TYPE */ => {
+        match instance_type as InstanceType {
+            instance_types::FILLER_TYPE => return kVisitFiller,
+            instance_types::FREE_SPACE_TYPE => return kVisitFreeSpace,
+            instance_types::EMBEDDER_DATA_ARRAY_TYPE => return kVisitEmbedderDataArray,
+            instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE
+            | instance_types::REGISTERED_SYMBOL_TABLE_TYPE
+            | instance_types::HASH_TABLE_TYPE
+            | instance_types::ORDERED_HASH_MAP_TYPE
+            | instance_types::ORDERED_HASH_SET_TYPE
+            | instance_types::ORDERED_NAME_DICTIONARY_TYPE
+            | instance_types::NAME_DICTIONARY_TYPE
+            | instance_types::SIMPLE_NAME_DICTIONARY_TYPE
+            | instance_types::GLOBAL_DICTIONARY_TYPE
+            | instance_types::NUMBER_DICTIONARY_TYPE
+            | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => return kVisitFixedArray,
+            instance_types::AWAIT_CONTEXT_TYPE
+            | instance_types::BLOCK_CONTEXT_TYPE
+            | instance_types::CATCH_CONTEXT_TYPE
+            | instance_types::DEBUG_EVALUATE_CONTEXT_TYPE
+            | instance_types::EVAL_CONTEXT_TYPE
+            | instance_types::FUNCTION_CONTEXT_TYPE
+            | instance_types::MODULE_CONTEXT_TYPE
+            | instance_types::SCRIPT_CONTEXT_TYPE
+            | instance_types::WITH_CONTEXT_TYPE => return kVisitContext,
+            instance_types::NATIVE_CONTEXT_TYPE => return kVisitNativeContext,
+            instance_types::CONTEXT_CELL_TYPE => return kVisitContextCell,
+            instance_types::EPHEMERON_HASH_TABLE_TYPE => return kVisitEphemeronHashTable,
+            instance_types::PROPERTY_ARRAY_TYPE => return kVisitPropertyArray,
+            instance_types::SCOPE_INFO_TYPE => return kVisitScopeInfo,
+            instance_types::DESCRIPTOR_ARRAY_TYPE => return kVisitDescriptorArray,
+            instance_types::FEEDBACK_CELL_TYPE => return kVisitFeedbackCell,
+            instance_types::FEEDBACK_METADATA_TYPE => return kVisitFeedbackMetadata,
+            instance_types::FEEDBACK_VECTOR_TYPE => return kVisitFeedbackVector,
+            instance_types::ODDBALL_TYPE => return kVisitOddball,
+            instance_types::HOLE_TYPE => return kVisitHole,
+            instance_types::MAP_TYPE => return kVisitMap,
+            instance_types::CELL_TYPE => return kVisitCell,
+            instance_types::PROPERTY_CELL_TYPE => return kVisitPropertyCell,
+            instance_types::MEGA_DOM_HANDLER_TYPE => return kVisitMegaDomHandler,
+            instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => return kVisitOnHeapBasicBlockProfilerData,
+            instance_types::SORT_STATE_TYPE => return kVisitSortState,
+            instance_types::WASM_FAST_API_CALL_DATA_TYPE => return kVisitWasmFastApiCallData,
+            instance_types::WASM_STRING_VIEW_ITER_TYPE => return kVisitWasmStringViewIter,
+            instance_types::TURBOFAN_BITSET_TYPE_TYPE => return kVisitTurbofanBitsetType,
+            instance_types::TURBOFAN_UNION_TYPE_TYPE => return kVisitTurbofanUnionType,
+            instance_types::TURBOFAN_RANGE_TYPE_TYPE => return kVisitTurbofanRangeType,
+            instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => return kVisitTurbofanHeapConstantType,
+            instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => return kVisitTurbofanOtherNumberConstantType,
+            instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => return kVisitTurboshaftWord32RangeType,
+            instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => return kVisitTurboshaftWord32SetType,
+            instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => return kVisitTurboshaftWord64RangeType,
+            instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => return kVisitTurboshaftWord64SetType,
+            instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => return kVisitTurboshaftFloat64RangeType,
+            instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => return kVisitTurboshaftFloat64SetType,
+            instance_types::TRANSITION_ARRAY_TYPE => return kVisitTransitionArray,
+            instance_types::JS_WEAK_MAP_TYPE | instance_types::JS_WEAK_SET_TYPE => return kVisitJSWeakCollection,
+            instance_types::ACCESSOR_INFO_TYPE => return kVisitAccessorInfo,
+            instance_types::INTERCEPTOR_INFO_TYPE => return kVisitInterceptorInfo,
+            instance_types::FUNCTION_TEMPLATE_INFO_TYPE => return kVisitFunctionTemplateInfo,
+            instance_types::OBJECT_TEMPLATE_INFO_TYPE | instance_types::DICTIONARY_TEMPLATE_INFO_TYPE => {
+                return kVisitStruct;
+            }
+            instance_types::SYMBOL_TYPE => return kVisitSymbol,
+            instance_types::JS_ARRAY_BUFFER_TYPE => return kVisitJSArrayBuffer,
+            instance_types::JS_DATA_VIEW_TYPE | instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
+                return kVisitJSDataViewOrRabGsabDataView;
+            }
+            instance_types::JS_EXTERNAL_OBJECT_TYPE => return kVisitJSExternalObject,
+            instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE
+            | instance_types::JS_FUNCTION_TYPE
+            | instance_types::JS_CLASS_CONSTRUCTOR_TYPE
+            | instance_types::JS_PROMISE_CONSTRUCTOR_TYPE
+            | instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE
+            | instance_types::JS_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
+            | instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => return kVisitJSFunction,
+            instance_types::JS_TYPED_ARRAY_TYPE => return kVisitJSTypedArray,
+            instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => return kVisitJSTypedArray,
+            instance_types::DOUBLE_STRING_CACHE_TYPE => return kVisitDoubleStringCache,
+            instance_types::SMALL_ORDERED_HASH_MAP_TYPE => return kVisitSmallOrderedHashMap,
+            instance_types::SMALL_ORDERED_HASH_SET_TYPE => return kVisitSmallOrderedHashSet,
+            instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => return kVisitSmallOrderedNameDictionary,
+            instance_types::SWISS_NAME_DICTIONARY_TYPE => return kVisitSwissNameDictionary,
+            instance_types::SHARED_FUNCTION_INFO_TYPE => return kVisitSharedFunctionInfo,
+            instance_types::PREPARSE_DATA_TYPE => return kVisitPreparseData,
+            instance_types::COVERAGE_INFO_TYPE => return kVisitCoverageInfo,
+            instance_types::JS_PROMISE_TYPE => {
                 let has_raw_data_fields: bool = JSObject::GetEmbedderFieldCount_Tagged_Map(map) > 0;
                 return if has_raw_data_fields { kVisitJSObject } else { kVisitJSObjectFast };
             }
-            2119 /* JS_ARGUMENTS_OBJECT_TYPE */ | 2084 /* JS_ARRAY_ITERATOR_PROTOTYPE_TYPE */ | 2121 /* JS_ARRAY_ITERATOR_TYPE */ | 2120 /* JS_ARRAY_TYPE */ | 2108 /* JS_ASYNC_DISPOSABLE_STACK_TYPE */ | 2122 /* JS_ASYNC_FROM_SYNC_ITERATOR_TYPE */ | 2111 /* JS_ASYNC_FUNCTION_OBJECT_TYPE */ | 2112 /* JS_ASYNC_GENERATOR_OBJECT_TYPE */ | 2124 /* JS_CONTEXT_EXTENSION_OBJECT_TYPE */ | 2107 /* JS_DISPOSABLE_STACK_BASE_TYPE */ | 2129 /* JS_ERROR_TYPE */ | 2110 /* JS_GENERATOR_OBJECT_TYPE */ | 2096 /* JS_ITERATOR_FILTER_HELPER_TYPE */ | 2098 /* JS_ITERATOR_MAP_HELPER_TYPE */ | 2099 /* JS_ITERATOR_TAKE_HELPER_TYPE */ | 2095 /* JS_ITERATOR_DROP_HELPER_TYPE */ | 2097 /* JS_ITERATOR_FLAT_MAP_HELPER_TYPE */ | 2094 /* JS_ITERATOR_CONCAT_HELPER_TYPE */ | 2100 /* JS_ITERATOR_ZIP_HELPER_TYPE */ | 2101 /* JS_ITERATOR_ZIP_KEYED_HELPER_TYPE */ | 2085 /* JS_ITERATOR_PROTOTYPE_TYPE */ | 2086 /* JS_MAP_ITERATOR_PROTOTYPE_TYPE */ | 2102 /* JS_MAP_KEY_ITERATOR_TYPE */ | 2103 /* JS_MAP_KEY_VALUE_ITERATOR_TYPE */ | 2113 /* JS_MAP_TYPE */ | 2104 /* JS_MAP_VALUE_ITERATOR_TYPE */ | 2134 /* JS_MESSAGE_OBJECT_TYPE */ | 298 /* JS_MODULE_NAMESPACE_TYPE */ | 299 /* JS_DEFERRED_MODULE_NAMESPACE_TYPE */ | 2087 /* JS_OBJECT_PROTOTYPE_TYPE */ | 1057 /* JS_OBJECT_TYPE */ | 1041 /* JS_PRIMITIVE_WRAPPER_TYPE */ | 2088 /* JS_PROMISE_PROTOTYPE_TYPE */ | 2089 /* JS_REG_EXP_PROTOTYPE_TYPE */ | 2139 /* JS_REG_EXP_STRING_ITERATOR_TYPE */ | 2090 /* JS_SET_ITERATOR_PROTOTYPE_TYPE */ | 2105 /* JS_SET_KEY_VALUE_ITERATOR_TYPE */ | 2091 /* JS_SET_PROTOTYPE_TYPE */ | 2114 /* JS_SET_TYPE */ | 2106 /* JS_SET_VALUE_ITERATOR_TYPE */ | 2109 /* JS_SYNC_DISPOSABLE_STACK_TYPE */ | 2144 /* JS_SHADOW_REALM_TYPE */ | 2092 /* JS_STRING_ITERATOR_PROTOTYPE_TYPE */ | 2145 /* JS_STRING_ITERATOR_TYPE */ | 2146 /* JS_TEMPORAL_DURATION_TYPE */ | 2147 /* JS_TEMPORAL_INSTANT_TYPE */ | 2148 /* JS_TEMPORAL_PLAIN_DATE_TYPE */ | 2149 /* JS_TEMPORAL_PLAIN_DATE_TIME_TYPE */ | 2150 /* JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE */ | 2151 /* JS_TEMPORAL_PLAIN_TIME_TYPE */ | 2152 /* JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE */ | 2153 /* JS_TEMPORAL_ZONED_DATE_TIME_TYPE */ | 2093 /* JS_TYPED_ARRAY_PROTOTYPE_TYPE */ | 2155 /* JS_VALID_ITERATOR_WRAPPER_TYPE */ | 2137 /* JS_RAW_JSON_TYPE */ | 2154 /* JS_V8_BREAK_ITERATOR_TYPE */ | 2123 /* JS_COLLATOR_TYPE */ | 2126 /* JS_DATE_TIME_FORMAT_TYPE */ | 2127 /* JS_DISPLAY_NAMES_TYPE */ | 2128 /* JS_DURATION_FORMAT_TYPE */ | 2132 /* JS_LIST_FORMAT_TYPE */ | 2133 /* JS_LOCALE_TYPE */ | 2135 /* JS_NUMBER_FORMAT_TYPE */ | 2136 /* JS_PLURAL_RULES_TYPE */ | 2140 /* JS_RELATIVE_TIME_FORMAT_TYPE */ | 2141 /* JS_SEGMENT_ITERATOR_TYPE */ | 2142 /* JS_SEGMENTER_TYPE */ | 2143 /* JS_SEGMENTS_TYPE */ | 2158 /* WASM_EXCEPTION_PACKAGE_TYPE */ | 2162 /* WASM_MODULE_OBJECT_TYPE */ | 2166 /* WASM_VALUE_OBJECT_TYPE */ | 2082 /* JS_BOUND_FUNCTION_TYPE */ | 2083 /* JS_WRAPPED_FUNCTION_TYPE */ => {
+            instance_types::JS_ARGUMENTS_OBJECT_TYPE
+            | instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_ARRAY_ITERATOR_TYPE
+            | instance_types::JS_ARRAY_TYPE
+            | instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE
+            | instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE
+            | instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE
+            | instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE
+            | instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE
+            | instance_types::JS_DISPOSABLE_STACK_BASE_TYPE
+            | instance_types::JS_ERROR_TYPE
+            | instance_types::JS_GENERATOR_OBJECT_TYPE
+            | instance_types::JS_ITERATOR_FILTER_HELPER_TYPE
+            | instance_types::JS_ITERATOR_MAP_HELPER_TYPE
+            | instance_types::JS_ITERATOR_TAKE_HELPER_TYPE
+            | instance_types::JS_ITERATOR_DROP_HELPER_TYPE
+            | instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE
+            | instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE
+            | instance_types::JS_ITERATOR_ZIP_HELPER_TYPE
+            | instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE
+            | instance_types::JS_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_MAP_KEY_ITERATOR_TYPE
+            | instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE
+            | instance_types::JS_MAP_TYPE
+            | instance_types::JS_MAP_VALUE_ITERATOR_TYPE
+            | instance_types::JS_MESSAGE_OBJECT_TYPE
+            | instance_types::JS_MODULE_NAMESPACE_TYPE
+            | instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE
+            | instance_types::JS_OBJECT_PROTOTYPE_TYPE
+            | instance_types::JS_OBJECT_TYPE
+            | instance_types::JS_PRIMITIVE_WRAPPER_TYPE
+            | instance_types::JS_PROMISE_PROTOTYPE_TYPE
+            | instance_types::JS_REG_EXP_PROTOTYPE_TYPE
+            | instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE
+            | instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE
+            | instance_types::JS_SET_PROTOTYPE_TYPE
+            | instance_types::JS_SET_TYPE
+            | instance_types::JS_SET_VALUE_ITERATOR_TYPE
+            | instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE
+            | instance_types::JS_SHADOW_REALM_TYPE
+            | instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE
+            | instance_types::JS_STRING_ITERATOR_TYPE
+            | instance_types::JS_TEMPORAL_DURATION_TYPE
+            | instance_types::JS_TEMPORAL_INSTANT_TYPE
+            | instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE
+            | instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE
+            | instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE
+            | instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE
+            | instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE
+            | instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE
+            | instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE
+            | instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE
+            | instance_types::JS_RAW_JSON_TYPE
+            | instance_types::JS_V8_BREAK_ITERATOR_TYPE
+            | instance_types::JS_COLLATOR_TYPE
+            | instance_types::JS_DATE_TIME_FORMAT_TYPE
+            | instance_types::JS_DISPLAY_NAMES_TYPE
+            | instance_types::JS_DURATION_FORMAT_TYPE
+            | instance_types::JS_LIST_FORMAT_TYPE
+            | instance_types::JS_LOCALE_TYPE
+            | instance_types::JS_NUMBER_FORMAT_TYPE
+            | instance_types::JS_PLURAL_RULES_TYPE
+            | instance_types::JS_RELATIVE_TIME_FORMAT_TYPE
+            | instance_types::JS_SEGMENT_ITERATOR_TYPE
+            | instance_types::JS_SEGMENTER_TYPE
+            | instance_types::JS_SEGMENTS_TYPE
+            | instance_types::WASM_EXCEPTION_PACKAGE_TYPE
+            | instance_types::WASM_MODULE_OBJECT_TYPE
+            | instance_types::WASM_VALUE_OBJECT_TYPE
+            | instance_types::JS_BOUND_FUNCTION_TYPE
+            | instance_types::JS_WRAPPED_FUNCTION_TYPE => {
                 let _cmp = CmpEQImpl_i32_i32(0, JSObject::GetEmbedderFieldCount_Tagged_Map(map));
                 rt::check!(_cmp, V8_Fatal, c"0 == JSObject::GetEmbedderFieldCount(map)");
                 return kVisitJSObjectFast;
             }
-            2138 /* JS_REG_EXP_TYPE */ => return kVisitJSRegExp,
-            301 /* JS_GLOBAL_PROXY_TYPE */ => return kVisitJSGlobalProxy,
-            1058 /* JS_API_OBJECT_TYPE */ | 300 /* JS_GLOBAL_OBJECT_TYPE */ | 1040 /* JS_SPECIAL_API_OBJECT_TYPE */ => return kVisitJSApiObject,
-            262 /* CPP_GCMANAGED_BASE_TYPE */ => return kVisitCppGCManagedBase,
-            263 /* CPP_HEAP_EXTERNAL_OBJECT_TYPE */ => return kVisitCppHeapExternalObject,
-            2125 /* JS_DATE_TYPE */ => return kVisitJSDate,
-            2156 /* JS_WEAK_REF_TYPE */ => return kVisitJSWeakRef,
-            297 /* JS_PROXY_TYPE */ => return kVisitJSProxy,
-            294 /* WEAK_CELL_TYPE */ => return kVisitWeakCell,
-            2131 /* JS_FINALIZATION_REGISTRY_TYPE */ => return kVisitJSFinalizationRegistry,
-            130 /* HEAP_NUMBER_TYPE */ => return kVisitHeapNumber,
-            271 /* HASH_SEED_WRAPPER_TYPE */ => return kVisitHashSeedWrapper,
-            284 /* UNINITIALIZED_HEAP_NUMBER_TYPE */ => return kVisitUninitializedHeapNumber,
-            204 /* FOREIGN_TYPE */ => return kVisitForeign,
-            129 /* BIGINT_TYPE */ => return kVisitBigInt,
-            257 /* ALLOCATION_SITE_TYPE */ => return kVisitAllocationSite,
-            132 /* PROMISE_FULFILL_REACTION_JOB_TASK_TYPE */ | 133 /* PROMISE_REJECT_REACTION_JOB_TASK_TYPE */ | 135 /* CALLABLE_TASK_TYPE */ | 136 /* CALLBACK_TASK_TYPE */ | 137 /* PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE */ | 134 /* ASYNC_RESUME_TASK_TYPE */ | 140 /* ACCESS_CHECK_INFO_TYPE */ | 141 /* ACCESSOR_PAIR_TYPE */ | 142 /* ALIASED_ARGUMENTS_ENTRY_TYPE */ | 143 /* ARRAY_BOILERPLATE_DESCRIPTION_TYPE */ | 144 /* ASYNC_GENERATOR_REQUEST_TYPE */ | 145 /* BREAK_POINT_TYPE */ | 146 /* BREAK_POINT_INFO_TYPE */ | 149 /* CLASS_BOILERPLATE_TYPE */ | 150 /* CLASS_POSITIONS_TYPE */ | 152 /* DEBUG_SCRIPT_SCOPE_INFO_TYPE */ | 153 /* ENUM_CACHE_TYPE */ | 154 /* ERROR_STACK_DATA_TYPE */ | 157 /* FUNCTION_TEMPLATE_RARE_DATA_TYPE */ | 158 /* MODULE_REQUEST_TYPE */ | 159 /* PROMISE_CAPABILITY_TYPE */ | 160 /* PROMISE_REACTION_TYPE */ | 161 /* PROPERTY_DESCRIPTOR_OBJECT_TYPE */ | 166 /* SCRIPT_TYPE */ | 167 /* SCRIPT_OR_MODULE_TYPE */ | 168 /* SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE */ | 169 /* STACK_FRAME_INFO_TYPE */ | 170 /* STACK_TRACE_INFO_TYPE */ | 171 /* TEMPLATE_OBJECT_DESCRIPTION_TYPE */ | 156 /* FOR_IN_ENUMERATOR_HOLDER_TYPE */ | 172 /* TUPLE2_TYPE */ | 173 /* WASM_EXCEPTION_TAG_TYPE */ => return kVisitStruct,
-            162 /* PROTOTYPE_INFO_TYPE */ => return kVisitPrototypeInfo,
-            163 /* PROTOTYPE_SHARED_CLOSURE_INFO_TYPE */ => return kVisitPrototypeSharedClosureInfo,
-            148 /* CALL_SITE_INFO_TYPE */ => return kVisitCallSiteInfo,
-            147 /* BYTECODE_WRAPPER_TYPE */ => return kVisitBytecodeWrapper,
-            151 /* CODE_WRAPPER_TYPE */ => return kVisitCodeWrapper,
-            164 /* REG_EXP_BOILERPLATE_DESCRIPTION_TYPE */ => return kVisitRegExpBoilerplateDescription,
-            165 /* REG_EXP_DATA_WRAPPER_TYPE */ => return kVisitRegExpDataWrapper,
-            138 /* LOAD_HANDLER_TYPE */ | 139 /* STORE_HANDLER_TYPE */ => return kVisitDataHandler,
-            254 /* SOURCE_TEXT_MODULE_TYPE */ => return kVisitSourceTextModule,
-            255 /* SYNTHETIC_MODULE_TYPE */ => return kVisitSyntheticModule,
-            295 /* WASM_ARRAY_TYPE */ => return kVisitWasmArray,
-            203 /* WASM_CUSTOM_MAP_TYPE */ => return kVisitWasmCustomMap,
-            2157 /* WASM_CUSTOM_MAP_WRAPPER_TYPE */ => return kVisitJSObject,
-            287 /* WASM_FUNC_REF_TYPE */ => return kVisitWasmFuncRef,
-            2159 /* WASM_GLOBAL_OBJECT_TYPE */ => return kVisitWasmGlobalObject,
-            2160 /* WASM_INSTANCE_OBJECT_TYPE */ => return kVisitWasmInstanceObject,
-            2161 /* WASM_MEMORY_OBJECT_TYPE */ => return kVisitWasmMemoryObject,
-            288 /* WASM_NULL_TYPE */ => return kVisitWasmNull,
-            289 /* WASM_RESUME_DATA_TYPE */ => return kVisitWasmResumeData,
-            296 /* WASM_STRUCT_TYPE */ => return kVisitWasmStruct,
-            285 /* WASM_CONTINUATION_OBJECT_TYPE */ => return kVisitWasmContinuationObject,
-            290 /* WASM_STACK_OBJECT_TYPE */ => return kVisitWasmStackObject,
-            2163 /* WASM_SUSPENDING_OBJECT_TYPE */ => return kVisitWasmSuspendingObject,
-            2164 /* WASM_TABLE_OBJECT_TYPE */ => return kVisitWasmTableObject,
-            2165 /* WASM_TAG_OBJECT_TYPE */ => return kVisitWasmTagObject,
-            292 /* WASM_TYPE_INFO_TYPE */ => return kVisitWasmTypeInfo,
-            258 /* ARRAY_LIST_TYPE */ => return kVisitArrayList,
-            220 /* BYTE_ARRAY_TYPE */ => return kVisitByteArray,
-            221 /* CLOSURE_FEEDBACK_CELL_ARRAY_TYPE */ => return kVisitClosureFeedbackCellArray,
-            205 /* FIXED_ARRAY_TYPE */ => return kVisitFixedArray,
-            222 /* FIXED_DOUBLE_ARRAY_TYPE */ => return kVisitFixedDoubleArray,
-            223 /* OBJECT_BOILERPLATE_DESCRIPTION_TYPE */ => return kVisitObjectBoilerplateDescription,
-            224 /* REG_EXP_MATCH_INFO_TYPE */ => return kVisitRegExpMatchInfo,
-            280 /* SCRIPT_CONTEXT_TABLE_TYPE */ => return kVisitScriptContextTable,
-            225 /* SLOPPY_ARGUMENTS_ELEMENTS_TYPE */ => return kVisitSloppyArgumentsElements,
-            293 /* WEAK_ARRAY_LIST_TYPE */ => return kVisitWeakArrayList,
-            218 /* WEAK_FIXED_ARRAY_TYPE */ => return kVisitWeakFixedArray,
-            226 /* WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE */ => return kVisitWeakHomomorphicFixedArray,
-            184 /* BYTECODE_ARRAY_TYPE */ => return kVisitBytecodeArray,
-            185 /* CODE_TYPE */ => return kVisitCode,
-            186 /* DEBUG_INFO_TYPE */ => return kVisitDebugInfo,
-            197 /* INSTRUCTION_STREAM_TYPE */ => return kVisitInstructionStream,
-            187 /* INTERPRETER_DATA_TYPE */ => return kVisitInterpreterData,
-            174 /* UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE */ => return kVisitUncompiledDataWithPreparseData,
-            176 /* UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE */ => return kVisitUncompiledDataWithoutPreparseData,
-            175 /* UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE */ => return kVisitUncompiledDataWithPreparseDataAndJob,
-            177 /* UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE */ => return kVisitUncompiledDataWithoutPreparseDataWithJob,
-            198 /* SHARED_FUNCTION_INFO_WRAPPER_TYPE */ => return kVisitSharedFunctionInfoWrapper,
-            192 /* PROTECTED_FIXED_ARRAY_TYPE */ => return kVisitProtectedFixedArray,
-            193 /* PROTECTED_WEAK_FIXED_ARRAY_TYPE */ => return kVisitProtectedWeakFixedArray,
-            194 /* TRUSTED_BYTE_ARRAY_TYPE */ => return kVisitTrustedByteArray,
-            195 /* TRUSTED_FIXED_ARRAY_TYPE */ => return kVisitTrustedFixedArray,
-            199 /* TRUSTED_FOREIGN_TYPE */ => return kVisitTrustedForeign,
-            196 /* TRUSTED_WEAK_FIXED_ARRAY_TYPE */ => return kVisitTrustedWeakFixedArray,
-            179 /* ATOM_REG_EXP_DATA_TYPE */ => return kVisitAtomRegExpData,
-            180 /* IR_REG_EXP_DATA_TYPE */ => return kVisitIrRegExpData,
-            178 /* REG_EXP_DATA_TYPE */ => return kVisitRegExpData,
-            201 /* WASM_IMPORT_DATA_TYPE */ => return kVisitWasmImportData,
-            182 /* WASM_CAPI_FUNCTION_DATA_TYPE */ => return kVisitWasmCapiFunctionData,
-            188 /* WASM_DISPATCH_TABLE_TYPE */ => return kVisitWasmDispatchTable,
-            200 /* WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE */ => return kVisitWasmDispatchTableForImports,
-            183 /* WASM_EXPORTED_FUNCTION_DATA_TYPE */ => return kVisitWasmExportedFunctionData,
-            189 /* WASM_INTERNAL_FUNCTION_TYPE */ => return kVisitWasmInternalFunction,
-            191 /* WASM_TRUSTED_INSTANCE_DATA_TYPE */ => return kVisitWasmTrustedInstanceData,
-            190 /* WASM_SUSPENDER_OBJECT_TYPE */ => return kVisitWasmSuspenderObject,
+            instance_types::JS_REG_EXP_TYPE => return kVisitJSRegExp,
+            instance_types::JS_GLOBAL_PROXY_TYPE => return kVisitJSGlobalProxy,
+            instance_types::JS_API_OBJECT_TYPE
+            | instance_types::JS_GLOBAL_OBJECT_TYPE
+            | instance_types::JS_SPECIAL_API_OBJECT_TYPE => return kVisitJSApiObject,
+            instance_types::CPP_GCMANAGED_BASE_TYPE => return kVisitCppGCManagedBase,
+            instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE => return kVisitCppHeapExternalObject,
+            instance_types::JS_DATE_TYPE => return kVisitJSDate,
+            instance_types::JS_WEAK_REF_TYPE => return kVisitJSWeakRef,
+            instance_types::JS_PROXY_TYPE => return kVisitJSProxy,
+            instance_types::WEAK_CELL_TYPE => return kVisitWeakCell,
+            instance_types::JS_FINALIZATION_REGISTRY_TYPE => return kVisitJSFinalizationRegistry,
+            instance_types::HEAP_NUMBER_TYPE => return kVisitHeapNumber,
+            instance_types::HASH_SEED_WRAPPER_TYPE => return kVisitHashSeedWrapper,
+            instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => return kVisitUninitializedHeapNumber,
+            instance_types::FOREIGN_TYPE => return kVisitForeign,
+            instance_types::BIGINT_TYPE => return kVisitBigInt,
+            instance_types::ALLOCATION_SITE_TYPE => return kVisitAllocationSite,
+            instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE
+            | instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE
+            | instance_types::CALLABLE_TASK_TYPE
+            | instance_types::CALLBACK_TASK_TYPE
+            | instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE
+            | instance_types::ASYNC_RESUME_TASK_TYPE
+            | instance_types::ACCESS_CHECK_INFO_TYPE
+            | instance_types::ACCESSOR_PAIR_TYPE
+            | instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE
+            | instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE
+            | instance_types::ASYNC_GENERATOR_REQUEST_TYPE
+            | instance_types::BREAK_POINT_TYPE
+            | instance_types::BREAK_POINT_INFO_TYPE
+            | instance_types::CLASS_BOILERPLATE_TYPE
+            | instance_types::CLASS_POSITIONS_TYPE
+            | instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE
+            | instance_types::ENUM_CACHE_TYPE
+            | instance_types::ERROR_STACK_DATA_TYPE
+            | instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE
+            | instance_types::MODULE_REQUEST_TYPE
+            | instance_types::PROMISE_CAPABILITY_TYPE
+            | instance_types::PROMISE_REACTION_TYPE
+            | instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE
+            | instance_types::SCRIPT_TYPE
+            | instance_types::SCRIPT_OR_MODULE_TYPE
+            | instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE
+            | instance_types::STACK_FRAME_INFO_TYPE
+            | instance_types::STACK_TRACE_INFO_TYPE
+            | instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE
+            | instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE
+            | instance_types::TUPLE2_TYPE
+            | instance_types::WASM_EXCEPTION_TAG_TYPE => return kVisitStruct,
+            instance_types::PROTOTYPE_INFO_TYPE => return kVisitPrototypeInfo,
+            instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => return kVisitPrototypeSharedClosureInfo,
+            instance_types::CALL_SITE_INFO_TYPE => return kVisitCallSiteInfo,
+            instance_types::BYTECODE_WRAPPER_TYPE => return kVisitBytecodeWrapper,
+            instance_types::CODE_WRAPPER_TYPE => return kVisitCodeWrapper,
+            instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => return kVisitRegExpBoilerplateDescription,
+            instance_types::REG_EXP_DATA_WRAPPER_TYPE => return kVisitRegExpDataWrapper,
+            instance_types::LOAD_HANDLER_TYPE | instance_types::STORE_HANDLER_TYPE => return kVisitDataHandler,
+            instance_types::SOURCE_TEXT_MODULE_TYPE => return kVisitSourceTextModule,
+            instance_types::SYNTHETIC_MODULE_TYPE => return kVisitSyntheticModule,
+            instance_types::WASM_ARRAY_TYPE => return kVisitWasmArray,
+            instance_types::WASM_CUSTOM_MAP_TYPE => return kVisitWasmCustomMap,
+            instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE => return kVisitJSObject,
+            instance_types::WASM_FUNC_REF_TYPE => return kVisitWasmFuncRef,
+            instance_types::WASM_GLOBAL_OBJECT_TYPE => return kVisitWasmGlobalObject,
+            instance_types::WASM_INSTANCE_OBJECT_TYPE => return kVisitWasmInstanceObject,
+            instance_types::WASM_MEMORY_OBJECT_TYPE => return kVisitWasmMemoryObject,
+            instance_types::WASM_NULL_TYPE => return kVisitWasmNull,
+            instance_types::WASM_RESUME_DATA_TYPE => return kVisitWasmResumeData,
+            instance_types::WASM_STRUCT_TYPE => return kVisitWasmStruct,
+            instance_types::WASM_CONTINUATION_OBJECT_TYPE => return kVisitWasmContinuationObject,
+            instance_types::WASM_STACK_OBJECT_TYPE => return kVisitWasmStackObject,
+            instance_types::WASM_SUSPENDING_OBJECT_TYPE => return kVisitWasmSuspendingObject,
+            instance_types::WASM_TABLE_OBJECT_TYPE => return kVisitWasmTableObject,
+            instance_types::WASM_TAG_OBJECT_TYPE => return kVisitWasmTagObject,
+            instance_types::WASM_TYPE_INFO_TYPE => return kVisitWasmTypeInfo,
+            instance_types::ARRAY_LIST_TYPE => return kVisitArrayList,
+            instance_types::BYTE_ARRAY_TYPE => return kVisitByteArray,
+            instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => return kVisitClosureFeedbackCellArray,
+            instance_types::FIXED_ARRAY_TYPE => return kVisitFixedArray,
+            instance_types::FIXED_DOUBLE_ARRAY_TYPE => return kVisitFixedDoubleArray,
+            instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => return kVisitObjectBoilerplateDescription,
+            instance_types::REG_EXP_MATCH_INFO_TYPE => return kVisitRegExpMatchInfo,
+            instance_types::SCRIPT_CONTEXT_TABLE_TYPE => return kVisitScriptContextTable,
+            instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => return kVisitSloppyArgumentsElements,
+            instance_types::WEAK_ARRAY_LIST_TYPE => return kVisitWeakArrayList,
+            instance_types::WEAK_FIXED_ARRAY_TYPE => return kVisitWeakFixedArray,
+            instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => return kVisitWeakHomomorphicFixedArray,
+            instance_types::BYTECODE_ARRAY_TYPE => return kVisitBytecodeArray,
+            instance_types::CODE_TYPE => return kVisitCode,
+            instance_types::DEBUG_INFO_TYPE => return kVisitDebugInfo,
+            instance_types::INSTRUCTION_STREAM_TYPE => return kVisitInstructionStream,
+            instance_types::INTERPRETER_DATA_TYPE => return kVisitInterpreterData,
+            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => return kVisitUncompiledDataWithPreparseData,
+            instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
+                return kVisitUncompiledDataWithoutPreparseData;
+            }
+            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
+                return kVisitUncompiledDataWithPreparseDataAndJob;
+            }
+            instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
+                return kVisitUncompiledDataWithoutPreparseDataWithJob;
+            }
+            instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE => return kVisitSharedFunctionInfoWrapper,
+            instance_types::PROTECTED_FIXED_ARRAY_TYPE => return kVisitProtectedFixedArray,
+            instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => return kVisitProtectedWeakFixedArray,
+            instance_types::TRUSTED_BYTE_ARRAY_TYPE => return kVisitTrustedByteArray,
+            instance_types::TRUSTED_FIXED_ARRAY_TYPE => return kVisitTrustedFixedArray,
+            instance_types::TRUSTED_FOREIGN_TYPE => return kVisitTrustedForeign,
+            instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => return kVisitTrustedWeakFixedArray,
+            instance_types::ATOM_REG_EXP_DATA_TYPE => return kVisitAtomRegExpData,
+            instance_types::IR_REG_EXP_DATA_TYPE => return kVisitIrRegExpData,
+            instance_types::REG_EXP_DATA_TYPE => return kVisitRegExpData,
+            instance_types::WASM_IMPORT_DATA_TYPE => return kVisitWasmImportData,
+            instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => return kVisitWasmCapiFunctionData,
+            instance_types::WASM_DISPATCH_TABLE_TYPE => return kVisitWasmDispatchTable,
+            instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => return kVisitWasmDispatchTableForImports,
+            instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => return kVisitWasmExportedFunctionData,
+            instance_types::WASM_INTERNAL_FUNCTION_TYPE => return kVisitWasmInternalFunction,
+            instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => return kVisitWasmTrustedInstanceData,
+            instance_types::WASM_SUSPENDER_OBJECT_TYPE => return kVisitWasmSuspenderObject,
             _ => {}
         }
         rt::local!(name, string);
@@ -1924,7 +2073,8 @@ impl Map {
         }
         // Compute the new offset for new field.
         let offset = Self::NextFreeFieldStorageLocation(map.op_arrow().op_arrow().op_arrow());
-        if Self::instance_type(map.op_arrow().op_arrow().op_arrow()) == JS_CONTEXT_EXTENSION_OBJECT_TYPE {
+        if Self::instance_type(map.op_arrow().op_arrow().op_arrow()) == instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE
+        {
             constness = property_constness::kMutable;
             representation = Representation::Tagged();
             type_ = FieldType::Any_Isolate_ptr(isolate);
@@ -2605,10 +2755,10 @@ impl Map {
 
     pub unsafe fn IsMapInArrayPrototypeChain(this: *const Self, isolate: *mut Isolate) -> bool {
         let type_ = Self::instance_type(this);
-        if type_ == JS_OBJECT_PROTOTYPE_TYPE {
+        if type_ == instance_types::JS_OBJECT_PROTOTYPE_TYPE {
             return true;
         }
-        if type_ == JS_ARRAY_TYPE {
+        if type_ == instance_types::JS_ARRAY_TYPE {
             // Keep in sync with Isolate::IsInCreationContext.
             let metamap = HeapObject::map(this as *const HeapObject);
             // Filter out native-context independent objects.
@@ -3489,7 +3639,7 @@ impl Map {
         .ToHandle_Map(&raw mut new_map)
         {
             new_map = Self::Copy_(isolate, map, c"detached TypedArray".as_ptr(), SPECIAL_TRANSITION);
-            Self::set_instance_type(new_map.op_arrow().op_arrow(), JS_DETACHED_TYPED_ARRAY_TYPE);
+            Self::set_instance_type(new_map.op_arrow().op_arrow(), instance_types::JS_DETACHED_TYPED_ARRAY_TYPE);
             if TransitionsAccessor::CanHaveMoreTransitions(isolate, map) {
                 let name = DirectHandle_Name::new_Symbol(FactoryBase_Factory::detached_symbol(
                     Isolate::factory(isolate) as *mut FactoryBase_Factory,
@@ -3687,8 +3837,8 @@ impl Map_CopyForPreventExtensions_Lambda {
                     DICTIONARY_ELEMENTS
                 };
             if !*(*this).old_map_is_dictionary_elements_kind {
-                match Map::elements_kind((*(*this).map).op_arrow().op_arrow().op_arrow()) as i32 {
-                    2 /* PACKED_ELEMENTS */ => {
+                match Map::elements_kind((*(*this).map).op_arrow().op_arrow().op_arrow()) {
+                    PACKED_ELEMENTS => {
                         if *(*this).attrs_to_add == SEALED {
                             new_kind = PACKED_SEALED_ELEMENTS;
                         } else if *(*this).attrs_to_add == FROZEN {
@@ -3697,19 +3847,19 @@ impl Map_CopyForPreventExtensions_Lambda {
                             new_kind = PACKED_NONEXTENSIBLE_ELEMENTS;
                         }
                     }
-                    6 /* PACKED_NONEXTENSIBLE_ELEMENTS */ => {
+                    PACKED_NONEXTENSIBLE_ELEMENTS => {
                         if *(*this).attrs_to_add == SEALED {
                             new_kind = PACKED_SEALED_ELEMENTS;
                         } else if *(*this).attrs_to_add == FROZEN {
                             new_kind = PACKED_FROZEN_ELEMENTS;
                         }
                     }
-                    8 /* PACKED_SEALED_ELEMENTS */ => {
+                    PACKED_SEALED_ELEMENTS => {
                         if *(*this).attrs_to_add == FROZEN {
                             new_kind = PACKED_FROZEN_ELEMENTS;
                         }
                     }
-                    3 /* HOLEY_ELEMENTS */ => {
+                    HOLEY_ELEMENTS => {
                         if *(*this).attrs_to_add == SEALED {
                             new_kind = HOLEY_SEALED_ELEMENTS;
                         } else if *(*this).attrs_to_add == FROZEN {
@@ -3718,14 +3868,14 @@ impl Map_CopyForPreventExtensions_Lambda {
                             new_kind = HOLEY_NONEXTENSIBLE_ELEMENTS;
                         }
                     }
-                    7 /* HOLEY_NONEXTENSIBLE_ELEMENTS */ => {
+                    HOLEY_NONEXTENSIBLE_ELEMENTS => {
                         if *(*this).attrs_to_add == SEALED {
                             new_kind = HOLEY_SEALED_ELEMENTS;
                         } else if *(*this).attrs_to_add == FROZEN {
                             new_kind = HOLEY_FROZEN_ELEMENTS;
                         }
                     }
-                    9 /* HOLEY_SEALED_ELEMENTS */ => {
+                    HOLEY_SEALED_ELEMENTS => {
                         if *(*this).attrs_to_add == FROZEN {
                             new_kind = HOLEY_FROZEN_ELEMENTS;
                         }

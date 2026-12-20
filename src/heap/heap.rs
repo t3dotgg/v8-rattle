@@ -4,6 +4,7 @@
 //
 // From src/heap/heap-inl.h, src/heap/heap.cc, src/heap/heap.h
 
+use crate::instance_types;
 use crate::imports::stdout;
 use crate::include::cppgc::common::{EmbedderStackState, embedder_stack_state};
 use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
@@ -319,7 +320,7 @@ use crate::src::objects::heap_object::{
     IsNativeContext_Tagged_HeapObject, IsPrototypeInfo_Tagged_HeapObject, IsSharedFunctionInfo_Tagged_HeapObject,
     IsThinString, IsWeakArrayList,
 };
-use crate::src::objects::instance_type::{INSTRUCTION_STREAM_TYPE, IsFreeSpaceOrFiller};
+use crate::src::objects::instance_type::IsFreeSpaceOrFiller;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_array_buffer::ArrayBufferExtension;
 use crate::src::objects::js_objects::JSObject;
@@ -16848,7 +16849,7 @@ impl Heap {
         match src {
             NEW_SPACE => return dst == NEW_SPACE || dst == OLD_SPACE,
             OLD_SPACE => return dst == OLD_SPACE,
-            CODE_SPACE => return dst == CODE_SPACE && type_ == INSTRUCTION_STREAM_TYPE,
+            CODE_SPACE => return dst == CODE_SPACE && type_ == instance_types::INSTRUCTION_STREAM_TYPE,
             SHARED_SPACE => return dst == SHARED_SPACE,
             TRUSTED_SPACE => return dst == TRUSTED_SPACE,
             SHARED_TRUSTED_SPACE => return dst == SHARED_TRUSTED_SPACE,

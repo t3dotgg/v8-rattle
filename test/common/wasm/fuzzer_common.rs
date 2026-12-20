@@ -2598,6 +2598,8 @@ pub unsafe fn SyncCompileAndExecuteAgainstReference(
 
 pub const kDefaultMaxFuzzerExecutedInstructions: i32 = 1_000_000;
 
+pub const kMaxFuzzerInputSize: i32 = 512;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmExecutionFuzzer_vtable {
@@ -2612,4 +2614,30 @@ pub struct WasmExecutionFuzzer_vtable {
 #[derive(Clone, Copy)]
 pub struct WasmExecutionFuzzer {
     pub vptr: *const rt::Table,
+}
+
+pub static WasmExecutionFuzzer_VTABLE: rt::Const<(rt::VTable<WasmExecutionFuzzer_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WasmExecutionFuzzer_vtable {
+            destroy: WasmExecutionFuzzer::dtor,
+            delete: |p0| unsafe {
+                WasmExecutionFuzzer::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            max_input_size: WasmExecutionFuzzer::max_input_size,
+            GenerateModule: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        },
+    },));
+
+impl WasmExecutionFuzzer {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: &raw const WasmExecutionFuzzer_VTABLE.0.0.slots as *const rt::Table } }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {}
+
+    #[inline]
+    pub unsafe fn max_input_size(this: *const Self) -> usize { kMaxFuzzerInputSize as usize }
 }

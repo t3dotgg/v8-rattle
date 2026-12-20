@@ -611,10 +611,9 @@ pub const kNumericKindMask: u32 = kGenericKindMask | BitField_SharedFlag_5_1::kM
 
 pub const kNumericExtraBits: u32 = 32;
 
-pub const kNumberOfGenericKinds: u32 =
-    0 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+pub const kNumberOfGenericKinds: u32 = 23;
 
-pub const kNumberOfNumericKinds: u32 = 0 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+pub const kNumberOfNumericKinds: u32 = 8;
 
 pub const kNumberOfStandardTypes: u32 = kNumberOfGenericKinds + kNumberOfNumericKinds;
 

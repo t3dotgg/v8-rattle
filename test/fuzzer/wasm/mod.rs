@@ -1,1 +1,11 @@
+pub mod async_;
+pub mod code;
+pub mod compile;
+pub mod compile_all;
+pub mod compile_revec;
+pub mod compile_simd;
+pub mod compile_wasmgc;
+pub mod deopt;
+pub mod init_expr;
+pub mod module;
 pub mod streaming;

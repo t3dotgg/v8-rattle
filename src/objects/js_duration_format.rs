@@ -446,8 +446,11 @@ pub static kLongShortNarrowEnums: rt::Const<initializer_list_FieldStyle> =
         __size_: 3,
     });
 
-pub static kLongShortNarrowEnums_value: rt::Const<[JSDurationFormat_FieldStyle; 3]> =
-    rt::Const::new([js_duration_format_field_style::kLong, js_duration_format_field_style::kShort, 2]);
+pub static kLongShortNarrowEnums_value: rt::Const<[JSDurationFormat_FieldStyle; 3]> = rt::Const::new([
+    js_duration_format_field_style::kLong,
+    js_duration_format_field_style::kShort,
+    js_duration_format_field_style::kNarrow,
+]);
 
 pub static kLongShortNarrowNumericEnums: rt::Const<initializer_list_FieldStyle> =
     rt::Const::new(initializer_list_FieldStyle {
@@ -458,7 +461,7 @@ pub static kLongShortNarrowNumericEnums: rt::Const<initializer_list_FieldStyle> 
 pub static kLongShortNarrowNumericEnums_value: rt::Const<[JSDurationFormat_FieldStyle; 4]> = rt::Const::new([
     js_duration_format_field_style::kLong,
     js_duration_format_field_style::kShort,
-    2,
+    js_duration_format_field_style::kNarrow,
     js_duration_format_field_style::kNumeric,
 ]);
 
@@ -471,9 +474,9 @@ pub static kLongShortNarrowNumeric2DigitEnums: rt::Const<initializer_list_FieldS
 pub static kLongShortNarrowNumeric2DigitEnums_value: rt::Const<[JSDurationFormat_FieldStyle; 5]> = rt::Const::new([
     js_duration_format_field_style::kLong,
     js_duration_format_field_style::kShort,
-    2,
+    js_duration_format_field_style::kNarrow,
     js_duration_format_field_style::kNumeric,
-    4,
+    js_duration_format_field_style::k2Digit,
 ]);
 
 pub unsafe fn GetDurationUnitOptions(

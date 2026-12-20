@@ -4,6 +4,7 @@
 //
 // From src/maglev/x64/maglev-ir-x64.cc
 
+use crate::instance_types;
 use crate::lib::__optional::optional::optional_i32;
 use crate::src::base::bit_field::BitField_PropertyKind_0_1;
 use crate::src::codegen::cpu_features::{CpuFeatures, SAHF};
@@ -77,7 +78,6 @@ use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::HashTable_NameDictionary_bcd9;
-use crate::src::objects::instance_type::JS_TYPED_ARRAY_TYPE;
 use crate::src::objects::js_array_buffer::JSArrayBufferView;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::property_details::property_kind;
@@ -168,7 +168,12 @@ impl LoadTypedArrayLength {
         let object = ToRegister(Self::ValueInput(this));
         let result_register = ToRegister_ValueLocation_ref(Node::result(this as *mut Node));
         if FlagValues::debug_code.to_bool() {
-            MacroAssembler::CmpObjectType(masm as *mut MacroAssembler, object, JS_TYPED_ARRAY_TYPE, kScratchRegister);
+            MacroAssembler::CmpObjectType(
+                masm as *mut MacroAssembler,
+                object,
+                instance_types::JS_TYPED_ARRAY_TYPE,
+                kScratchRegister,
+            );
         }
         MaglevAssembler::LoadBoundedSizeFromObject(
             masm,

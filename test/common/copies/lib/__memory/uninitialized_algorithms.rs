@@ -46,7 +46,7 @@ use crate::test_::common::copies::lib::__memory::allocator::{
     allocator_Global_Context, allocator_TestEventListener_ptr, allocator_TestInfo_ptr, allocator_TestPartResult,
     allocator_TestProperty, allocator_TestSuite_ptr, allocator_TraceInfo, allocator_const_ExpectationBase_ptr,
     allocator_pair_WasmValue_WasmValue, allocator_path, allocator_unique_ptr_SetupGlobalTask,
-    allocator_variant_WasmValue_PrintSymbol,
+    allocator_variant_WasmValue_PrintSymbol, allocator_variant_i32_string,
 };
 use crate::test_::common::copies::lib::__memory::allocator_traits::{
     allocator_traits_1adb, allocator_traits_allocator_Global_Context, allocator_traits_allocator_TestPartResult,
@@ -67,7 +67,7 @@ use crate::test_::common::copies::lib::__utility::exception_guard::{
 };
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
 use crate::test_::common::copies::lib::map::op_ne___map_iterator_51cf_ref;
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::test_::inspector::task_runner::TaskRunner;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -637,6 +637,21 @@ pub unsafe fn __uninitialized_allocator_relocate_88e2(
         __result as *mut rt::c_void,
         __first as *const rt::c_void,
         size_of::<unique_ptr_SetupGlobalTask>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
+    );
+}
+
+#[inline]
+pub unsafe fn __uninitialized_allocator_relocate_71ab(
+    __alloc: *mut allocator_variant_i32_string,
+    __first: *mut variant_i32_string,
+    __last: *mut variant_i32_string,
+    __result: *mut variant_i32_string,
+) {
+    // Casting to void* to suppress clang complaining that this is technically UB.
+    rt::memcpy(
+        __result as *mut rt::c_void,
+        __first as *const rt::c_void,
+        size_of::<variant_i32_string>().wrapping_mul(rt::ptr_diff(__last, __first) as usize),
     );
 }
 

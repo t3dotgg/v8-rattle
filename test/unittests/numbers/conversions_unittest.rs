@@ -26,7 +26,7 @@ use crate::src::numbers::conversions::{
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_786f_712_5786f, __Cr_make_unique_9a2e_712_c9a2e, __Cr_unique_ptr_2ab5_02ab5,
     __Cr_unique_ptr_3bd4_43bd4, __Cr_unique_ptr_5b9b_45b9b, __Cr_unique_ptr_97e2_a00e393384cd97e2, make_unique_07ad,

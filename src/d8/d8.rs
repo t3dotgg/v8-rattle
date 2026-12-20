@@ -9712,9 +9712,9 @@ impl Shell_CreateD8Template_Lambda_5142 {
 
 pub unsafe fn PrintMessageCallback(message: Local_Message, error: Local_Value) {
     let isolate = Isolate::GetCurrent();
-    match Message::ErrorLevel(Local_Message::op_arrow(&raw const message)) {
-        16 /* kMessageWarning */ | 1 /* kMessageLog */ | 4 /* kMessageInfo */ | 2 /* kMessageDebug */ => {}
-        8 /* kMessageError */ => {
+    match Message::ErrorLevel(Local_Message::op_arrow(&raw const message)) as Isolate_MessageErrorLevel {
+        Isolate::kMessageWarning | Isolate::kMessageLog | Isolate::kMessageInfo | Isolate::kMessageDebug => {}
+        Isolate::kMessageError => {
             Shell::ReportException_Local_Message(isolate, message, error);
             return;
         }

@@ -82,11 +82,10 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
 use crate::src::utils::allocation::jit_permission;
 use crate::test_::common::assembler_tester::{AllocateAssemblerBuffer, TestingAssemblerBuffer};
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::copies::src::execution::simulator::GeneratedCode_i32;
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::shared::copies::src::base::logging::{
-    CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpEQImpl_f32_f32, CmpEQImpl_f64_f64,
-};
+use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_055c_712_8055c, __Cr_make_unique_48da_712_948da, __Cr_make_unique_760e_712_d760e,
     __Cr_make_unique_90d7_712_590d7, __Cr_make_unique_9b99_712_69b99, __Cr_make_unique_a8cc_712_7a8cc,

@@ -31,6 +31,7 @@ use crate::src::codegen::x64::constants_x64::kMaxPCRelativeCodeRangeInMB;
 use crate::src::common::globals::kMaximalCodeRangeSize;
 use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_TracingController_f7ec3, unique_ptr_Allocator};
 use crate::src::flags::flags::{FlagList, FlagList_HelpOptions, FlagValue_bool, v8_flags};
+use crate::src::heap::setup_heap_internal::SetupIsolateDelegate_write_static_roots;
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
 use crate::src::snapshot::copies::lib::map::op_eq;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
@@ -389,6 +390,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     V8::InitializePlatform(platform.get());
     V8::Initialize();
     {
+        *SetupIsolateDelegate_write_static_roots.p() = Some(StaticRootsTableGen::write_rust);
         let mut snapshot_writer = SnapshotFileWriter::new();
         SnapshotFileWriter::SetSnapshotFile(&raw mut snapshot_writer, (*v8_flags.p()).startup_src.to_i8_ptr());
         SnapshotFileWriter::SetStartupBlobFile(&raw mut snapshot_writer, (*v8_flags.p()).startup_blob.to_i8_ptr());

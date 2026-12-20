@@ -6,7 +6,6 @@ pub mod allocator_destructor;
 pub mod allocator_traits;
 #[cfg(feature = "v8")]
 pub mod array_cookie;
-pub mod assume_aligned;
 pub mod construct_at;
 pub mod destroy;
 pub mod destruct_n;

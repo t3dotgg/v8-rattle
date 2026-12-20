@@ -102,9 +102,9 @@ use crate::test_::common::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_TestPartResult_ptr, __wrap_iter_const_TestSuite_ptr_ptr, __wrap_iter_const_TypeDefinition_ptr,
     __wrap_iter_const_pair_usize_usize_ptr, __wrap_iter_pair_WasmValue_WasmValue_ptr, __wrap_iter_path_ptr,
     __wrap_iter_shared_ptr_ExpectationBase_ptr, __wrap_iter_unique_ptr_SetupGlobalTask_ptr,
-    op_cmp_const_Global_Context_ptr, op_eq_TestEventListener_ptr_ptr, op_eq___wrap_iter_const_Global_Context_ptr_ref,
-    op_sub_Global_Context_ptr, op_sub_TestSuite_ptr_ptr, op_sub_const_Global_Context_ptr,
-    op_sub_const_TestEventListener_ptr_ptr,
+    __wrap_iter_variant_i32_string_ptr, op_cmp_const_Global_Context_ptr, op_eq_TestEventListener_ptr_ptr,
+    op_eq___wrap_iter_const_Global_Context_ptr_ref, op_sub_Global_Context_ptr, op_sub_TestSuite_ptr_ptr,
+    op_sub_const_Global_Context_ptr, op_sub_const_TestEventListener_ptr_ptr,
 };
 use crate::test_::common::copies::lib::__memory::allocate_at_least::{
     __allocate_at_least_1735, __allocate_at_least_1b95, __allocate_at_least_6619, __allocate_at_least_78fe,
@@ -120,8 +120,8 @@ use crate::test_::common::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_TestPartResult, allocator_traits_allocator_TestProperty,
     allocator_traits_allocator_TestSuite_ptr, allocator_traits_allocator_TraceInfo,
     allocator_traits_allocator_const_void_ptr, allocator_traits_allocator_path,
-    allocator_traits_allocator_vector_EditType, allocator_traits_allocator_vector_f64, allocator_traits_d4f3,
-    allocator_traits_dcf4, allocator_traits_fe66,
+    allocator_traits_allocator_variant_i32_string, allocator_traits_allocator_vector_EditType,
+    allocator_traits_allocator_vector_f64, allocator_traits_d4f3, allocator_traits_dcf4, allocator_traits_fe66,
 };
 use crate::test_::common::copies::lib::__memory::shared_ptr::shared_ptr_ExpectationBase;
 use crate::test_::common::copies::lib::__memory::temp_value::__temp_value_TestSuite_ptr_a8e1;
@@ -132,17 +132,17 @@ use crate::test_::common::copies::lib::__memory::uninitialized_algorithms::{
 };
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::test_::common::copies::lib::__split_buffer::{
-    __split_buffer_0811, __split_buffer_12d3, __split_buffer_76a6, __split_buffer_EditType_5ba2,
+    __split_buffer_0811, __split_buffer_12d3, __split_buffer_76a6, __split_buffer_9f40, __split_buffer_EditType_5ba2,
     __split_buffer_Entry_2b20, __split_buffer_Environment_ptr_971a, __split_buffer_Global_Context_4c27,
     __split_buffer_TestInfo_ptr_630a, __split_buffer_TestPartResult_3a62, __split_buffer_TestProperty_77d8,
     __split_buffer_TestSuite_ptr_357c, __split_buffer_TraceInfo_ef8f, __split_buffer_V8URLBreakpoint_eb6d,
     __split_buffer_b02f, __split_buffer_b10f, __split_buffer_ea67, __split_buffer_path_62d1,
     __split_buffer_size_layout_123a, __split_buffer_size_layout_1cef, __split_buffer_size_layout_21e4,
-    __split_buffer_size_layout_3311, __split_buffer_size_layout_4e20, __split_buffer_size_layout_61b9,
-    __split_buffer_size_layout_6d6d, __split_buffer_size_layout_7588, __split_buffer_size_layout_7e8f,
-    __split_buffer_size_layout_8155, __split_buffer_size_layout_8acc, __split_buffer_size_layout_a9dd,
-    __split_buffer_size_layout_ac8c, __split_buffer_size_layout_b65a, __split_buffer_size_layout_d2d1,
-    __split_buffer_size_layout_f5c7, __split_buffer_size_layout_fbce,
+    __split_buffer_size_layout_3311, __split_buffer_size_layout_4e20, __split_buffer_size_layout_5d90,
+    __split_buffer_size_layout_61b9, __split_buffer_size_layout_6d6d, __split_buffer_size_layout_7588,
+    __split_buffer_size_layout_7e8f, __split_buffer_size_layout_8155, __split_buffer_size_layout_8acc,
+    __split_buffer_size_layout_a9dd, __split_buffer_size_layout_ac8c, __split_buffer_size_layout_b65a,
+    __split_buffer_size_layout_d2d1, __split_buffer_size_layout_f5c7, __split_buffer_size_layout_fbce,
 };
 use crate::test_::common::copies::lib::__utility::exception_guard::{
     __Cr___exception_guard_noexceptions___destroy_vector_0d4d3,
@@ -172,13 +172,13 @@ use crate::test_::common::copies::lib::__vector::layout::{
     __vector_layout_Environment_ptr_8859, __vector_layout_Global_Context_b81b, __vector_layout_TestInfo_ptr_7931,
     __vector_layout_TestPartResult_2622, __vector_layout_TestProperty_a912, __vector_layout_TestSuite_ptr_2896,
     __vector_layout_TraceInfo_allocator_TraceInfo, __vector_layout_const_void_ptr_6d95, __vector_layout_db6b,
-    __vector_layout_dcd4, __vector_layout_path_allocator_path, __vector_layout_vector_EditType_b2d1,
-    __vector_layout_vector_f64_allocator_vector_f64,
+    __vector_layout_dcd4, __vector_layout_fd13, __vector_layout_path_allocator_path,
+    __vector_layout_vector_EditType_b2d1, __vector_layout_vector_f64_allocator_vector_f64,
 };
 use crate::test_::common::copies::lib::initializer_list::{
     initializer_list_pair_WasmValue_WasmValue, initializer_list_variant_WasmValue_PrintSymbol,
 };
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::test_::inspector::inspector_test::{
     ConsoleExtension, GlobalToStringTagExtension, InspectorExtension, UtilsExtension,
 };
@@ -265,6 +265,17 @@ impl rt::Destroy for vector_unique_ptr_SetupGlobalTask {
 #[derive(Clone, Copy)]
 pub struct vector_unique_ptr_WasmFunctionCompiler {
     pub __layout_: __vector_layout_dcd4,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct vector_variant_i32_string {
+    pub __layout_: __vector_layout_fd13,
+}
+
+impl rt::Destroy for vector_variant_i32_string {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut vector_variant_i32_string) { vector_variant_i32_string::dtor(this) }
 }
 
 #[repr(C)]
@@ -423,6 +434,11 @@ impl vector_shared_ptr_ExpectationBase {
 impl vector_unique_ptr_SetupGlobalTask {
     #[inline]
     pub unsafe fn new() -> Self { Self { __layout_: __vector_layout_0ef9::new() } }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { __layout_: __vector_layout_fd13::new() } }
 }
 
 impl vector_Environment_ptr {
@@ -695,6 +711,12 @@ pub struct vector_unique_ptr_SetupGlobalTask___destroy_vector {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct vector_variant_i32_string___destroy_vector {
+    pub __vec_: *mut vector_variant_i32_string,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct vector_variant_WasmValue_PrintSymbol___destroy_vector {
     pub __vec_: *mut vector_variant_WasmValue_PrintSymbol,
 }
@@ -823,6 +845,11 @@ impl vector_shared_ptr_ExpectationBase___destroy_vector {
 impl vector_unique_ptr_SetupGlobalTask___destroy_vector {
     #[inline]
     pub unsafe fn new(__vec: *mut vector_unique_ptr_SetupGlobalTask) -> Self { Self { __vec_: __vec } }
+}
+
+impl vector_variant_i32_string___destroy_vector {
+    #[inline]
+    pub unsafe fn new(__vec: *mut vector_variant_i32_string) -> Self { Self { __vec_: __vec } }
 }
 
 impl vector_variant_WasmValue_PrintSymbol___destroy_vector {
@@ -989,6 +1016,20 @@ impl vector_unique_ptr_SetupGlobalTask___destroy_vector {
                 __vector_layout_0ef9::__alloc(&raw mut (*(*this).__vec_).__layout_),
                 __vector_layout_0ef9::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
                 vector_unique_ptr_SetupGlobalTask::capacity((*this).__vec_),
+            );
+        }
+    }
+}
+
+impl vector_variant_i32_string___destroy_vector {
+    #[inline]
+    pub unsafe fn call(this: *mut Self) {
+        if !__vector_layout_fd13::__begin_ptr(&raw mut (*(*this).__vec_).__layout_).is_null() {
+            vector_variant_i32_string::clear((*this).__vec_);
+            allocator_traits_allocator_variant_i32_string::deallocate(
+                __vector_layout_fd13::__alloc(&raw mut (*(*this).__vec_).__layout_),
+                __vector_layout_fd13::__begin_ptr(&raw mut (*(*this).__vec_).__layout_),
+                vector_variant_i32_string::capacity((*this).__vec_),
             );
         }
     }
@@ -1280,6 +1321,13 @@ impl vector_unique_ptr_SetupGlobalTask {
         vector_unique_ptr_SetupGlobalTask___destroy_vector::call(
             &mut vector_unique_ptr_SetupGlobalTask___destroy_vector::new(this),
         );
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_variant_i32_string___destroy_vector::call(&mut vector_variant_i32_string___destroy_vector::new(this));
     }
 }
 
@@ -1864,6 +1912,18 @@ impl vector_unique_ptr_SetupGlobalTask {
     }
 }
 
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn end(this: *mut Self) -> __wrap_iter_variant_i32_string_ptr {
+        Self::__make_iter(
+            this,
+            Self::__add_alignment_assumption_variant_i32_string_ptr_0(__vector_layout_fd13::__end_ptr(
+                &raw mut (*this).__layout_,
+            )),
+        )
+    }
+}
+
 impl vector_variant_WasmValue_PrintSymbol {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> __wrap_iter_013b {
@@ -2202,6 +2262,11 @@ impl vector_unique_ptr_SetupGlobalTask {
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_0ef9::__size(&raw const (*this).__layout_) }
 }
 
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize { __vector_layout_fd13::__size(&raw const (*this).__layout_) }
+}
+
 impl vector_variant_WasmValue_PrintSymbol {
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize { __vector_layout_10d5::__size(&raw const (*this).__layout_) }
@@ -2341,6 +2406,13 @@ impl vector_unique_ptr_SetupGlobalTask {
     }
 }
 
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn capacity(this: *const Self) -> usize {
+        __vector_layout_fd13::__capacity(&raw const (*this).__layout_)
+    }
+}
+
 impl vector_variant_WasmValue_PrintSymbol {
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> usize {
@@ -2473,6 +2545,11 @@ impl vector_unique_ptr_SetupGlobalTask {
     pub unsafe fn empty(this: *const Self) -> bool { __vector_layout_0ef9::__empty(&raw const (*this).__layout_) }
 }
 
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool { __vector_layout_fd13::__empty(&raw const (*this).__layout_) }
+}
+
 impl vector_variant_WasmValue_PrintSymbol {
     #[inline]
     pub unsafe fn empty(this: *const Self) -> bool { __vector_layout_10d5::__empty(&raw const (*this).__layout_) }
@@ -2596,6 +2673,16 @@ impl vector_unique_ptr_SetupGlobalTask {
     pub unsafe fn max_size(this: *const Self) -> usize {
         allocator_traits_5655::max_size_82b1(*__vector_layout_0ef9::__alloc_const(&raw const (*this).__layout_))
             .min(isize::MAX as usize)
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn max_size(this: *const Self) -> usize {
+        allocator_traits_allocator_variant_i32_string::max_size_allocator_variant_i32_string_0(
+            *__vector_layout_fd13::__alloc_const(&raw const (*this).__layout_),
+        )
+        .min(isize::MAX as usize)
     }
 }
 
@@ -2762,6 +2849,21 @@ impl vector_pair_usize_usize {
             )
         );
         __vector_layout_pair_usize_usize_8f97::__begin_ptr(&raw mut (*this).__layout_).add(__n)
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn op_index(this: *mut Self, __n: usize) -> *mut variant_i32_string {
+        rt::check!(
+            __n < Self::size(this),
+            __libcpp_verbose_abort_87ddb(
+                c"%s".as_ptr(),
+                c"vector.h:415: libc++ Hardening assertion __n < size() failed: vector[] index out of bounds\n"
+                    .as_ptr()
+            )
+        );
+        __vector_layout_fd13::__begin_ptr(&raw mut (*this).__layout_).add(__n)
     }
 }
 
@@ -3073,6 +3175,21 @@ impl vector_pair_WasmValue_WasmValue {
 impl vector_unique_ptr_SetupGlobalTask {
     #[inline]
     pub unsafe fn back(this: *mut Self) -> *mut unique_ptr_SetupGlobalTask {
+        rt::check!(
+            !Self::empty(this),
+            __libcpp_verbose_abort_87ddb(
+                c"%s".as_ptr(),
+                c"vector.h:443: libc++ Hardening assertion !empty() failed: back() called on an empty vector\n"
+                    .as_ptr()
+            )
+        );
+        Self::end(this).op_index(-1)
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn back(this: *mut Self) -> *mut variant_i32_string {
         rt::check!(
             !Self::empty(this),
             __libcpp_verbose_abort_87ddb(
@@ -3584,6 +3701,32 @@ impl vector_unique_ptr_SetupGlobalTask {
     }
 }
 
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn __emplace_back_assume_capacity_const_i8_ptr(this: *mut Self, __args: *mut *const i8) {
+        let mut tx = vector_variant_i32_string__ConstructTransaction::new(this, 1);
+        let ___tx = rt::guard(&raw mut tx);
+        allocator_traits_allocator_variant_i32_string::construct_8124(
+            *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
+            tx.__pos_,
+            *__args,
+        );
+        tx.__pos_ = tx.__pos_.add(1);
+    }
+
+    #[inline]
+    pub unsafe fn __emplace_back_assume_capacity_i32_ref(this: *mut Self, __args: *mut i32) {
+        let mut tx = vector_variant_i32_string__ConstructTransaction::new(this, 1);
+        let ___tx = rt::guard(&raw mut tx);
+        allocator_traits_allocator_variant_i32_string::construct_variant_i32_string_i32_ref_0(
+            *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
+            tx.__pos_,
+            *__args,
+        );
+        tx.__pos_ = tx.__pos_.add(1);
+    }
+}
+
 impl vector_variant_WasmValue_PrintSymbol {
     #[inline]
     pub unsafe fn __emplace_back_assume_capacity_variant_WasmValue_PrintSymbol(
@@ -3989,6 +4132,14 @@ impl vector_unique_ptr_SetupGlobalTask {
     pub unsafe fn clear(this: *mut Self) {
         let old_size = Self::size(this);
         Self::__base_destruct_at_end(this, __vector_layout_0ef9::__begin_ptr(&raw mut (*this).__layout_));
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn clear(this: *mut Self) {
+        let old_size = Self::size(this);
+        Self::__base_destruct_at_end(this, __vector_layout_fd13::__begin_ptr(&raw mut (*this).__layout_));
     }
 }
 
@@ -4526,6 +4677,13 @@ impl vector_unique_ptr_SetupGlobalTask {
     }
 }
 
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn __make_iter(this: *mut Self, __p: *mut variant_i32_string) -> __wrap_iter_variant_i32_string_ptr {
+        __wrap_iter_variant_i32_string_ptr::new(__p)
+    }
+}
+
 impl vector_variant_WasmValue_PrintSymbol {
     #[inline]
     pub unsafe fn __make_iter(this: *mut Self, __p: *mut variant_WasmValue_PrintSymbol) -> __wrap_iter_013b {
@@ -4838,6 +4996,21 @@ impl rt::Destroy for vector_unique_ptr_SetupGlobalTask__ConstructTransaction {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct vector_variant_i32_string__ConstructTransaction {
+    pub __v_: *mut vector_variant_i32_string,
+    pub __pos_: *mut variant_i32_string,
+    pub __new_end_: *const variant_i32_string,
+}
+
+impl rt::Destroy for vector_variant_i32_string__ConstructTransaction {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut vector_variant_i32_string__ConstructTransaction) {
+        vector_variant_i32_string__ConstructTransaction::dtor(this)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct vector_variant_WasmValue_PrintSymbol__ConstructTransaction {
     pub __v_: *mut vector_variant_WasmValue_PrintSymbol,
     pub __pos_: *mut variant_WasmValue_PrintSymbol,
@@ -5111,6 +5284,19 @@ impl vector_unique_ptr_SetupGlobalTask__ConstructTransaction {
     }
 }
 
+impl vector_variant_i32_string__ConstructTransaction {
+    #[inline]
+    pub unsafe fn new(__v: *mut vector_variant_i32_string, __n: usize) -> Self {
+        let mut this = Self {
+            __v_: __v,
+            __pos_: __vector_layout_fd13::__end_ptr(&raw mut (*__v).__layout_),
+            __new_end_: std::ptr::null::<variant_i32_string>(),
+        };
+        this.__new_end_ = this.__pos_.add(__n);
+        this
+    }
+}
+
 impl vector_variant_WasmValue_PrintSymbol__ConstructTransaction {
     #[inline]
     pub unsafe fn new(__v: *mut vector_variant_WasmValue_PrintSymbol, __n: usize) -> Self {
@@ -5341,6 +5527,14 @@ impl vector_unique_ptr_SetupGlobalTask__ConstructTransaction {
     }
 }
 
+impl vector_variant_i32_string__ConstructTransaction {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        __vector_layout_fd13::__set_bound_using_pointer(&raw mut (*(*this).__v_).__layout_, (*this).__pos_);
+        if (*this).__pos_ as *const variant_i32_string != (*this).__new_end_ {}
+    }
+}
+
 impl vector_variant_WasmValue_PrintSymbol__ConstructTransaction {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
@@ -5566,6 +5760,21 @@ impl vector_unique_ptr_SetupGlobalTask {
             );
         }
         __vector_layout_0ef9::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn __base_destruct_at_end(this: *mut Self, __new_last: *mut variant_i32_string) {
+        let mut soon_to_be_end = __vector_layout_fd13::__end_ptr(&raw mut (*this).__layout_);
+        while __new_last != soon_to_be_end {
+            soon_to_be_end = soon_to_be_end.sub(1);
+            allocator_traits_allocator_variant_i32_string::destroy_variant_i32_string_0(
+                *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
+                soon_to_be_end,
+            );
+        }
+        __vector_layout_fd13::__set_bound_using_pointer(&raw mut (*this).__layout_, __new_last);
     }
 }
 
@@ -5805,6 +6014,11 @@ impl vector_unique_ptr_SetupGlobalTask {
     pub unsafe fn __throw_length_error() -> ! { __Cr___throw_length_error_i8_ptr_ab1ed(c"vector".as_ptr()) }
 }
 
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn __throw_length_error() -> ! { __Cr___throw_length_error_i8_ptr_ab1ed(c"vector".as_ptr()) }
+}
+
 impl vector_variant_WasmValue_PrintSymbol {
     #[inline]
     pub unsafe fn __throw_length_error() -> ! { __Cr___throw_length_error_i8_ptr_ab1ed(c"vector".as_ptr()) }
@@ -5951,6 +6165,15 @@ impl vector_unique_ptr_SetupGlobalTask {
     pub unsafe fn __add_alignment_assumption_unique_ptr_SetupGlobalTask_ptr_0(
         __p: *mut unique_ptr_SetupGlobalTask,
     ) -> *mut unique_ptr_SetupGlobalTask {
+        __p
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn __add_alignment_assumption_variant_i32_string_ptr_0(
+        __p: *mut variant_i32_string,
+    ) -> *mut variant_i32_string {
         __p
     }
 }
@@ -6212,6 +6435,21 @@ impl vector_pair_WasmValue_WasmValue {
 }
 
 impl vector_unique_ptr_SetupGlobalTask {
+    #[inline]
+    pub unsafe fn __recommend(this: *const Self, __new_size: usize) -> usize {
+        let ms = Self::max_size(this);
+        if __new_size > ms {
+            Self::__throw_length_error();
+        }
+        let cap = Self::capacity(this);
+        if cap >= ms / 2 {
+            return ms;
+        }
+        2usize.wrapping_mul(cap).max(__new_size)
+    }
+}
+
+impl vector_variant_i32_string {
     #[inline]
     pub unsafe fn __recommend(this: *const Self, __new_size: usize) -> usize {
         let ms = Self::max_size(this);
@@ -6703,6 +6941,13 @@ impl vector_unique_ptr_SetupGlobalTask {
     }
 }
 
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn new_vector_variant_i32_string_ref(__x: *mut Self) -> Self {
+        Self { __layout_: __vector_layout_fd13::new___vector_layout_fd13_ref(&raw mut (*__x).__layout_) }
+    }
+}
+
 impl __Cr_vector_u16_afb8d {
     #[inline]
     pub unsafe fn new_vector_u16_ref(__x: *mut Self) -> Self {
@@ -7112,6 +7357,57 @@ impl vector_unique_ptr_SetupGlobalTask {
         end = end.add(1);
         __split_buffer_size_layout_1cef::__set_sentinel(v as *mut __split_buffer_size_layout_1cef, end);
         __vector_layout_0ef9::__relocate(&raw mut (*this).__layout_, v);
+        end
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn __emplace_back_slow_path_const_i8_ptr(
+        this: *mut Self,
+        __args: *mut *const i8,
+    ) -> *mut variant_i32_string {
+        rt::local!(v, __split_buffer_9f40);
+        __split_buffer_9f40::ctor(
+            v,
+            Self::__recommend(this, Self::size(this).wrapping_add(1)),
+            Self::size(this),
+            *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
+        );
+        let ___v = rt::guard(v);
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = __split_buffer_size_layout_5d90::end(v as *mut __split_buffer_size_layout_5d90);
+        allocator_traits_allocator_variant_i32_string::construct_8124(
+            *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
+            end,
+            *__args,
+        );
+        end = end.add(1);
+        __split_buffer_size_layout_5d90::__set_sentinel(v as *mut __split_buffer_size_layout_5d90, end);
+        __vector_layout_fd13::__relocate(&raw mut (*this).__layout_, v);
+        end
+    }
+
+    #[inline]
+    pub unsafe fn __emplace_back_slow_path_i32_ref(this: *mut Self, __args: *mut i32) -> *mut variant_i32_string {
+        rt::local!(v, __split_buffer_9f40);
+        __split_buffer_9f40::ctor(
+            v,
+            Self::__recommend(this, Self::size(this).wrapping_add(1)),
+            Self::size(this),
+            *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
+        );
+        let ___v = rt::guard(v);
+        //    __v.emplace_back(std::forward<_Args>(__args)...);
+        let mut end = __split_buffer_size_layout_5d90::end(v as *mut __split_buffer_size_layout_5d90);
+        allocator_traits_allocator_variant_i32_string::construct_variant_i32_string_i32_ref_0(
+            *__vector_layout_fd13::__alloc(&raw mut (*this).__layout_),
+            end,
+            *__args,
+        );
+        end = end.add(1);
+        __split_buffer_size_layout_5d90::__set_sentinel(v as *mut __split_buffer_size_layout_5d90, end);
+        __vector_layout_fd13::__relocate(&raw mut (*this).__layout_, v);
         end
     }
 }
@@ -7729,6 +8025,19 @@ pub unsafe fn __Cr___if_likely_else_Lambda_Lambda_bool_Lambda_Lambda_1067_a2d06(
 }
 
 #[inline]
+pub unsafe fn __Cr___if_likely_else_Lambda_Lambda_bool_Lambda_Lambda_1067_8b596(
+    __cond: bool,
+    __if: vector_variant_i32_string_emplace_back_i32_ref_Lambda_1088,
+    __else: vector_variant_i32_string_emplace_back_i32_ref_Lambda_1092,
+) {
+    if __cond {
+        vector_variant_i32_string_emplace_back_i32_ref_Lambda_1088::call(&raw const __if);
+    } else {
+        vector_variant_i32_string_emplace_back_i32_ref_Lambda_1092::call(&raw const __else);
+    }
+}
+
+#[inline]
 pub unsafe fn __Cr___if_likely_else_Lambda_Lambda_bool_Lambda_Lambda_1067_5d775(
     __cond: bool,
     __if: vector_TraceInfo_emplace_back_TraceInfo_ref_Lambda_1088,
@@ -7738,6 +8047,19 @@ pub unsafe fn __Cr___if_likely_else_Lambda_Lambda_bool_Lambda_Lambda_1067_5d775(
         vector_TraceInfo_emplace_back_TraceInfo_ref_Lambda_1088::call(&raw const __if);
     } else {
         vector_TraceInfo_emplace_back_TraceInfo_ref_Lambda_1092::call(&raw const __else);
+    }
+}
+
+#[inline]
+pub unsafe fn __Cr___if_likely_else_Lambda_Lambda_bool_Lambda_Lambda_1067_ea17c(
+    __cond: bool,
+    __if: vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1088,
+    __else: vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1092,
+) {
+    if __cond {
+        vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1088::call(&raw const __if);
+    } else {
+        vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1092::call(&raw const __else);
     }
 }
 
@@ -8253,6 +8575,40 @@ impl vector_unique_ptr_SetupGlobalTask {
             },
         );
         __vector_layout_0ef9::__set_bound_using_pointer(&raw mut (*this).__layout_, end);
+        Self::back(this)
+    }
+}
+
+impl vector_variant_i32_string {
+    #[inline]
+    pub unsafe fn emplace_back_const_i8_ptr(this: *mut Self, __args: *mut *const i8) -> *mut variant_i32_string {
+        let mut end = __vector_layout_fd13::__end_ptr(&raw mut (*this).__layout_);
+        __Cr___if_likely_else_Lambda_Lambda_bool_Lambda_Lambda_1067_ea17c(
+            Self::size(this) != Self::capacity(this),
+            vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1088 {
+                __args,
+                this_: this,
+                __end: &raw mut end,
+            },
+            vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1092 {
+                __end: &raw mut end,
+                __args,
+                this_: this,
+            },
+        );
+        __vector_layout_fd13::__set_bound_using_pointer(&raw mut (*this).__layout_, end);
+        Self::back(this)
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_i32_ref(this: *mut Self, __args: *mut i32) -> *mut variant_i32_string {
+        let mut end = __vector_layout_fd13::__end_ptr(&raw mut (*this).__layout_);
+        __Cr___if_likely_else_Lambda_Lambda_bool_Lambda_Lambda_1067_8b596(
+            Self::size(this) != Self::capacity(this),
+            vector_variant_i32_string_emplace_back_i32_ref_Lambda_1088 { __args, this_: this, __end: &raw mut end },
+            vector_variant_i32_string_emplace_back_i32_ref_Lambda_1092 { __end: &raw mut end, __args, this_: this },
+        );
+        __vector_layout_fd13::__set_bound_using_pointer(&raw mut (*this).__layout_, end);
         Self::back(this)
     }
 }
@@ -8791,6 +9147,14 @@ pub struct vector_variant_WasmValue_PrintSymbol_emplace_back_variant_WasmValue_P
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1088 {
+    pub __args: *mut *const i8,
+    pub this_: *mut vector_variant_i32_string,
+    pub __end: *mut *mut variant_i32_string,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct __Cr_vector_unique_ptr_SetupGlobalTask_emplace_back_InspectorExtension_ptr_Lambda_1088_97d96 {
     pub __args: *mut *mut InspectorExtension,
     pub this_: *mut vector_unique_ptr_SetupGlobalTask,
@@ -8843,6 +9207,14 @@ pub struct __Cr_vector_unique_ptr_SetupGlobalTask_emplace_back_UtilsExtension_pt
     pub __args: *mut *mut crate::test_::fuzzer::inspector_fuzzer::UtilsExtension,
     pub this_: *mut vector_unique_ptr_SetupGlobalTask,
     pub __end: *mut *mut unique_ptr_SetupGlobalTask,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct vector_variant_i32_string_emplace_back_i32_ref_Lambda_1088 {
+    pub __args: *mut i32,
+    pub this_: *mut vector_variant_i32_string,
+    pub __end: *mut *mut variant_i32_string,
 }
 
 #[repr(C)]
@@ -8990,6 +9362,22 @@ impl vector_unique_ptr_SetupGlobalTask_emplace_back_SetTimeoutExtension_ptr_Lamb
             (*this).this_,
             (*this).__args,
         );
+        *(*this).__end = (*(*this).__end).add(1);
+    }
+}
+
+impl vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1088 {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        vector_variant_i32_string::__emplace_back_assume_capacity_const_i8_ptr((*this).this_, (*this).__args);
+        *(*this).__end = (*(*this).__end).add(1);
+    }
+}
+
+impl vector_variant_i32_string_emplace_back_i32_ref_Lambda_1088 {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        vector_variant_i32_string::__emplace_back_assume_capacity_i32_ref((*this).this_, (*this).__args);
         *(*this).__end = (*(*this).__end).add(1);
     }
 }
@@ -9339,6 +9727,22 @@ pub struct vector_EditType_emplace_back_EditType_ref_Lambda_1092 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1092 {
+    pub __end: *mut *mut variant_i32_string,
+    pub __args: *mut *const i8,
+    pub this_: *mut vector_variant_i32_string,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct vector_variant_i32_string_emplace_back_i32_ref_Lambda_1092 {
+    pub __end: *mut *mut variant_i32_string,
+    pub __args: *mut i32,
+    pub this_: *mut vector_variant_i32_string,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct vector_const_ExpectationBase_ptr_emplace_back_ExpectationBase_ptr_ref_Lambda_1092 {
     pub __end: *mut *mut *const ExpectationBase,
     pub __args: *const *const ExpectationBase,
@@ -9483,6 +9887,21 @@ impl vector_unique_ptr_SetupGlobalTask_emplace_back_SetTimeoutExtension_ptr_Lamb
             (*this).this_,
             (*this).__args,
         );
+    }
+}
+
+impl vector_variant_i32_string_emplace_back_const_i8_ptr_Lambda_1092 {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        *(*this).__end =
+            vector_variant_i32_string::__emplace_back_slow_path_const_i8_ptr((*this).this_, (*this).__args);
+    }
+}
+
+impl vector_variant_i32_string_emplace_back_i32_ref_Lambda_1092 {
+    #[inline]
+    pub unsafe fn call(this: *const Self) {
+        *(*this).__end = vector_variant_i32_string::__emplace_back_slow_path_i32_ref((*this).this_, (*this).__args);
     }
 }
 

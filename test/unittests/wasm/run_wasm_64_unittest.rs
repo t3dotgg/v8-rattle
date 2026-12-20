@@ -48,13 +48,14 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::LoadStoreOpcodeOf;
 use crate::test_::common::wasm::wasm_run_utils::{
     TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
 };
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64, CmpEQImpl_i32_u8};
+use crate::test_::shared::copies::src::base::logging::CmpEQImpl_i32_u8;
 use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_i32;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_063e_712_8063e, __Cr_make_unique_1308_712_e1308, __Cr_make_unique_1b72_712_21b72,

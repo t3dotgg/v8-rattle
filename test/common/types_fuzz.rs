@@ -27,6 +27,7 @@
 //
 // From test/common/types-fuzz.h
 
+use crate::instance_types;
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::common::globals::{allocation_type, new_js_object_type};
@@ -50,7 +51,6 @@ use crate::src::objects::casting::Cast_HeapNumber_Object_Tagged;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::IsHeapNumber;
-use crate::src::objects::instance_type::JS_OBJECT_TYPE;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
@@ -525,7 +525,7 @@ impl Types {
             this,
             Factory::NewContextfulMapForCurrentContext(
                 Isolate::factory(isolate),
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,
@@ -756,105 +756,104 @@ impl Types {
     pub unsafe fn Fuzz(this: *mut Self, depth: i32) -> Type {
         match RandomNumberGenerator::NextInt_i32((*this).rng_, if depth == 0 { 3 } else { 20 }) {
             0 => {
-                let n: i32 = 0
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 1;
+                let n: i32 = 1i32
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1)
+                    .wrapping_add(1);
                 // Pick a bunch of named bitsets and return their intersection.
                 let mut result = Type::Any();
                 let mut i: i32 = 0;

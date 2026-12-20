@@ -4,6 +4,7 @@
 //
 // From test/mkgrokdump/mkgrokdump.cc
 
+use crate::instance_types;
 use crate::imports::{fopen, stdout, strcmp};
 use crate::include::libplatform::libplatform::{idle_task_support, in_process_stack_dumping, priority_mode};
 use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
@@ -26,92 +27,6 @@ use crate::src::heap::spaces::Space;
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
 use crate::src::objects::casting::Cast_Map_HeapObject_Tagged;
 use crate::src::objects::heap_object::IsMap_Tagged_HeapObject;
-use crate::src::objects::instance_type::{
-    ACCESSOR_INFO_TYPE, ACCESSOR_PAIR_TYPE, ACCESS_CHECK_INFO_TYPE, ALIASED_ARGUMENTS_ENTRY_TYPE, ALLOCATION_SITE_TYPE,
-    ARRAY_BOILERPLATE_DESCRIPTION_TYPE, ARRAY_LIST_TYPE, ASYNC_GENERATOR_REQUEST_TYPE, ASYNC_RESUME_TASK_TYPE,
-    ATOM_REG_EXP_DATA_TYPE, AWAIT_CONTEXT_TYPE, BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, BIG_INT_BASE_TYPE, BLOCK_CONTEXT_TYPE, BREAK_POINT_INFO_TYPE,
-    BREAK_POINT_TYPE, BYTECODE_ARRAY_TYPE, BYTECODE_WRAPPER_TYPE, BYTE_ARRAY_TYPE, CALLABLE_TASK_TYPE,
-    CALLBACK_TASK_TYPE, CALL_SITE_INFO_TYPE, CATCH_CONTEXT_TYPE, CELL_TYPE, CLASS_BOILERPLATE_TYPE,
-    CLASS_POSITIONS_TYPE, CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, CODE_TYPE, CODE_WRAPPER_TYPE, CONS_ONE_BYTE_STRING_TYPE,
-    CONS_TWO_BYTE_STRING_TYPE, CONTEXT_CELL_TYPE, COVERAGE_INFO_TYPE, CPP_GCMANAGED_BASE_TYPE,
-    CPP_HEAP_EXTERNAL_OBJECT_TYPE, DEBUG_EVALUATE_CONTEXT_TYPE, DEBUG_INFO_TYPE, DEBUG_SCRIPT_SCOPE_INFO_TYPE,
-    DESCRIPTOR_ARRAY_TYPE, DICTIONARY_TEMPLATE_INFO_TYPE, DOUBLE_STRING_CACHE_TYPE, EMBEDDER_DATA_ARRAY_TYPE,
-    ENUM_CACHE_TYPE, EPHEMERON_HASH_TABLE_TYPE, ERROR_STACK_DATA_TYPE, EVAL_CONTEXT_TYPE,
-    EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, FEEDBACK_CELL_TYPE, FEEDBACK_METADATA_TYPE,
-    FEEDBACK_VECTOR_TYPE, FILLER_TYPE, FIXED_ARRAY_TYPE, FIXED_DOUBLE_ARRAY_TYPE, FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, FOREIGN_TYPE,
-    FOR_IN_ENUMERATOR_HOLDER_TYPE, FREE_SPACE_TYPE, FUNCTION_CONTEXT_TYPE, FUNCTION_TEMPLATE_INFO_TYPE,
-    FUNCTION_TEMPLATE_RARE_DATA_TYPE, GLOBAL_DICTIONARY_TYPE, HASH_SEED_WRAPPER_TYPE, HASH_TABLE_TYPE,
-    HEAP_NUMBER_TYPE, HOLE_TYPE, INSTRUCTION_STREAM_TYPE, INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, INTERCEPTOR_INFO_TYPE,
-    INTERNALIZED_ONE_BYTE_STRING_TYPE, INTERNALIZED_TWO_BYTE_STRING_TYPE, INTERPRETER_DATA_TYPE, IR_REG_EXP_DATA_TYPE,
-    JS_API_OBJECT_TYPE, JS_ARGUMENTS_OBJECT_TYPE, JS_ARRAY_BUFFER_TYPE, JS_ARRAY_CONSTRUCTOR_TYPE,
-    JS_ARRAY_ITERATOR_PROTOTYPE_TYPE, JS_ARRAY_ITERATOR_TYPE, JS_ARRAY_TYPE, JS_ASYNC_DISPOSABLE_STACK_TYPE,
-    JS_ASYNC_FROM_SYNC_ITERATOR_TYPE, JS_ASYNC_FUNCTION_OBJECT_TYPE, JS_ASYNC_GENERATOR_OBJECT_TYPE,
-    JS_BOUND_FUNCTION_TYPE, JS_CLASS_CONSTRUCTOR_TYPE, JS_COLLATOR_TYPE, JS_CONTEXT_EXTENSION_OBJECT_TYPE,
-    JS_DATA_VIEW_TYPE, JS_DATE_TIME_FORMAT_TYPE, JS_DATE_TYPE, JS_DEFERRED_MODULE_NAMESPACE_TYPE,
-    JS_DETACHED_TYPED_ARRAY_TYPE, JS_DISPLAY_NAMES_TYPE, JS_DISPOSABLE_STACK_BASE_TYPE, JS_DURATION_FORMAT_TYPE,
-    JS_ERROR_TYPE, JS_EXTERNAL_OBJECT_TYPE, JS_FINALIZATION_REGISTRY_TYPE, JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE,
-    JS_FUNCTION_WITH_PROTOTYPE_TYPE, JS_GENERATOR_OBJECT_TYPE, JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE,
-    JS_ITERATOR_CONCAT_HELPER_TYPE, JS_ITERATOR_DROP_HELPER_TYPE, JS_ITERATOR_FILTER_HELPER_TYPE,
-    JS_ITERATOR_FLAT_MAP_HELPER_TYPE, JS_ITERATOR_MAP_HELPER_TYPE, JS_ITERATOR_PROTOTYPE_TYPE,
-    JS_ITERATOR_TAKE_HELPER_TYPE, JS_ITERATOR_ZIP_HELPER_TYPE, JS_ITERATOR_ZIP_KEYED_HELPER_TYPE,
-    JS_LAST_DUMMY_API_OBJECT_TYPE, JS_LIST_FORMAT_TYPE, JS_LOCALE_TYPE, JS_MAP_ITERATOR_PROTOTYPE_TYPE,
-    JS_MAP_KEY_ITERATOR_TYPE, JS_MAP_KEY_VALUE_ITERATOR_TYPE, JS_MAP_TYPE, JS_MAP_VALUE_ITERATOR_TYPE,
-    JS_MESSAGE_OBJECT_TYPE, JS_MODULE_NAMESPACE_TYPE, JS_NUMBER_FORMAT_TYPE, JS_OBJECT_PROTOTYPE_TYPE, JS_OBJECT_TYPE,
-    JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE, JS_PLURAL_RULES_TYPE, JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_CONSTRUCTOR_TYPE,
-    JS_PROMISE_PROTOTYPE_TYPE, JS_PROMISE_TYPE, JS_PROXY_TYPE, JS_RAB_GSAB_DATA_VIEW_TYPE, JS_RAW_JSON_TYPE,
-    JS_REG_EXP_CONSTRUCTOR_TYPE, JS_REG_EXP_PROTOTYPE_TYPE, JS_REG_EXP_STRING_ITERATOR_TYPE, JS_REG_EXP_TYPE,
-    JS_RELATIVE_TIME_FORMAT_TYPE, JS_SEGMENTER_TYPE, JS_SEGMENTS_TYPE, JS_SEGMENT_ITERATOR_TYPE,
-    JS_SET_ITERATOR_PROTOTYPE_TYPE, JS_SET_KEY_VALUE_ITERATOR_TYPE, JS_SET_PROTOTYPE_TYPE, JS_SET_TYPE,
-    JS_SET_VALUE_ITERATOR_TYPE, JS_SHADOW_REALM_TYPE, JS_SPECIAL_API_OBJECT_TYPE, JS_STRING_ITERATOR_PROTOTYPE_TYPE,
-    JS_STRING_ITERATOR_TYPE, JS_SYNC_DISPOSABLE_STACK_TYPE, JS_TEMPORAL_DURATION_TYPE, JS_TEMPORAL_INSTANT_TYPE,
-    JS_TEMPORAL_PLAIN_DATE_TIME_TYPE, JS_TEMPORAL_PLAIN_DATE_TYPE, JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE,
-    JS_TEMPORAL_PLAIN_TIME_TYPE, JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE, JS_TEMPORAL_ZONED_DATE_TIME_TYPE,
-    JS_TYPED_ARRAY_PROTOTYPE_TYPE, JS_TYPED_ARRAY_TYPE, JS_V8_BREAK_ITERATOR_TYPE, JS_VALID_ITERATOR_WRAPPER_TYPE,
-    JS_WEAK_MAP_TYPE, JS_WEAK_REF_TYPE, JS_WEAK_SET_TYPE, JS_WRAPPED_FUNCTION_TYPE, LOAD_HANDLER_TYPE, MAP_TYPE,
-    MEGA_DOM_HANDLER_TYPE, MODULE_CONTEXT_TYPE, MODULE_REQUEST_TYPE, NAME_DICTIONARY_TYPE,
-    NAME_TO_INDEX_HASH_TABLE_TYPE, NATIVE_CONTEXT_TYPE, NUMBER_DICTIONARY_TYPE, OBJECT_BOILERPLATE_DESCRIPTION_TYPE,
-    OBJECT_TEMPLATE_INFO_TYPE, ODDBALL_TYPE, ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE, ORDERED_HASH_MAP_TYPE,
-    ORDERED_HASH_SET_TYPE, ORDERED_NAME_DICTIONARY_TYPE, PREPARSE_DATA_TYPE, PROMISE_CAPABILITY_TYPE,
-    PROMISE_FULFILL_REACTION_JOB_TASK_TYPE, PROMISE_REACTION_TYPE, PROMISE_REJECT_REACTION_JOB_TASK_TYPE,
-    PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE, PROPERTY_ARRAY_TYPE, PROPERTY_CELL_TYPE, PROPERTY_DESCRIPTOR_OBJECT_TYPE,
-    PROTECTED_FIXED_ARRAY_TYPE, PROTECTED_WEAK_FIXED_ARRAY_TYPE, PROTOTYPE_INFO_TYPE,
-    PROTOTYPE_SHARED_CLOSURE_INFO_TYPE, REGISTERED_SYMBOL_TABLE_TYPE, REG_EXP_BOILERPLATE_DESCRIPTION_TYPE,
-    REG_EXP_DATA_TYPE, REG_EXP_DATA_WRAPPER_TYPE, REG_EXP_MATCH_INFO_TYPE, SCOPE_INFO_TYPE, SCRIPT_CONTEXT_TABLE_TYPE,
-    SCRIPT_CONTEXT_TYPE, SCRIPT_OR_MODULE_TYPE, SCRIPT_TYPE, SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE,
-    SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE, SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE, SHARED_FUNCTION_INFO_TYPE,
-    SHARED_FUNCTION_INFO_WRAPPER_TYPE, SHARED_SEQ_ONE_BYTE_STRING_TYPE, SHARED_SEQ_TWO_BYTE_STRING_TYPE,
-    SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE, SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
-    SIMPLE_NAME_DICTIONARY_TYPE, SIMPLE_NUMBER_DICTIONARY_TYPE, SLICED_ONE_BYTE_STRING_TYPE,
-    SLICED_TWO_BYTE_STRING_TYPE, SLOPPY_ARGUMENTS_ELEMENTS_TYPE, SMALL_ORDERED_HASH_MAP_TYPE,
-    SMALL_ORDERED_HASH_SET_TYPE, SMALL_ORDERED_NAME_DICTIONARY_TYPE, SORT_STATE_TYPE,
-    SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE, SOURCE_TEXT_MODULE_TYPE, STACK_FRAME_INFO_TYPE, STACK_TRACE_INFO_TYPE,
-    STORE_HANDLER_TYPE, SWISS_NAME_DICTIONARY_TYPE, SYMBOL_TYPE, SYNTHETIC_MODULE_TYPE,
-    TEMPLATE_OBJECT_DESCRIPTION_TYPE, THIN_ONE_BYTE_STRING_TYPE, THIN_TWO_BYTE_STRING_TYPE, TRANSITION_ARRAY_TYPE,
-    TRUSTED_BYTE_ARRAY_TYPE, TRUSTED_FIXED_ARRAY_TYPE, TRUSTED_FOREIGN_TYPE, TRUSTED_WEAK_FIXED_ARRAY_TYPE,
-    TUPLE2_TYPE, TURBOFAN_BITSET_TYPE_TYPE, TURBOFAN_HEAP_CONSTANT_TYPE_TYPE, TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE,
-    TURBOFAN_RANGE_TYPE_TYPE, TURBOFAN_UNION_TYPE_TYPE, TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE,
-    TURBOSHAFT_FLOAT64_SET_TYPE_TYPE, TURBOSHAFT_WORD32_RANGE_TYPE_TYPE, TURBOSHAFT_WORD32_SET_TYPE_TYPE,
-    TURBOSHAFT_WORD64_RANGE_TYPE_TYPE, TURBOSHAFT_WORD64_SET_TYPE_TYPE, UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
-    UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE, UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, UNINITIALIZED_HEAP_NUMBER_TYPE, WASM_ARRAY_TYPE,
-    WASM_CAPI_FUNCTION_DATA_TYPE, WASM_CONTINUATION_OBJECT_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_CUSTOM_MAP_WRAPPER_TYPE,
-    WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE, WASM_DISPATCH_TABLE_TYPE, WASM_EXCEPTION_PACKAGE_TYPE,
-    WASM_EXCEPTION_TAG_TYPE, WASM_EXPORTED_FUNCTION_DATA_TYPE, WASM_FAST_API_CALL_DATA_TYPE, WASM_FUNCTION_DATA_TYPE,
-    WASM_FUNC_REF_TYPE, WASM_GLOBAL_OBJECT_TYPE, WASM_IMPORT_DATA_TYPE, WASM_INSTANCE_OBJECT_TYPE,
-    WASM_INTERNAL_FUNCTION_TYPE, WASM_MEMORY_OBJECT_TYPE, WASM_MODULE_OBJECT_TYPE, WASM_NULL_TYPE,
-    WASM_RESUME_DATA_TYPE, WASM_STACK_OBJECT_TYPE, WASM_STRING_VIEW_ITER_TYPE, WASM_STRUCT_TYPE,
-    WASM_SUSPENDER_OBJECT_TYPE, WASM_SUSPENDING_OBJECT_TYPE, WASM_TABLE_OBJECT_TYPE, WASM_TAG_OBJECT_TYPE,
-    WASM_TRUSTED_INSTANCE_DATA_TYPE, WASM_TYPE_INFO_TYPE, WASM_VALUE_OBJECT_TYPE, WEAK_ARRAY_LIST_TYPE, WEAK_CELL_TYPE,
-    WEAK_FIXED_ARRAY_TYPE, WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, WITH_CONTEXT_TYPE,
-};
 use crate::src::objects::map::Map;
 use crate::src::objects::oddball_predicates::IsInaccessible;
 use crate::src::objects::tagged::Tagged_HeapObject;
@@ -5132,26 +5047,32 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(INTERNALIZED_TWO_BYTE_STRING_TYPE as i32, c"INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE as i32,
+                c"INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as i32,
+                instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as i32,
                 c"EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr()
             ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(INTERNALIZED_ONE_BYTE_STRING_TYPE as i32, c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE as i32,
+                c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE as i32,
+                instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE as i32,
                 c"EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr()
             ),
         );
@@ -5159,7 +5080,7 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as i32,
+                instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE as i32,
                 c"UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr()
             ),
         );
@@ -5167,95 +5088,113 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE as i32,
+                instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE as i32,
                 c"UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr()
             ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SEQ_TWO_BYTE_STRING_TYPE as i32, c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::SEQ_TWO_BYTE_STRING_TYPE as i32, c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CONS_TWO_BYTE_STRING_TYPE as i32, c"CONS_TWO_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::CONS_TWO_BYTE_STRING_TYPE as i32, c"CONS_TWO_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(EXTERNAL_TWO_BYTE_STRING_TYPE as i32, c"EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE as i32, c"EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SLICED_TWO_BYTE_STRING_TYPE as i32, c"SLICED_TWO_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::SLICED_TWO_BYTE_STRING_TYPE as i32, c"SLICED_TWO_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(THIN_TWO_BYTE_STRING_TYPE as i32, c"THIN_TWO_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::THIN_TWO_BYTE_STRING_TYPE as i32, c"THIN_TWO_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SEQ_ONE_BYTE_STRING_TYPE as i32, c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::SEQ_ONE_BYTE_STRING_TYPE as i32, c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CONS_ONE_BYTE_STRING_TYPE as i32, c"CONS_ONE_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::CONS_ONE_BYTE_STRING_TYPE as i32, c"CONS_ONE_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(EXTERNAL_ONE_BYTE_STRING_TYPE as i32, c"EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE as i32, c"EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SLICED_ONE_BYTE_STRING_TYPE as i32, c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::SLICED_ONE_BYTE_STRING_TYPE as i32, c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(THIN_ONE_BYTE_STRING_TYPE as i32, c"THIN_ONE_BYTE_STRING_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32, c"UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32, c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SHARED_SEQ_TWO_BYTE_STRING_TYPE as i32, c"SHARED_SEQ_TWO_BYTE_STRING_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32, c"SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SHARED_SEQ_ONE_BYTE_STRING_TYPE as i32, c"SHARED_SEQ_ONE_BYTE_STRING_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32, c"SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()),
+            rt::va!(instance_types::THIN_ONE_BYTE_STRING_TYPE as i32, c"THIN_ONE_BYTE_STRING_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32,
+                instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32,
+                c"UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32,
+                c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE as i32,
+                c"SHARED_SEQ_TWO_BYTE_STRING_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32,
+                c"SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE as i32,
+                c"SHARED_SEQ_ONE_BYTE_STRING_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32,
+                c"SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE as i32,
                 c"SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr()
             ),
         );
@@ -5263,229 +5202,275 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32,
+                instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE as i32,
                 c"SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr()
             ),
         );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(SYMBOL_TYPE as i32, c"SYMBOL_TYPE".as_ptr()));
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BIG_INT_BASE_TYPE as i32, c"BIG_INT_BASE_TYPE".as_ptr()),
+            rt::va!(instance_types::SYMBOL_TYPE as i32, c"SYMBOL_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(HEAP_NUMBER_TYPE as i32, c"HEAP_NUMBER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(ODDBALL_TYPE as i32, c"ODDBALL_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32, c"PROMISE_FULFILL_REACTION_JOB_TASK_TYPE".as_ptr()),
+            rt::va!(instance_types::BIG_INT_BASE_TYPE as i32, c"BIG_INT_BASE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32, c"PROMISE_REJECT_REACTION_JOB_TASK_TYPE".as_ptr()),
+            rt::va!(instance_types::HEAP_NUMBER_TYPE as i32, c"HEAP_NUMBER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ASYNC_RESUME_TASK_TYPE as i32, c"ASYNC_RESUME_TASK_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CALLABLE_TASK_TYPE as i32, c"CALLABLE_TASK_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CALLBACK_TASK_TYPE as i32, c"CALLBACK_TASK_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32, c"PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(LOAD_HANDLER_TYPE as i32, c"LOAD_HANDLER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(STORE_HANDLER_TYPE as i32, c"STORE_HANDLER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ACCESS_CHECK_INFO_TYPE as i32, c"ACCESS_CHECK_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ACCESSOR_PAIR_TYPE as i32, c"ACCESSOR_PAIR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ALIASED_ARGUMENTS_ENTRY_TYPE as i32, c"ALIASED_ARGUMENTS_ENTRY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32, c"ARRAY_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ASYNC_GENERATOR_REQUEST_TYPE as i32, c"ASYNC_GENERATOR_REQUEST_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BREAK_POINT_TYPE as i32, c"BREAK_POINT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BREAK_POINT_INFO_TYPE as i32, c"BREAK_POINT_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BYTECODE_WRAPPER_TYPE as i32, c"BYTECODE_WRAPPER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CALL_SITE_INFO_TYPE as i32, c"CALL_SITE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CLASS_BOILERPLATE_TYPE as i32, c"CLASS_BOILERPLATE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CLASS_POSITIONS_TYPE as i32, c"CLASS_POSITIONS_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CODE_WRAPPER_TYPE as i32, c"CODE_WRAPPER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32, c"DEBUG_SCRIPT_SCOPE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ENUM_CACHE_TYPE as i32, c"ENUM_CACHE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ERROR_STACK_DATA_TYPE as i32, c"ERROR_STACK_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FEEDBACK_CELL_TYPE as i32, c"FEEDBACK_CELL_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FOR_IN_ENUMERATOR_HOLDER_TYPE as i32, c"FOR_IN_ENUMERATOR_HOLDER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32, c"FUNCTION_TEMPLATE_RARE_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(MODULE_REQUEST_TYPE as i32, c"MODULE_REQUEST_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROMISE_CAPABILITY_TYPE as i32, c"PROMISE_CAPABILITY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROMISE_REACTION_TYPE as i32, c"PROMISE_REACTION_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32, c"PROPERTY_DESCRIPTOR_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROTOTYPE_INFO_TYPE as i32, c"PROTOTYPE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32, c"PROTOTYPE_SHARED_CLOSURE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32, c"REG_EXP_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(REG_EXP_DATA_WRAPPER_TYPE as i32, c"REG_EXP_DATA_WRAPPER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(SCRIPT_TYPE as i32, c"SCRIPT_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SCRIPT_OR_MODULE_TYPE as i32, c"SCRIPT_OR_MODULE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32, c"SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(STACK_FRAME_INFO_TYPE as i32, c"STACK_FRAME_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(STACK_TRACE_INFO_TYPE as i32, c"STACK_TRACE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32, c"TEMPLATE_OBJECT_DESCRIPTION_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(TUPLE2_TYPE as i32, c"TUPLE2_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_EXCEPTION_TAG_TYPE as i32, c"WASM_EXCEPTION_TAG_TYPE".as_ptr()),
+            rt::va!(instance_types::ODDBALL_TYPE as i32, c"ODDBALL_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32,
+                instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32,
+                c"PROMISE_FULFILL_REACTION_JOB_TASK_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32,
+                c"PROMISE_REJECT_REACTION_JOB_TASK_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ASYNC_RESUME_TASK_TYPE as i32, c"ASYNC_RESUME_TASK_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CALLABLE_TASK_TYPE as i32, c"CALLABLE_TASK_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CALLBACK_TASK_TYPE as i32, c"CALLBACK_TASK_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32,
+                c"PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::LOAD_HANDLER_TYPE as i32, c"LOAD_HANDLER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::STORE_HANDLER_TYPE as i32, c"STORE_HANDLER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ACCESS_CHECK_INFO_TYPE as i32, c"ACCESS_CHECK_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ACCESSOR_PAIR_TYPE as i32, c"ACCESSOR_PAIR_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE as i32, c"ALIASED_ARGUMENTS_ENTRY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE as i32,
+                c"ARRAY_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ASYNC_GENERATOR_REQUEST_TYPE as i32, c"ASYNC_GENERATOR_REQUEST_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::BREAK_POINT_TYPE as i32, c"BREAK_POINT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::BREAK_POINT_INFO_TYPE as i32, c"BREAK_POINT_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::BYTECODE_WRAPPER_TYPE as i32, c"BYTECODE_WRAPPER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CALL_SITE_INFO_TYPE as i32, c"CALL_SITE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CLASS_BOILERPLATE_TYPE as i32, c"CLASS_BOILERPLATE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CLASS_POSITIONS_TYPE as i32, c"CLASS_POSITIONS_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CODE_WRAPPER_TYPE as i32, c"CODE_WRAPPER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE as i32, c"DEBUG_SCRIPT_SCOPE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ENUM_CACHE_TYPE as i32, c"ENUM_CACHE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ERROR_STACK_DATA_TYPE as i32, c"ERROR_STACK_DATA_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FEEDBACK_CELL_TYPE as i32, c"FEEDBACK_CELL_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32, c"FOR_IN_ENUMERATOR_HOLDER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE as i32,
+                c"FUNCTION_TEMPLATE_RARE_DATA_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::MODULE_REQUEST_TYPE as i32, c"MODULE_REQUEST_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::PROMISE_CAPABILITY_TYPE as i32, c"PROMISE_CAPABILITY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::PROMISE_REACTION_TYPE as i32, c"PROMISE_REACTION_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE as i32,
+                c"PROPERTY_DESCRIPTOR_OBJECT_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::PROTOTYPE_INFO_TYPE as i32, c"PROTOTYPE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE as i32,
+                c"PROTOTYPE_SHARED_CLOSURE_INFO_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE as i32,
+                c"REG_EXP_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::REG_EXP_DATA_WRAPPER_TYPE as i32, c"REG_EXP_DATA_WRAPPER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SCRIPT_TYPE as i32, c"SCRIPT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SCRIPT_OR_MODULE_TYPE as i32, c"SCRIPT_OR_MODULE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE as i32,
+                c"SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::STACK_FRAME_INFO_TYPE as i32, c"STACK_FRAME_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::STACK_TRACE_INFO_TYPE as i32, c"STACK_TRACE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE as i32,
+                c"TEMPLATE_OBJECT_DESCRIPTION_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::TUPLE2_TYPE as i32, c"TUPLE2_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_EXCEPTION_TAG_TYPE as i32, c"WASM_EXCEPTION_TAG_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE as i32,
                 c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE".as_ptr()
             ),
         );
@@ -5493,7 +5478,7 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32,
+                instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE as i32,
                 c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE".as_ptr()
             ),
         );
@@ -5501,7 +5486,7 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32,
+                instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE as i32,
                 c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE".as_ptr()
             ),
         );
@@ -5509,1152 +5494,1329 @@ pub unsafe fn DumpHeapConstants(out: *mut _IO_FILE, argv0: *const i8) -> i32 {
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32,
+                instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE as i32,
                 c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE".as_ptr()
             ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(REG_EXP_DATA_TYPE as i32, c"REG_EXP_DATA_TYPE".as_ptr()),
+            rt::va!(instance_types::REG_EXP_DATA_TYPE as i32, c"REG_EXP_DATA_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ATOM_REG_EXP_DATA_TYPE as i32, c"ATOM_REG_EXP_DATA_TYPE".as_ptr()),
+            rt::va!(instance_types::ATOM_REG_EXP_DATA_TYPE as i32, c"ATOM_REG_EXP_DATA_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(IR_REG_EXP_DATA_TYPE as i32, c"IR_REG_EXP_DATA_TYPE".as_ptr()),
+            rt::va!(instance_types::IR_REG_EXP_DATA_TYPE as i32, c"IR_REG_EXP_DATA_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_FUNCTION_DATA_TYPE as i32, c"WASM_FUNCTION_DATA_TYPE".as_ptr()),
+            rt::va!(instance_types::WASM_FUNCTION_DATA_TYPE as i32, c"WASM_FUNCTION_DATA_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_CAPI_FUNCTION_DATA_TYPE as i32, c"WASM_CAPI_FUNCTION_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_EXPORTED_FUNCTION_DATA_TYPE as i32, c"WASM_EXPORTED_FUNCTION_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BYTECODE_ARRAY_TYPE as i32, c"BYTECODE_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(CODE_TYPE as i32, c"CODE_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(DEBUG_INFO_TYPE as i32, c"DEBUG_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(INTERPRETER_DATA_TYPE as i32, c"INTERPRETER_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_DISPATCH_TABLE_TYPE as i32, c"WASM_DISPATCH_TABLE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_INTERNAL_FUNCTION_TYPE as i32, c"WASM_INTERNAL_FUNCTION_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_SUSPENDER_OBJECT_TYPE as i32, c"WASM_SUSPENDER_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_TRUSTED_INSTANCE_DATA_TYPE as i32, c"WASM_TRUSTED_INSTANCE_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROTECTED_FIXED_ARRAY_TYPE as i32, c"PROTECTED_FIXED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32, c"PROTECTED_WEAK_FIXED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TRUSTED_BYTE_ARRAY_TYPE as i32, c"TRUSTED_BYTE_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TRUSTED_FIXED_ARRAY_TYPE as i32, c"TRUSTED_FIXED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32, c"TRUSTED_WEAK_FIXED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(INSTRUCTION_STREAM_TYPE as i32, c"INSTRUCTION_STREAM_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32, c"SHARED_FUNCTION_INFO_WRAPPER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TRUSTED_FOREIGN_TYPE as i32, c"TRUSTED_FOREIGN_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32, c"WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_IMPORT_DATA_TYPE as i32, c"WASM_IMPORT_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(MAP_TYPE as i32, c"MAP_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_CUSTOM_MAP_TYPE as i32, c"WASM_CUSTOM_MAP_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(FOREIGN_TYPE as i32, c"FOREIGN_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FIXED_ARRAY_TYPE as i32, c"FIXED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(HASH_TABLE_TYPE as i32, c"HASH_TABLE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(EPHEMERON_HASH_TABLE_TYPE as i32, c"EPHEMERON_HASH_TABLE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(GLOBAL_DICTIONARY_TYPE as i32, c"GLOBAL_DICTIONARY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(NAME_DICTIONARY_TYPE as i32, c"NAME_DICTIONARY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(NAME_TO_INDEX_HASH_TABLE_TYPE as i32, c"NAME_TO_INDEX_HASH_TABLE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(NUMBER_DICTIONARY_TYPE as i32, c"NUMBER_DICTIONARY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(REGISTERED_SYMBOL_TABLE_TYPE as i32, c"REGISTERED_SYMBOL_TABLE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SIMPLE_NAME_DICTIONARY_TYPE as i32, c"SIMPLE_NAME_DICTIONARY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SIMPLE_NUMBER_DICTIONARY_TYPE as i32, c"SIMPLE_NUMBER_DICTIONARY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ORDERED_HASH_MAP_TYPE as i32, c"ORDERED_HASH_MAP_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ORDERED_HASH_SET_TYPE as i32, c"ORDERED_HASH_SET_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ORDERED_NAME_DICTIONARY_TYPE as i32, c"ORDERED_NAME_DICTIONARY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WEAK_FIXED_ARRAY_TYPE as i32, c"WEAK_FIXED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TRANSITION_ARRAY_TYPE as i32, c"TRANSITION_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BYTE_ARRAY_TYPE as i32, c"BYTE_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32, c"CLOSURE_FEEDBACK_CELL_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FIXED_DOUBLE_ARRAY_TYPE as i32, c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32, c"OBJECT_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(REG_EXP_MATCH_INFO_TYPE as i32, c"REG_EXP_MATCH_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32, c"SLOPPY_ARGUMENTS_ELEMENTS_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32, c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(AWAIT_CONTEXT_TYPE as i32, c"AWAIT_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BLOCK_CONTEXT_TYPE as i32, c"BLOCK_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CATCH_CONTEXT_TYPE as i32, c"CATCH_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(DEBUG_EVALUATE_CONTEXT_TYPE as i32, c"DEBUG_EVALUATE_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(EVAL_CONTEXT_TYPE as i32, c"EVAL_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FUNCTION_CONTEXT_TYPE as i32, c"FUNCTION_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(MODULE_CONTEXT_TYPE as i32, c"MODULE_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(NATIVE_CONTEXT_TYPE as i32, c"NATIVE_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SCRIPT_CONTEXT_TYPE as i32, c"SCRIPT_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WITH_CONTEXT_TYPE as i32, c"WITH_CONTEXT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32, c"TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32, c"TURBOSHAFT_FLOAT64_SET_TYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32, c"TURBOSHAFT_WORD32_RANGE_TYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32, c"TURBOSHAFT_WORD32_SET_TYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32, c"TURBOSHAFT_WORD64_RANGE_TYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32, c"TURBOSHAFT_WORD64_SET_TYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOFAN_BITSET_TYPE_TYPE as i32, c"TURBOFAN_BITSET_TYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32, c"TURBOFAN_HEAP_CONSTANT_TYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::WASM_CAPI_FUNCTION_DATA_TYPE as i32, c"WASM_CAPI_FUNCTION_DATA_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32,
+                instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE as i32,
+                c"WASM_EXPORTED_FUNCTION_DATA_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::BYTECODE_ARRAY_TYPE as i32, c"BYTECODE_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CODE_TYPE as i32, c"CODE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::DEBUG_INFO_TYPE as i32, c"DEBUG_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::INTERPRETER_DATA_TYPE as i32, c"INTERPRETER_DATA_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_DISPATCH_TABLE_TYPE as i32, c"WASM_DISPATCH_TABLE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_INTERNAL_FUNCTION_TYPE as i32, c"WASM_INTERNAL_FUNCTION_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_SUSPENDER_OBJECT_TYPE as i32, c"WASM_SUSPENDER_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32,
+                c"WASM_TRUSTED_INSTANCE_DATA_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::PROTECTED_FIXED_ARRAY_TYPE as i32, c"PROTECTED_FIXED_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE as i32,
+                c"PROTECTED_WEAK_FIXED_ARRAY_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::TRUSTED_BYTE_ARRAY_TYPE as i32, c"TRUSTED_BYTE_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::TRUSTED_FIXED_ARRAY_TYPE as i32, c"TRUSTED_FIXED_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE as i32, c"TRUSTED_WEAK_FIXED_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::INSTRUCTION_STREAM_TYPE as i32, c"INSTRUCTION_STREAM_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE as i32,
+                c"SHARED_FUNCTION_INFO_WRAPPER_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::TRUSTED_FOREIGN_TYPE as i32, c"TRUSTED_FOREIGN_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE as i32,
+                c"WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_IMPORT_DATA_TYPE as i32, c"WASM_IMPORT_DATA_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::MAP_TYPE as i32, c"MAP_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_CUSTOM_MAP_TYPE as i32, c"WASM_CUSTOM_MAP_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FOREIGN_TYPE as i32, c"FOREIGN_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FIXED_ARRAY_TYPE as i32, c"FIXED_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::HASH_TABLE_TYPE as i32, c"HASH_TABLE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::EPHEMERON_HASH_TABLE_TYPE as i32, c"EPHEMERON_HASH_TABLE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::GLOBAL_DICTIONARY_TYPE as i32, c"GLOBAL_DICTIONARY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::NAME_DICTIONARY_TYPE as i32, c"NAME_DICTIONARY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE as i32, c"NAME_TO_INDEX_HASH_TABLE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::NUMBER_DICTIONARY_TYPE as i32, c"NUMBER_DICTIONARY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::REGISTERED_SYMBOL_TABLE_TYPE as i32, c"REGISTERED_SYMBOL_TABLE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SIMPLE_NAME_DICTIONARY_TYPE as i32, c"SIMPLE_NAME_DICTIONARY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE as i32, c"SIMPLE_NUMBER_DICTIONARY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ORDERED_HASH_MAP_TYPE as i32, c"ORDERED_HASH_MAP_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ORDERED_HASH_SET_TYPE as i32, c"ORDERED_HASH_SET_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ORDERED_NAME_DICTIONARY_TYPE as i32, c"ORDERED_NAME_DICTIONARY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WEAK_FIXED_ARRAY_TYPE as i32, c"WEAK_FIXED_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::TRANSITION_ARRAY_TYPE as i32, c"TRANSITION_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::BYTE_ARRAY_TYPE as i32, c"BYTE_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE as i32,
+                c"CLOSURE_FEEDBACK_CELL_ARRAY_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FIXED_DOUBLE_ARRAY_TYPE as i32, c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE as i32,
+                c"OBJECT_BOILERPLATE_DESCRIPTION_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::REG_EXP_MATCH_INFO_TYPE as i32, c"REG_EXP_MATCH_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE as i32, c"SLOPPY_ARGUMENTS_ELEMENTS_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE as i32,
+                c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::AWAIT_CONTEXT_TYPE as i32, c"AWAIT_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::BLOCK_CONTEXT_TYPE as i32, c"BLOCK_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CATCH_CONTEXT_TYPE as i32, c"CATCH_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::DEBUG_EVALUATE_CONTEXT_TYPE as i32, c"DEBUG_EVALUATE_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::EVAL_CONTEXT_TYPE as i32, c"EVAL_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FUNCTION_CONTEXT_TYPE as i32, c"FUNCTION_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::MODULE_CONTEXT_TYPE as i32, c"MODULE_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::NATIVE_CONTEXT_TYPE as i32, c"NATIVE_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SCRIPT_CONTEXT_TYPE as i32, c"SCRIPT_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WITH_CONTEXT_TYPE as i32, c"WITH_CONTEXT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE as i32,
+                c"TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE as i32,
+                c"TURBOSHAFT_FLOAT64_SET_TYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE as i32,
+                c"TURBOSHAFT_WORD32_RANGE_TYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE as i32,
+                c"TURBOSHAFT_WORD32_SET_TYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE as i32,
+                c"TURBOSHAFT_WORD64_RANGE_TYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE as i32,
+                c"TURBOSHAFT_WORD64_SET_TYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::TURBOFAN_BITSET_TYPE_TYPE as i32, c"TURBOFAN_BITSET_TYPE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE as i32,
+                c"TURBOFAN_HEAP_CONSTANT_TYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE as i32,
                 c"TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE".as_ptr()
             ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOFAN_RANGE_TYPE_TYPE as i32, c"TURBOFAN_RANGE_TYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::TURBOFAN_RANGE_TYPE_TYPE as i32, c"TURBOFAN_RANGE_TYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(TURBOFAN_UNION_TYPE_TYPE as i32, c"TURBOFAN_UNION_TYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::TURBOFAN_UNION_TYPE_TYPE as i32, c"TURBOFAN_UNION_TYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SMALL_ORDERED_HASH_MAP_TYPE as i32, c"SMALL_ORDERED_HASH_MAP_TYPE".as_ptr()),
+            rt::va!(instance_types::SMALL_ORDERED_HASH_MAP_TYPE as i32, c"SMALL_ORDERED_HASH_MAP_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SMALL_ORDERED_HASH_SET_TYPE as i32, c"SMALL_ORDERED_HASH_SET_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32, c"SMALL_ORDERED_NAME_DICTIONARY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FUNCTION_TEMPLATE_INFO_TYPE as i32, c"FUNCTION_TEMPLATE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(OBJECT_TEMPLATE_INFO_TYPE as i32, c"OBJECT_TEMPLATE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(DICTIONARY_TEMPLATE_INFO_TYPE as i32, c"DICTIONARY_TEMPLATE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SOURCE_TEXT_MODULE_TYPE as i32, c"SOURCE_TEXT_MODULE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SYNTHETIC_MODULE_TYPE as i32, c"SYNTHETIC_MODULE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ACCESSOR_INFO_TYPE as i32, c"ACCESSOR_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ALLOCATION_SITE_TYPE as i32, c"ALLOCATION_SITE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ARRAY_LIST_TYPE as i32, c"ARRAY_LIST_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(CELL_TYPE as i32, c"CELL_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CONTEXT_CELL_TYPE as i32, c"CONTEXT_CELL_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(COVERAGE_INFO_TYPE as i32, c"COVERAGE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CPP_GCMANAGED_BASE_TYPE as i32, c"CPP_GCMANAGED_BASE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32, c"CPP_HEAP_EXTERNAL_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(DESCRIPTOR_ARRAY_TYPE as i32, c"DESCRIPTOR_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(DOUBLE_STRING_CACHE_TYPE as i32, c"DOUBLE_STRING_CACHE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(EMBEDDER_DATA_ARRAY_TYPE as i32, c"EMBEDDER_DATA_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FEEDBACK_METADATA_TYPE as i32, c"FEEDBACK_METADATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FEEDBACK_VECTOR_TYPE as i32, c"FEEDBACK_VECTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(FILLER_TYPE as i32, c"FILLER_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FREE_SPACE_TYPE as i32, c"FREE_SPACE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(HASH_SEED_WRAPPER_TYPE as i32, c"HASH_SEED_WRAPPER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(HOLE_TYPE as i32, c"HOLE_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(INTERCEPTOR_INFO_TYPE as i32, c"INTERCEPTOR_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(MEGA_DOM_HANDLER_TYPE as i32, c"MEGA_DOM_HANDLER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32, c"ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PREPARSE_DATA_TYPE as i32, c"PREPARSE_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROPERTY_ARRAY_TYPE as i32, c"PROPERTY_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(PROPERTY_CELL_TYPE as i32, c"PROPERTY_CELL_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SCOPE_INFO_TYPE as i32, c"SCOPE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SCRIPT_CONTEXT_TABLE_TYPE as i32, c"SCRIPT_CONTEXT_TABLE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SHARED_FUNCTION_INFO_TYPE as i32, c"SHARED_FUNCTION_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SORT_STATE_TYPE as i32, c"SORT_STATE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(SWISS_NAME_DICTIONARY_TYPE as i32, c"SWISS_NAME_DICTIONARY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(UNINITIALIZED_HEAP_NUMBER_TYPE as i32, c"UNINITIALIZED_HEAP_NUMBER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_CONTINUATION_OBJECT_TYPE as i32, c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_FAST_API_CALL_DATA_TYPE as i32, c"WASM_FAST_API_CALL_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_FUNC_REF_TYPE as i32, c"WASM_FUNC_REF_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_NULL_TYPE as i32, c"WASM_NULL_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_RESUME_DATA_TYPE as i32, c"WASM_RESUME_DATA_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_STACK_OBJECT_TYPE as i32, c"WASM_STACK_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_STRING_VIEW_ITER_TYPE as i32, c"WASM_STRING_VIEW_ITER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_TYPE_INFO_TYPE as i32, c"WASM_TYPE_INFO_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WEAK_ARRAY_LIST_TYPE as i32, c"WEAK_ARRAY_LIST_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WEAK_CELL_TYPE as i32, c"WEAK_CELL_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_ARRAY_TYPE as i32, c"WASM_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_STRUCT_TYPE as i32, c"WASM_STRUCT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(JS_PROXY_TYPE as i32, c"JS_PROXY_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_OBJECT_TYPE as i32, c"JS_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_MODULE_NAMESPACE_TYPE as i32, c"JS_MODULE_NAMESPACE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32, c"JS_DEFERRED_MODULE_NAMESPACE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_GLOBAL_OBJECT_TYPE as i32, c"JS_GLOBAL_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_GLOBAL_PROXY_TYPE as i32, c"JS_GLOBAL_PROXY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SPECIAL_API_OBJECT_TYPE as i32, c"JS_SPECIAL_API_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_PRIMITIVE_WRAPPER_TYPE as i32, c"JS_PRIMITIVE_WRAPPER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_API_OBJECT_TYPE as i32, c"JS_API_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_LAST_DUMMY_API_OBJECT_TYPE as i32, c"JS_LAST_DUMMY_API_OBJECT_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_DATA_VIEW_TYPE as i32, c"JS_DATA_VIEW_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_RAB_GSAB_DATA_VIEW_TYPE as i32, c"JS_RAB_GSAB_DATA_VIEW_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TYPED_ARRAY_TYPE as i32, c"JS_TYPED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_DETACHED_TYPED_ARRAY_TYPE as i32, c"JS_DETACHED_TYPED_ARRAY_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ARRAY_BUFFER_TYPE as i32, c"JS_ARRAY_BUFFER_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32, c"JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32, c"JS_FUNCTION_WITH_PROTOTYPE_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
-        );
-        PrintF__IO_FILE_ptr(
-            out,
-            c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
+            rt::va!(instance_types::SMALL_ORDERED_HASH_SET_TYPE as i32, c"SMALL_ORDERED_HASH_SET_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
             rt::va!(
-                UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE as i32,
+                c"SMALL_ORDERED_NAME_DICTIONARY_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32, c"FUNCTION_TEMPLATE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::OBJECT_TEMPLATE_INFO_TYPE as i32, c"OBJECT_TEMPLATE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::DICTIONARY_TEMPLATE_INFO_TYPE as i32, c"DICTIONARY_TEMPLATE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SOURCE_TEXT_MODULE_TYPE as i32, c"SOURCE_TEXT_MODULE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SYNTHETIC_MODULE_TYPE as i32, c"SYNTHETIC_MODULE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ACCESSOR_INFO_TYPE as i32, c"ACCESSOR_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ALLOCATION_SITE_TYPE as i32, c"ALLOCATION_SITE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::ARRAY_LIST_TYPE as i32, c"ARRAY_LIST_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CELL_TYPE as i32, c"CELL_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CONTEXT_CELL_TYPE as i32, c"CONTEXT_CELL_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::COVERAGE_INFO_TYPE as i32, c"COVERAGE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CPP_GCMANAGED_BASE_TYPE as i32, c"CPP_GCMANAGED_BASE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE as i32, c"CPP_HEAP_EXTERNAL_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::DESCRIPTOR_ARRAY_TYPE as i32, c"DESCRIPTOR_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::DOUBLE_STRING_CACHE_TYPE as i32, c"DOUBLE_STRING_CACHE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::EMBEDDER_DATA_ARRAY_TYPE as i32, c"EMBEDDER_DATA_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FEEDBACK_METADATA_TYPE as i32, c"FEEDBACK_METADATA_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FEEDBACK_VECTOR_TYPE as i32, c"FEEDBACK_VECTOR_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FILLER_TYPE as i32, c"FILLER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::FREE_SPACE_TYPE as i32, c"FREE_SPACE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::HASH_SEED_WRAPPER_TYPE as i32, c"HASH_SEED_WRAPPER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::HOLE_TYPE as i32, c"HOLE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::INTERCEPTOR_INFO_TYPE as i32, c"INTERCEPTOR_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::MEGA_DOM_HANDLER_TYPE as i32, c"MEGA_DOM_HANDLER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE as i32,
+                c"ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::PREPARSE_DATA_TYPE as i32, c"PREPARSE_DATA_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::PROPERTY_ARRAY_TYPE as i32, c"PROPERTY_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::PROPERTY_CELL_TYPE as i32, c"PROPERTY_CELL_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SCOPE_INFO_TYPE as i32, c"SCOPE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SCRIPT_CONTEXT_TABLE_TYPE as i32, c"SCRIPT_CONTEXT_TABLE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SHARED_FUNCTION_INFO_TYPE as i32, c"SHARED_FUNCTION_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SORT_STATE_TYPE as i32, c"SORT_STATE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::SWISS_NAME_DICTIONARY_TYPE as i32, c"SWISS_NAME_DICTIONARY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE as i32, c"UNINITIALIZED_HEAP_NUMBER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_CONTINUATION_OBJECT_TYPE as i32, c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_FAST_API_CALL_DATA_TYPE as i32, c"WASM_FAST_API_CALL_DATA_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_FUNC_REF_TYPE as i32, c"WASM_FUNC_REF_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_NULL_TYPE as i32, c"WASM_NULL_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_RESUME_DATA_TYPE as i32, c"WASM_RESUME_DATA_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_STACK_OBJECT_TYPE as i32, c"WASM_STACK_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_STRING_VIEW_ITER_TYPE as i32, c"WASM_STRING_VIEW_ITER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_TYPE_INFO_TYPE as i32, c"WASM_TYPE_INFO_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WEAK_ARRAY_LIST_TYPE as i32, c"WEAK_ARRAY_LIST_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WEAK_CELL_TYPE as i32, c"WEAK_CELL_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_ARRAY_TYPE as i32, c"WASM_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_STRUCT_TYPE as i32, c"WASM_STRUCT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_PROXY_TYPE as i32, c"JS_PROXY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_OBJECT_TYPE as i32, c"JS_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_MODULE_NAMESPACE_TYPE as i32, c"JS_MODULE_NAMESPACE_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE as i32,
+                c"JS_DEFERRED_MODULE_NAMESPACE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_GLOBAL_OBJECT_TYPE as i32, c"JS_GLOBAL_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_GLOBAL_PROXY_TYPE as i32, c"JS_GLOBAL_PROXY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_SPECIAL_API_OBJECT_TYPE as i32, c"JS_SPECIAL_API_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32, c"JS_PRIMITIVE_WRAPPER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_API_OBJECT_TYPE as i32, c"JS_API_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE as i32, c"JS_LAST_DUMMY_API_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_DATA_VIEW_TYPE as i32, c"JS_DATA_VIEW_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE as i32, c"JS_RAB_GSAB_DATA_VIEW_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_TYPED_ARRAY_TYPE as i32, c"JS_TYPED_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32, c"JS_DETACHED_TYPED_ARRAY_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::JS_ARRAY_BUFFER_TYPE as i32, c"JS_ARRAY_BUFFER_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32,
+                c"JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE as i32,
+                c"JS_FUNCTION_WITH_PROTOTYPE_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(
+                instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
                 c"UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
             ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32, c"UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE as i32,
+                c"UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ARRAY_CONSTRUCTOR_TYPE as i32, c"JS_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ARRAY_CONSTRUCTOR_TYPE as i32, c"JS_ARRAY_CONSTRUCTOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_PROMISE_CONSTRUCTOR_TYPE as i32, c"JS_PROMISE_CONSTRUCTOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_PROMISE_CONSTRUCTOR_TYPE as i32, c"JS_PROMISE_CONSTRUCTOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_REG_EXP_CONSTRUCTOR_TYPE as i32, c"JS_REG_EXP_CONSTRUCTOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE as i32, c"JS_REG_EXP_CONSTRUCTOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_CLASS_CONSTRUCTOR_TYPE as i32, c"JS_CLASS_CONSTRUCTOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32, c"JS_CLASS_CONSTRUCTOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_BOUND_FUNCTION_TYPE as i32, c"JS_BOUND_FUNCTION_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_BOUND_FUNCTION_TYPE as i32, c"JS_BOUND_FUNCTION_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_WRAPPED_FUNCTION_TYPE as i32, c"JS_WRAPPED_FUNCTION_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_WRAPPED_FUNCTION_TYPE as i32, c"JS_WRAPPED_FUNCTION_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32, c"JS_ARRAY_ITERATOR_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE as i32,
+                c"JS_ARRAY_ITERATOR_PROTOTYPE_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_PROTOTYPE_TYPE as i32, c"JS_ITERATOR_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ITERATOR_PROTOTYPE_TYPE as i32, c"JS_ITERATOR_PROTOTYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32, c"JS_MAP_ITERATOR_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE as i32, c"JS_MAP_ITERATOR_PROTOTYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_OBJECT_PROTOTYPE_TYPE as i32, c"JS_OBJECT_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_OBJECT_PROTOTYPE_TYPE as i32, c"JS_OBJECT_PROTOTYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_PROMISE_PROTOTYPE_TYPE as i32, c"JS_PROMISE_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_PROMISE_PROTOTYPE_TYPE as i32, c"JS_PROMISE_PROTOTYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_REG_EXP_PROTOTYPE_TYPE as i32, c"JS_REG_EXP_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_REG_EXP_PROTOTYPE_TYPE as i32, c"JS_REG_EXP_PROTOTYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SET_ITERATOR_PROTOTYPE_TYPE as i32, c"JS_SET_ITERATOR_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE as i32, c"JS_SET_ITERATOR_PROTOTYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SET_PROTOTYPE_TYPE as i32, c"JS_SET_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SET_PROTOTYPE_TYPE as i32, c"JS_SET_PROTOTYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32, c"JS_STRING_ITERATOR_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE as i32,
+                c"JS_STRING_ITERATOR_PROTOTYPE_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32, c"JS_TYPED_ARRAY_PROTOTYPE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE as i32, c"JS_TYPED_ARRAY_PROTOTYPE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_CONCAT_HELPER_TYPE as i32, c"JS_ITERATOR_CONCAT_HELPER_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE as i32, c"JS_ITERATOR_CONCAT_HELPER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_DROP_HELPER_TYPE as i32, c"JS_ITERATOR_DROP_HELPER_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ITERATOR_DROP_HELPER_TYPE as i32, c"JS_ITERATOR_DROP_HELPER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_FILTER_HELPER_TYPE as i32, c"JS_ITERATOR_FILTER_HELPER_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ITERATOR_FILTER_HELPER_TYPE as i32, c"JS_ITERATOR_FILTER_HELPER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32, c"JS_ITERATOR_FLAT_MAP_HELPER_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE as i32,
+                c"JS_ITERATOR_FLAT_MAP_HELPER_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_MAP_HELPER_TYPE as i32, c"JS_ITERATOR_MAP_HELPER_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ITERATOR_MAP_HELPER_TYPE as i32, c"JS_ITERATOR_MAP_HELPER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_TAKE_HELPER_TYPE as i32, c"JS_ITERATOR_TAKE_HELPER_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ITERATOR_TAKE_HELPER_TYPE as i32, c"JS_ITERATOR_TAKE_HELPER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_ZIP_HELPER_TYPE as i32, c"JS_ITERATOR_ZIP_HELPER_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ITERATOR_ZIP_HELPER_TYPE as i32, c"JS_ITERATOR_ZIP_HELPER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32, c"JS_ITERATOR_ZIP_KEYED_HELPER_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE as i32,
+                c"JS_ITERATOR_ZIP_KEYED_HELPER_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_MAP_KEY_ITERATOR_TYPE as i32, c"JS_MAP_KEY_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32, c"JS_MAP_KEY_ITERATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32, c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32, c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_MAP_VALUE_ITERATOR_TYPE as i32, c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32, c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SET_KEY_VALUE_ITERATOR_TYPE as i32, c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32, c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SET_VALUE_ITERATOR_TYPE as i32, c"JS_SET_VALUE_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32, c"JS_SET_VALUE_ITERATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_DISPOSABLE_STACK_BASE_TYPE as i32, c"JS_DISPOSABLE_STACK_BASE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_DISPOSABLE_STACK_BASE_TYPE as i32, c"JS_DISPOSABLE_STACK_BASE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ASYNC_DISPOSABLE_STACK_TYPE as i32, c"JS_ASYNC_DISPOSABLE_STACK_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE as i32, c"JS_ASYNC_DISPOSABLE_STACK_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SYNC_DISPOSABLE_STACK_TYPE as i32, c"JS_SYNC_DISPOSABLE_STACK_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE as i32, c"JS_SYNC_DISPOSABLE_STACK_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_GENERATOR_OBJECT_TYPE as i32, c"JS_GENERATOR_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_GENERATOR_OBJECT_TYPE as i32, c"JS_GENERATOR_OBJECT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ASYNC_FUNCTION_OBJECT_TYPE as i32, c"JS_ASYNC_FUNCTION_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE as i32, c"JS_ASYNC_FUNCTION_OBJECT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ASYNC_GENERATOR_OBJECT_TYPE as i32, c"JS_ASYNC_GENERATOR_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32, c"JS_ASYNC_GENERATOR_OBJECT_TYPE".as_ptr()),
         );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(JS_MAP_TYPE as i32, c"JS_MAP_TYPE".as_ptr()));
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(JS_SET_TYPE as i32, c"JS_SET_TYPE".as_ptr()));
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32, c"JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_MAP_TYPE as i32, c"JS_MAP_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_PROMISE_TYPE as i32, c"JS_PROMISE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SET_TYPE as i32, c"JS_SET_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_WEAK_MAP_TYPE as i32, c"JS_WEAK_MAP_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE as i32,
+                c"JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_WEAK_SET_TYPE as i32, c"JS_WEAK_SET_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_PROMISE_TYPE as i32, c"JS_PROMISE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ARGUMENTS_OBJECT_TYPE as i32, c"JS_ARGUMENTS_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_WEAK_MAP_TYPE as i32, c"JS_WEAK_MAP_TYPE".as_ptr()),
         );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(JS_ARRAY_TYPE as i32, c"JS_ARRAY_TYPE".as_ptr()));
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ARRAY_ITERATOR_TYPE as i32, c"JS_ARRAY_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_WEAK_SET_TYPE as i32, c"JS_WEAK_SET_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32, c"JS_ASYNC_FROM_SYNC_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ARGUMENTS_OBJECT_TYPE as i32, c"JS_ARGUMENTS_OBJECT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_COLLATOR_TYPE as i32, c"JS_COLLATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ARRAY_TYPE as i32, c"JS_ARRAY_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32, c"JS_CONTEXT_EXTENSION_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ARRAY_ITERATOR_TYPE as i32, c"JS_ARRAY_ITERATOR_TYPE".as_ptr()),
         );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(JS_DATE_TYPE as i32, c"JS_DATE_TYPE".as_ptr()));
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_DATE_TIME_FORMAT_TYPE as i32, c"JS_DATE_TIME_FORMAT_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE as i32,
+                c"JS_ASYNC_FROM_SYNC_ITERATOR_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_DISPLAY_NAMES_TYPE as i32, c"JS_DISPLAY_NAMES_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_COLLATOR_TYPE as i32, c"JS_COLLATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_DURATION_FORMAT_TYPE as i32, c"JS_DURATION_FORMAT_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE as i32,
+                c"JS_CONTEXT_EXTENSION_OBJECT_TYPE".as_ptr()
+            ),
         );
-        PrintF__IO_FILE_ptr(out, c"  %d: \"%s\",\n".as_ptr(), rt::va!(JS_ERROR_TYPE as i32, c"JS_ERROR_TYPE".as_ptr()));
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_EXTERNAL_OBJECT_TYPE as i32, c"JS_EXTERNAL_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_DATE_TYPE as i32, c"JS_DATE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_FINALIZATION_REGISTRY_TYPE as i32, c"JS_FINALIZATION_REGISTRY_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_DATE_TIME_FORMAT_TYPE as i32, c"JS_DATE_TIME_FORMAT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_LIST_FORMAT_TYPE as i32, c"JS_LIST_FORMAT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_DISPLAY_NAMES_TYPE as i32, c"JS_DISPLAY_NAMES_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_LOCALE_TYPE as i32, c"JS_LOCALE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_DURATION_FORMAT_TYPE as i32, c"JS_DURATION_FORMAT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_MESSAGE_OBJECT_TYPE as i32, c"JS_MESSAGE_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_ERROR_TYPE as i32, c"JS_ERROR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_NUMBER_FORMAT_TYPE as i32, c"JS_NUMBER_FORMAT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_EXTERNAL_OBJECT_TYPE as i32, c"JS_EXTERNAL_OBJECT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_PLURAL_RULES_TYPE as i32, c"JS_PLURAL_RULES_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32, c"JS_FINALIZATION_REGISTRY_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_RAW_JSON_TYPE as i32, c"JS_RAW_JSON_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_LIST_FORMAT_TYPE as i32, c"JS_LIST_FORMAT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_REG_EXP_TYPE as i32, c"JS_REG_EXP_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_LOCALE_TYPE as i32, c"JS_LOCALE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_REG_EXP_STRING_ITERATOR_TYPE as i32, c"JS_REG_EXP_STRING_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_MESSAGE_OBJECT_TYPE as i32, c"JS_MESSAGE_OBJECT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_RELATIVE_TIME_FORMAT_TYPE as i32, c"JS_RELATIVE_TIME_FORMAT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_NUMBER_FORMAT_TYPE as i32, c"JS_NUMBER_FORMAT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SEGMENT_ITERATOR_TYPE as i32, c"JS_SEGMENT_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_PLURAL_RULES_TYPE as i32, c"JS_PLURAL_RULES_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SEGMENTER_TYPE as i32, c"JS_SEGMENTER_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_RAW_JSON_TYPE as i32, c"JS_RAW_JSON_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SEGMENTS_TYPE as i32, c"JS_SEGMENTS_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_REG_EXP_TYPE as i32, c"JS_REG_EXP_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_SHADOW_REALM_TYPE as i32, c"JS_SHADOW_REALM_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE as i32,
+                c"JS_REG_EXP_STRING_ITERATOR_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_STRING_ITERATOR_TYPE as i32, c"JS_STRING_ITERATOR_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_RELATIVE_TIME_FORMAT_TYPE as i32, c"JS_RELATIVE_TIME_FORMAT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TEMPORAL_DURATION_TYPE as i32, c"JS_TEMPORAL_DURATION_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SEGMENT_ITERATOR_TYPE as i32, c"JS_SEGMENT_ITERATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TEMPORAL_INSTANT_TYPE as i32, c"JS_TEMPORAL_INSTANT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SEGMENTER_TYPE as i32, c"JS_SEGMENTER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TEMPORAL_PLAIN_DATE_TYPE as i32, c"JS_TEMPORAL_PLAIN_DATE_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SEGMENTS_TYPE as i32, c"JS_SEGMENTS_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32, c"JS_TEMPORAL_PLAIN_DATE_TIME_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_SHADOW_REALM_TYPE as i32, c"JS_SHADOW_REALM_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32, c"JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_STRING_ITERATOR_TYPE as i32, c"JS_STRING_ITERATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TEMPORAL_PLAIN_TIME_TYPE as i32, c"JS_TEMPORAL_PLAIN_TIME_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_TEMPORAL_DURATION_TYPE as i32, c"JS_TEMPORAL_DURATION_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32, c"JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_TEMPORAL_INSTANT_TYPE as i32, c"JS_TEMPORAL_INSTANT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32, c"JS_TEMPORAL_ZONED_DATE_TIME_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE as i32, c"JS_TEMPORAL_PLAIN_DATE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_V8_BREAK_ITERATOR_TYPE as i32, c"JS_V8_BREAK_ITERATOR_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE as i32,
+                c"JS_TEMPORAL_PLAIN_DATE_TIME_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_VALID_ITERATOR_WRAPPER_TYPE as i32, c"JS_VALID_ITERATOR_WRAPPER_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE as i32,
+                c"JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(JS_WEAK_REF_TYPE as i32, c"JS_WEAK_REF_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE as i32, c"JS_TEMPORAL_PLAIN_TIME_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_CUSTOM_MAP_WRAPPER_TYPE as i32, c"WASM_CUSTOM_MAP_WRAPPER_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE as i32,
+                c"JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_EXCEPTION_PACKAGE_TYPE as i32, c"WASM_EXCEPTION_PACKAGE_TYPE".as_ptr()),
+            rt::va!(
+                instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE as i32,
+                c"JS_TEMPORAL_ZONED_DATE_TIME_TYPE".as_ptr()
+            ),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_GLOBAL_OBJECT_TYPE as i32, c"WASM_GLOBAL_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_V8_BREAK_ITERATOR_TYPE as i32, c"JS_V8_BREAK_ITERATOR_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_INSTANCE_OBJECT_TYPE as i32, c"WASM_INSTANCE_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE as i32, c"JS_VALID_ITERATOR_WRAPPER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_MEMORY_OBJECT_TYPE as i32, c"WASM_MEMORY_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::JS_WEAK_REF_TYPE as i32, c"JS_WEAK_REF_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_MODULE_OBJECT_TYPE as i32, c"WASM_MODULE_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as i32, c"WASM_CUSTOM_MAP_WRAPPER_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_SUSPENDING_OBJECT_TYPE as i32, c"WASM_SUSPENDING_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::WASM_EXCEPTION_PACKAGE_TYPE as i32, c"WASM_EXCEPTION_PACKAGE_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_TABLE_OBJECT_TYPE as i32, c"WASM_TABLE_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::WASM_GLOBAL_OBJECT_TYPE as i32, c"WASM_GLOBAL_OBJECT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_TAG_OBJECT_TYPE as i32, c"WASM_TAG_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::WASM_INSTANCE_OBJECT_TYPE as i32, c"WASM_INSTANCE_OBJECT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(
             out,
             c"  %d: \"%s\",\n".as_ptr(),
-            rt::va!(WASM_VALUE_OBJECT_TYPE as i32, c"WASM_VALUE_OBJECT_TYPE".as_ptr()),
+            rt::va!(instance_types::WASM_MEMORY_OBJECT_TYPE as i32, c"WASM_MEMORY_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_MODULE_OBJECT_TYPE as i32, c"WASM_MODULE_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_SUSPENDING_OBJECT_TYPE as i32, c"WASM_SUSPENDING_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_TABLE_OBJECT_TYPE as i32, c"WASM_TABLE_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_TAG_OBJECT_TYPE as i32, c"WASM_TAG_OBJECT_TYPE".as_ptr()),
+        );
+        PrintF__IO_FILE_ptr(
+            out,
+            c"  %d: \"%s\",\n".as_ptr(),
+            rt::va!(instance_types::WASM_VALUE_OBJECT_TYPE as i32, c"WASM_VALUE_OBJECT_TYPE".as_ptr()),
         );
         PrintF__IO_FILE_ptr(out, c"}\n".as_ptr(), rt::va!());
         {

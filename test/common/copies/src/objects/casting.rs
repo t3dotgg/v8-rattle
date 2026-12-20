@@ -8,10 +8,10 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::copies::lib::__optional::optional::optional_DisallowSandboxAccess;
 use crate::src::handles::handles::{
-    DirectHandle_Object, Handle_HeapObject, Handle_JSAny, Handle_JSObject, Handle_JSReceiver, Handle_JSWeakMap,
-    Handle_Null, Handle_Object, Handle_String_, Handle_WasmExportedFunction, Handle_WasmGlobalObject,
-    Handle_WasmInstanceObject, Handle_WasmMemoryObject, Handle_WasmModuleObject, Handle_WasmNull,
-    Handle_WasmTableObject, UncheckedCast_JSReceiver_JSObject, UncheckedCast_JSReceiver_JSReceiver,
+    DirectHandle_Object, DirectHandle_WasmExportedFunction, Handle_HeapObject, Handle_JSAny, Handle_JSObject,
+    Handle_JSReceiver, Handle_JSWeakMap, Handle_Null, Handle_Object, Handle_String_, Handle_WasmExportedFunction,
+    Handle_WasmGlobalObject, Handle_WasmInstanceObject, Handle_WasmMemoryObject, Handle_WasmModuleObject,
+    Handle_WasmNull, Handle_WasmTableObject, UncheckedCast_JSReceiver_JSObject, UncheckedCast_JSReceiver_JSReceiver,
     UncheckedCast_String__Object, UncheckedCast_WasmGlobalObject_Object, UncheckedCast_WasmMemoryObject_JSReceiver,
     UncheckedCast_WasmMemoryObject_Object, UncheckedCast_WasmModuleObject_JSReceiver,
     UncheckedCast_WasmTableObject_Object,
@@ -26,10 +26,16 @@ use crate::src::objects::tagged::{
 use crate::test_::common::copies::src::handles::handles::{
     DirectHandle_WasmExternalFunction, Is_String__Object, UncheckedCast_HeapObject_Null,
     UncheckedCast_HeapObject_WasmNull, UncheckedCast_JSWeakMap_Object, UncheckedCast_WasmExportedFunction_JSAny,
+    UncheckedCast_WasmExportedFunction_Object_DirectHandle_Object,
     UncheckedCast_WasmExternalFunction_Object_DirectHandle_Object, UncheckedCast_WasmGlobalObject_JSReceiver,
     UncheckedCast_WasmInstanceObject_JSReceiver, UncheckedCast_WasmTableObject_JSReceiver,
 };
-use crate::test_::common::copies::src::objects::tagged::{Tagged_CppGCManaged_FuncData, Tagged_CppGCManaged_ManagedData};
+use crate::test_::common::copies::src::objects::tagged::{
+    Tagged_CppGCManaged_FuncData, Tagged_CppGCManaged_ManagedData, Tagged_ReadOnly_ContextCell,
+    Tagged_ReadOnly_FeedbackCell, Tagged_ReadOnly_FeedbackMetadata, Tagged_ReadOnly_OrderedNameDictionary,
+    Tagged_ReadOnly_PromiseHole, Tagged_ReadOnly_PropertyCellHole, Tagged_ReadOnly_StaleRegister,
+    Tagged_ReadOnly_UninitializedHole, Tagged_ad52, Tagged_ba1b, Tagged_eaed,
+};
 
 // CastTraitsImpl<T>::AllowFrom accepts any tagged source and checks membership
 // in T, including reference strength. This is what Is<T> and the Cast family
@@ -95,6 +101,55 @@ pub unsafe fn UncheckedCast_Object_Null(value: Tagged_Null) -> Tagged_Object {
 #[inline]
 pub unsafe fn UncheckedCast_Object_WasmNull(value: Tagged_WasmNull) -> Tagged_Object {
     Tagged_Object::new_usize(value.base.base.ptr())
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_7de3(value: Tagged_Object) -> Tagged_eaed { Tagged_eaed::new(value.base.ptr()) }
+
+#[inline]
+pub unsafe fn UncheckedCast_90ad(value: Tagged_Object) -> Tagged_ad52 { Tagged_ad52::new(value.base.ptr()) }
+
+#[inline]
+pub unsafe fn UncheckedCast_ReadOnly_ContextCell_Object(value: Tagged_Object) -> Tagged_ReadOnly_ContextCell {
+    Tagged_ReadOnly_ContextCell::new(value.base.ptr())
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_ReadOnly_FeedbackCell_Object(value: Tagged_Object) -> Tagged_ReadOnly_FeedbackCell {
+    Tagged_ReadOnly_FeedbackCell::new(value.base.ptr())
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_ReadOnly_FeedbackMetadata_Object(value: Tagged_Object) -> Tagged_ReadOnly_FeedbackMetadata {
+    Tagged_ReadOnly_FeedbackMetadata::new(value.base.ptr())
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_2e1a(value: Tagged_Object) -> Tagged_ba1b { Tagged_ba1b::new(value.base.ptr()) }
+
+#[inline]
+pub unsafe fn UncheckedCast_0a86(value: Tagged_Object) -> Tagged_ReadOnly_OrderedNameDictionary {
+    Tagged_ReadOnly_OrderedNameDictionary::new(value.base.ptr())
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_ReadOnly_PromiseHole_Object(value: Tagged_Object) -> Tagged_ReadOnly_PromiseHole {
+    Tagged_ReadOnly_PromiseHole::new(value.base.ptr())
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_ReadOnly_PropertyCellHole_Object(value: Tagged_Object) -> Tagged_ReadOnly_PropertyCellHole {
+    Tagged_ReadOnly_PropertyCellHole::new(value.base.ptr())
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_ReadOnly_StaleRegister_Object(value: Tagged_Object) -> Tagged_ReadOnly_StaleRegister {
+    Tagged_ReadOnly_StaleRegister::new(value.base.ptr())
+}
+
+#[inline]
+pub unsafe fn UncheckedCast_90d0(value: Tagged_Object) -> Tagged_ReadOnly_UninitializedHole {
+    Tagged_ReadOnly_UninitializedHole::new(value.base.ptr())
 }
 
 #[inline]
@@ -234,6 +289,11 @@ pub unsafe fn Cast_Object_WasmNull_Tagged(value: Tagged_WasmNull, loc: SourceLoc
 #[inline]
 pub unsafe fn Cast_WasmCapiFunction_85a2(value: Tagged_JSFunction, loc: SourceLocation) -> Tagged_WasmCapiFunction {
     UncheckedCast_WasmCapiFunction_JSFunction(value)
+}
+
+#[inline]
+pub unsafe fn Cast_976b(value: DirectHandle_Object, loc: SourceLocation) -> DirectHandle_WasmExportedFunction {
+    UncheckedCast_WasmExportedFunction_Object_DirectHandle_Object(value)
 }
 
 #[inline]

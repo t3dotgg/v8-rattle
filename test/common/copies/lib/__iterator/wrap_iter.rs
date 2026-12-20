@@ -24,7 +24,7 @@ use crate::src::wasm::wasm_module::TypeDefinition;
 use crate::test_::common::copies::lib::__memory::shared_ptr::shared_ptr_ExpectationBase;
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Environment, TestEventListener, TestInfo, TestProperty, TestSuite,
@@ -105,6 +105,12 @@ pub struct __wrap_iter_shared_ptr_ExpectationBase_ptr {
 #[derive(Clone, Copy)]
 pub struct __wrap_iter_unique_ptr_SetupGlobalTask_ptr {
     pub __i_: *mut unique_ptr_SetupGlobalTask,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __wrap_iter_variant_i32_string_ptr {
+    pub __i_: *mut variant_i32_string,
 }
 
 #[repr(C)]
@@ -663,6 +669,11 @@ impl __wrap_iter_unique_ptr_SetupGlobalTask_ptr {
     pub unsafe fn op_index(self, __n: isize) -> *mut unique_ptr_SetupGlobalTask { self.__i_.offset(__n) }
 }
 
+impl __wrap_iter_variant_i32_string_ptr {
+    #[inline]
+    pub unsafe fn op_index(self, __n: isize) -> *mut variant_i32_string { self.__i_.offset(__n) }
+}
+
 impl __wrap_iter_013b {
     #[inline]
     pub unsafe fn op_index(self, __n: isize) -> *mut variant_WasmValue_PrintSymbol { self.__i_.offset(__n) }
@@ -781,6 +792,11 @@ impl __wrap_iter_shared_ptr_ExpectationBase_ptr {
 impl __wrap_iter_unique_ptr_SetupGlobalTask_ptr {
     #[inline]
     pub unsafe fn new(__x: *mut unique_ptr_SetupGlobalTask) -> Self { Self { __i_: __x } }
+}
+
+impl __wrap_iter_variant_i32_string_ptr {
+    #[inline]
+    pub unsafe fn new(__x: *mut variant_i32_string) -> Self { Self { __i_: __x } }
 }
 
 impl __wrap_iter_013b {

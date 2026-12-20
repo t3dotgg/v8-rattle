@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/machine-optimization-reducer.h
 
+use crate::instance_types;
 use crate::include::v8_internal::{kSmiTag, kSmiTagMask};
 use crate::lib::__math::abs::{abs, abs_f64};
 use crate::lib::__math::roots::sqrt;
@@ -161,7 +162,6 @@ use crate::src::handles::handles::Handle_HeapObject;
 use crate::src::numbers::conversions::{DoubleToFloat32, DoubleToFloat32_NoInline, DoubleToInt32_NoInline};
 use crate::src::numbers::ieee754::pow;
 use crate::src::objects::heap_object::{HeapObject, IsString_Tagged_HeapObject};
-use crate::src::objects::instance_type::{BIG_INT_BASE_TYPE, HEAP_NUMBER_TYPE, ODDBALL_TYPE};
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Smi;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
@@ -97422,7 +97422,11 @@ impl MachineOptimizationReducer_7662 {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97445,7 +97449,11 @@ impl MachineOptimizationReducer_4207 {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97468,7 +97476,11 @@ impl MachineOptimizationReducer_a85d {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97491,7 +97503,11 @@ impl MachineOptimizationReducer_3d27 {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97514,7 +97530,11 @@ impl MachineOptimizationReducer_d5a1 {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97537,7 +97557,11 @@ impl MachineOptimizationReducer_9061 {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97560,7 +97584,11 @@ impl MachineOptimizationReducer_421c {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97583,7 +97611,11 @@ impl MachineOptimizationReducer_01f6 {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97606,7 +97638,11 @@ impl MachineOptimizationReducer_7bc5 {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97629,7 +97665,11 @@ impl MachineOptimizationReducer_816a {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97652,7 +97692,11 @@ impl MachineOptimizationReducer_50fd {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97675,7 +97719,11 @@ impl MachineOptimizationReducer_de0b {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }
@@ -97698,7 +97746,11 @@ impl MachineOptimizationReducer_fce5 {
         }
         if op_eq_InstanceType_5380(
             MapRef::instance_type(OptionalMapRef_ArrowOperatorHelper::op_arrow(&mut map.op_arrow())),
-            any_of_InstanceType_f14b::new(&BIG_INT_BASE_TYPE, &HEAP_NUMBER_TYPE, &ODDBALL_TYPE),
+            any_of_InstanceType_f14b::new(
+                &instance_types::BIG_INT_BASE_TYPE,
+                &instance_types::HEAP_NUMBER_TYPE,
+                &instance_types::ODDBALL_TYPE,
+            ),
         ) {
             return true;
         }

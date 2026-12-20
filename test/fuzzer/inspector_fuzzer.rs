@@ -8,25 +8,34 @@
 use crate::test_::fuzzer::inspector_fuzzer::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
 #[cfg(feature = "v8_simple_json_fuzzer")]
 use crate::test_::fuzzer::json::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
-#[cfg(any(
-    feature = "v8_simple_multi_return_fuzzer",
-    feature = "v8_simple_wasm_async_fuzzer",
-    feature = "v8_simple_wasm_code_fuzzer",
-    feature = "v8_simple_wasm_compile_fuzzer",
-    feature = "v8_simple_wasm_compile_all_fuzzer",
-    feature = "v8_simple_wasm_compile_revec_fuzzer",
-    feature = "v8_simple_wasm_compile_simd_fuzzer",
-    feature = "v8_simple_wasm_compile_wasmgc_fuzzer",
-    feature = "v8_simple_wasm_deopt_fuzzer",
-    feature = "v8_simple_wasm_init_expr_fuzzer",
-    feature = "v8_simple_wasm_module_fuzzer",
-    feature = "v8_simple_wasm_streaming_fuzzer"
-))]
+#[cfg(feature = "v8_simple_multi_return_fuzzer")]
 use crate::test_::fuzzer::multi_return::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
 #[cfg(feature = "v8_simple_parser_fuzzer")]
 use crate::test_::fuzzer::parser::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
 #[cfg(feature = "v8_simple_regexp_fuzzer")]
 use crate::test_::fuzzer::regexp::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_async_fuzzer")]
+use crate::test_::fuzzer::wasm::async_::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_code_fuzzer")]
+use crate::test_::fuzzer::wasm::code::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_compile_fuzzer")]
+use crate::test_::fuzzer::wasm::compile::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_compile_all_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_all::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_compile_revec_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_revec::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_compile_simd_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_simd::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_compile_wasmgc_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_wasmgc::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_deopt_fuzzer")]
+use crate::test_::fuzzer::wasm::deopt::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_init_expr_fuzzer")]
+use crate::test_::fuzzer::wasm::init_expr::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_module_fuzzer")]
+use crate::test_::fuzzer::wasm::module::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
+#[cfg(feature = "v8_simple_wasm_streaming_fuzzer")]
+use crate::test_::fuzzer::wasm::streaming::LLVMFuzzerInitialize as LLVMFuzzerInitialize_;
 use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase, BackingStore, backing_store_initialization_mode};
 use crate::include::v8_context::Context;
 use crate::include::v8_fast_api_calls::CFunction;

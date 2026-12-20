@@ -4,6 +4,7 @@
 //
 // From src/compiler/js-create-lowering.cc, src/compiler/js-create-lowering.h
 
+use crate::instance_types;
 use crate::include::v8_internal::kExternalPointerNullTag;
 use crate::include::v8_promise::Promise;
 use crate::src::base::logging::V8_Fatal;
@@ -79,7 +80,7 @@ use crate::src::objects::function_kind::IsClassConstructor;
 use crate::src::objects::hash_table::{HashTableBase, HashTable_NameDictionary_bcd9};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{IsJSFunctionWithPrototype_InstanceType, JS_ASYNC_GENERATOR_OBJECT_TYPE};
+use crate::src::objects::instance_type::IsJSFunctionWithPrototype_InstanceType;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator};
 use crate::src::objects::js_collection_iterator::JSCollectionIterator;
@@ -677,7 +678,7 @@ impl JSCreateLowering {
                 &AccessBuilder::ForJSGeneratorObjectParametersAndRegisters(),
                 parameters_and_registers,
             );
-            if MapRef::instance_type(&raw const initial_map) == JS_ASYNC_GENERATOR_OBJECT_TYPE {
+            if MapRef::instance_type(&raw const initial_map) == instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE {
                 AllocationBuilder::Store(&raw mut a, &AccessBuilder::ForJSAsyncGeneratorObjectQueue(), undefined);
                 AllocationBuilder::Store(
                     &raw mut a,

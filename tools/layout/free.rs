@@ -1,7 +1,7 @@
 //! Frees our code from r14 and r15, so that V8's machine code can call each function of ours as it calls C's.
 //!
 //! Where a function of Rattle's starts, r14 has to be the distance to this thread's own thread locals and r15 the lowest address of the stack. In V8's machine
-//! code both are something else, so crates/rt/native/machine_code.S has stubs that set them, which costs ten instructions, a second call and a line of the cache.
+//! code both are something else, so rt/native/machine_code.S has stubs that set them, which costs ten instructions, a second call and a line of the cache.
 //! But all that functions do with them is a copy of r14 before each use of a thread local (`mov r, r14`), and tests of the stack against r15. Here the copy
 //! becomes a load of the thread local `rt_r14`, in which crates/rt has the same number for its stubs, and the tests go (`Function::drop_tests`).
 //!
@@ -233,7 +233,7 @@ impl Program {
     }
 
     /// Where a function of C is, by what the linker calls: the address in r11, 8 in `eax`, as if there were numbers in vectors, and a jump. That goes to
-    /// `jmp [word]` in the image (tools/port/image.py). A word that the C library fills in by the processor stays.
+    /// `jmp [word]` in the image (build.py). A word that the C library fills in by the processor stays.
     fn behind_stub(&mut self, address: u64) -> u64 {
         let next = |at: u64, distance: u32| at.wrapping_add(distance as i32 as i64 as u64);
         let mut it = Code(self.code(address).expect("a call of what isn't code"));

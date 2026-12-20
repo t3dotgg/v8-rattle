@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-shadow-realm-gen.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -61,7 +62,6 @@ use crate::src::compiler::code_assembler::{
 use crate::src::copies::lib::__optional::optional::optional_TNode_Object;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::PACKED_ELEMENTS;
-use crate::src::objects::instance_type::JS_SHADOW_REALM_TYPE;
 use crate::src::objects::js_function::{JSFunction, JSFunctionOrBoundFunctionOrWrappedFunction, JSWrappedFunction};
 use crate::src::objects::js_shadow_realm::JSShadowRealm;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
@@ -902,7 +902,7 @@ impl ShadowRealmPrototypeImportValueAssembler {
             &raw mut (*this).base.base,
             context,
             O,
-            JS_SHADOW_REALM_TYPE,
+            instance_types::JS_SHADOW_REALM_TYPE,
             kMethodName,
         );
         // 3. Let specifierString be ? ToString(specifier).

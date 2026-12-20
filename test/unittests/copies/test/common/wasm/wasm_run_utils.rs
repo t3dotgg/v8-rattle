@@ -35,13 +35,14 @@ use crate::test_::common::c_signature::{
     MachineTypeForC_isize, MachineTypeForC_u16, MachineTypeForC_u32, MachineTypeForC_u8, MachineTypeForC_usize,
     MachineTypeForC_void,
 };
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::common::copies::src::base::memory::ReadLittleEndianValue_i32;
 use crate::test_::common::wasm::wasm_run_utils::{
     IsSameNan, IsSameNan_f64, ManuallyImportedJSFunction, TestExecutionTier, TestingModuleBuilder,
     WasmFunctionCompiler, WasmRunnerBase,
 };
 use crate::test_::shared::copies::lib::array::{array_DirectHandle_Object_0, array_MachineType_0, array_MachineType_2};
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f64_f64, CmpEQImpl_f64_i32, CmpEQImpl_f64_u32};
+use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f64_i32, CmpEQImpl_f64_u32};
 use crate::test_::shared::copies::src::base::vector::VectorOf_array_DirectHandle_Object_0_ref;
 use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_i32_i32_i32;
 use crate::test_::unittests::copies::lib::array::{

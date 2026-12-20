@@ -17,7 +17,7 @@ use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSource_Hash}
 use crate::src::compiler::frame_states::{FrameStateFunctionInfo, FrameStateInfo, FrameStateType, OutputFrameStateCombine};
 use crate::src::compiler::linkage::{CallDescriptor, Linkage, op_shl_CallDescriptor_ref};
 use crate::src::compiler::node::{Node, NodeWrapper};
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::{
     OpParameter_AssertParameters, OpParameter_BranchHint, OpParameter_BranchParameters,
     OpParameter_CreateArgumentsType, OpParameter_DeoptimizeParameters, OpParameter_ExitMachineGraphParameters,
@@ -133,10 +133,10 @@ pub unsafe fn op_shl_BranchParameters_ref(os: *mut ostream, p: *const BranchPara
 pub unsafe fn BranchParametersOf(op: *const Operator) -> *const BranchParameters { OpParameter_BranchParameters(op) }
 
 pub unsafe fn BranchHintOf(op: *const Operator) -> BranchHint {
-    match Operator::opcode(op) {
-        8 /* kIfValue */ => (*IfValueParametersOf(op)).hint(),
-        9 /* kIfDefault */ => *OpParameter_BranchHint(op),
-        2 /* kBranch */ => (*BranchParametersOf(op)).hint(),
+    match Operator::opcode(op) as IrOpcode_Value {
+        IrOpcode::kIfValue => (*IfValueParametersOf(op)).hint(),
+        IrOpcode::kIfDefault => *OpParameter_BranchHint(op),
+        IrOpcode::kBranch => (*BranchParametersOf(op)).hint(),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }
@@ -10584,10 +10584,10 @@ impl CommonOperatorBuilder {
 }
 
 pub unsafe fn ObjectIdOf(op: *const Operator) -> u32 {
-    match Operator::opcode(op) {
-        47 /* kObjectState */ => (*OpParameter_ObjectStateInfo(op)).object_id(),
-        49 /* kTypedObjectState */ => (*OpParameter_TypedObjectStateInfo(op)).object_id(),
-        48 /* kObjectId */ => *OpParameter_u32(op),
+    match Operator::opcode(op) as IrOpcode_Value {
+        IrOpcode::kObjectState => (*OpParameter_ObjectStateInfo(op)).object_id(),
+        IrOpcode::kTypedObjectState => (*OpParameter_TypedObjectStateInfo(op)).object_id(),
+        IrOpcode::kObjectId => *OpParameter_u32(op),
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }

@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/heap-utils.cc, test/unittests/heap/heap-utils.h
 
+use crate::instance_types;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_cppgc::CppHeapCreateParams;
 use crate::include::v8_internal::kNullAddress;
@@ -61,7 +62,6 @@ use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_ByteArray_u8;
 use crate::src::objects::free_space::FreeSpace;
 use crate::src::objects::heap_object::{HeapObject, IsJSGlobalObject_Tagged_HeapObject};
-use crate::src::objects::instance_type::JS_OBJECT_TYPE;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER};
@@ -835,7 +835,7 @@ impl HeapInternalsBase {
             Factory::InitializeMap(
                 Isolate::factory(isolate),
                 Cast_Map_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()),
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,

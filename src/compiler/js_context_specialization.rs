@@ -4,6 +4,7 @@
 //
 // From src/compiler/js-context-specialization.cc, src/compiler/js-context-specialization.h
 
+use crate::instance_types;
 use crate::include::v8_maybe::Maybe_OuterContext;
 use crate::lib::__ostream::basic_ostream::ostream;
 use crate::lib::string::string;
@@ -45,7 +46,6 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{Handle_Context, Handle_JSFunction};
 use crate::src::handles::maybe_handles::MaybeHandle_JSFunction;
 use crate::src::objects::contexts::{Context, ContextCell};
-use crate::src::objects::instance_type::MODULE_CONTEXT_TYPE;
 use crate::src::utils::ostreams::StdoutStream;
 
 impl JSContextSpecialization {
@@ -818,7 +818,9 @@ pub struct GetModuleContext_Lambda {
 impl GetModuleContext_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, mut c: ContextRef) -> OptionalContextRef {
-        while MapRef::instance_type(&HeapObjectRef::map(&raw const c.base, (*this).broker)) != MODULE_CONTEXT_TYPE {
+        while MapRef::instance_type(&HeapObjectRef::map(&raw const c.base, (*this).broker))
+            != instance_types::MODULE_CONTEXT_TYPE
+        {
             let mut depth: usize = 1;
             c = ContextRef::previous(&raw const c, (*this).broker, &raw mut depth);
             if depth != 0 {

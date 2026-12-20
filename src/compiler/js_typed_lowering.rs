@@ -4,6 +4,7 @@
 //
 // From src/compiler/js-typed-lowering.cc, src/compiler/js-typed-lowering.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_maybe::Maybe_f64;
 use crate::include::v8_promise::Promise;
@@ -86,7 +87,6 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase_Factory;
 use crate::src::objects::contexts::{Context, ContextCell};
 use crate::src::objects::function_kind::IsClassConstructor;
-use crate::src::objects::instance_type::{FIRST_JS_RECEIVER_TYPE, JS_ARRAY_TYPE, JS_PROXY_TYPE, LAST_SPECIAL_RECEIVER_TYPE};
 use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSGeneratorObject};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::microtask::{AsyncResumeTask, ObjectTraits_AsyncResumeTask, ObjectTraits_Microtask};
@@ -2191,7 +2191,7 @@ impl JSTypedLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::NumberLessThanOrEqual(Self::simplified(this)),
             value_instance_type,
-            JSGraph::ConstantNoHole(Self::jsgraph(this), LAST_SPECIAL_RECEIVER_TYPE as f64),
+            JSGraph::ConstantNoHole(Self::jsgraph(this), instance_types::LAST_SPECIAL_RECEIVER_TYPE as f64),
         );
         let branch1 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
@@ -2209,7 +2209,7 @@ impl JSTypedLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::NumberLessThan(Self::simplified(this)),
             value_instance_type,
-            JSGraph::ConstantNoHole(Self::jsgraph(this), FIRST_JS_RECEIVER_TYPE as f64),
+            JSGraph::ConstantNoHole(Self::jsgraph(this), instance_types::FIRST_JS_RECEIVER_TYPE as f64),
         );
         let branch10 = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
@@ -4461,7 +4461,7 @@ impl JSTypedLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
             value_instance_type,
-            JSGraph::ConstantNoHole(Self::jsgraph(this), JS_ARRAY_TYPE as f64),
+            JSGraph::ConstantNoHole(Self::jsgraph(this), instance_types::JS_ARRAY_TYPE as f64),
         );
         control = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
@@ -4482,7 +4482,7 @@ impl JSTypedLowering {
             Self::graph(this),
             SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
             value_instance_type,
-            JSGraph::ConstantNoHole(Self::jsgraph(this), JS_PROXY_TYPE as f64),
+            JSGraph::ConstantNoHole(Self::jsgraph(this), instance_types::JS_PROXY_TYPE as f64),
         );
         control = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),

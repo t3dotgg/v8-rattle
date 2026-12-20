@@ -177787,8 +177787,8 @@ impl ElementsAccessor {
         // on access. The latter is probably more expensive.
         if ElementsAccessor_InitializeOncePerProcess_accessor_array_guard.begin() {
             *ElementsAccessor_InitializeOncePerProcess_accessor_array.p() = {
-                let mut v_42: [*mut Self; 256] = [std::ptr::null_mut::<Self>(); 256];
-                v_42[0] = &raw mut (*rt::new_at(
+                rt::local!(v_42, [*mut Self; 256]);
+                *(v_42 as *mut *mut Self) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastPackedSmiElementsAccessor>()) as *mut FastPackedSmiElementsAccessor,
                     FastPackedSmiElementsAccessor::new(),
                 ))
@@ -177797,7 +177797,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[1] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(1) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastHoleySmiElementsAccessor>()) as *mut FastHoleySmiElementsAccessor,
                     FastHoleySmiElementsAccessor::new(),
                 ))
@@ -177806,7 +177806,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[2] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(2) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastPackedObjectElementsAccessor>())
                         as *mut FastPackedObjectElementsAccessor,
                     FastPackedObjectElementsAccessor::new(),
@@ -177816,7 +177816,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[3] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(3) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastHoleyObjectElementsAccessor>())
                         as *mut FastHoleyObjectElementsAccessor,
                     FastHoleyObjectElementsAccessor::new(),
@@ -177826,7 +177826,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[4] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(4) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastPackedDoubleElementsAccessor>())
                         as *mut FastPackedDoubleElementsAccessor,
                     FastPackedDoubleElementsAccessor::new(),
@@ -177836,7 +177836,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[5] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(5) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastHoleyDoubleElementsAccessor>())
                         as *mut FastHoleyDoubleElementsAccessor,
                     FastHoleyDoubleElementsAccessor::new(),
@@ -177846,7 +177846,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[6] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(6) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastPackedNonextensibleObjectElementsAccessor>())
                         as *mut FastPackedNonextensibleObjectElementsAccessor,
                     FastPackedNonextensibleObjectElementsAccessor::new(),
@@ -177857,7 +177857,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[7] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(7) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastHoleyNonextensibleObjectElementsAccessor>())
                         as *mut FastHoleyNonextensibleObjectElementsAccessor,
                     FastHoleyNonextensibleObjectElementsAccessor::new(),
@@ -177868,7 +177868,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[8] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(8) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastPackedSealedObjectElementsAccessor>())
                         as *mut FastPackedSealedObjectElementsAccessor,
                     FastPackedSealedObjectElementsAccessor::new(),
@@ -177879,7 +177879,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[9] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(9) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastHoleySealedObjectElementsAccessor>())
                         as *mut FastHoleySealedObjectElementsAccessor,
                     FastHoleySealedObjectElementsAccessor::new(),
@@ -177890,7 +177890,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[10] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(10) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastPackedFrozenObjectElementsAccessor>())
                         as *mut FastPackedFrozenObjectElementsAccessor,
                     FastPackedFrozenObjectElementsAccessor::new(),
@@ -177901,7 +177901,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[11] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(11) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastHoleyFrozenObjectElementsAccessor>())
                         as *mut FastHoleyFrozenObjectElementsAccessor,
                     FastHoleyFrozenObjectElementsAccessor::new(),
@@ -177912,14 +177912,14 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[12] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(12) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<DictionaryElementsAccessor>()) as *mut DictionaryElementsAccessor,
                     DictionaryElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[13] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(13) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastSloppyArgumentsElementsAccessor>())
                         as *mut FastSloppyArgumentsElementsAccessor,
                     FastSloppyArgumentsElementsAccessor::new(),
@@ -177928,7 +177928,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[14] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(14) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<SlowSloppyArgumentsElementsAccessor>())
                         as *mut SlowSloppyArgumentsElementsAccessor,
                     SlowSloppyArgumentsElementsAccessor::new(),
@@ -177937,7 +177937,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[15] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(15) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<FastStringWrapperElementsAccessor>())
                         as *mut FastStringWrapperElementsAccessor,
                     FastStringWrapperElementsAccessor::new(),
@@ -177946,7 +177946,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[16] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(16) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<SlowStringWrapperElementsAccessor>())
                         as *mut SlowStringWrapperElementsAccessor,
                     SlowStringWrapperElementsAccessor::new(),
@@ -177955,133 +177955,133 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[17] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(17) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Uint8ElementsAccessor>()) as *mut Uint8ElementsAccessor,
                     Uint8ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[18] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(18) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Int8ElementsAccessor>()) as *mut Int8ElementsAccessor,
                     Int8ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[19] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(19) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Uint16ElementsAccessor>()) as *mut Uint16ElementsAccessor,
                     Uint16ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[20] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(20) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Int16ElementsAccessor>()) as *mut Int16ElementsAccessor,
                     Int16ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[21] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(21) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Uint32ElementsAccessor>()) as *mut Uint32ElementsAccessor,
                     Uint32ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[22] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(22) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Int32ElementsAccessor>()) as *mut Int32ElementsAccessor,
                     Int32ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[23] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(23) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<BigUint64ElementsAccessor>()) as *mut BigUint64ElementsAccessor,
                     BigUint64ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[24] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(24) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<BigInt64ElementsAccessor>()) as *mut BigInt64ElementsAccessor,
                     BigInt64ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[25] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(25) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Uint8ClampedElementsAccessor>()) as *mut Uint8ClampedElementsAccessor,
                     Uint8ClampedElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[26] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(26) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Float32ElementsAccessor>()) as *mut Float32ElementsAccessor,
                     Float32ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[27] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(27) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Float64ElementsAccessor>()) as *mut Float64ElementsAccessor,
                     Float64ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[28] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(28) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<Float16ElementsAccessor>()) as *mut Float16ElementsAccessor,
                     Float16ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[29] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(29) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabUint8ElementsAccessor>()) as *mut RabGsabUint8ElementsAccessor,
                     RabGsabUint8ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[30] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(30) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabInt8ElementsAccessor>()) as *mut RabGsabInt8ElementsAccessor,
                     RabGsabInt8ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[31] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(31) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabUint16ElementsAccessor>()) as *mut RabGsabUint16ElementsAccessor,
                     RabGsabUint16ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[32] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(32) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabInt16ElementsAccessor>()) as *mut RabGsabInt16ElementsAccessor,
                     RabGsabInt16ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[33] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(33) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabUint32ElementsAccessor>()) as *mut RabGsabUint32ElementsAccessor,
                     RabGsabUint32ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[34] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(34) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabInt32ElementsAccessor>()) as *mut RabGsabInt32ElementsAccessor,
                     RabGsabInt32ElementsAccessor::new(),
                 ))
                 .base
                 .base
                 .base;
-                v_42[35] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(35) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabBigUint64ElementsAccessor>())
                         as *mut RabGsabBigUint64ElementsAccessor,
                     RabGsabBigUint64ElementsAccessor::new(),
@@ -178089,7 +178089,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[36] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(36) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabBigInt64ElementsAccessor>())
                         as *mut RabGsabBigInt64ElementsAccessor,
                     RabGsabBigInt64ElementsAccessor::new(),
@@ -178097,7 +178097,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[37] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(37) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabUint8ClampedElementsAccessor>())
                         as *mut RabGsabUint8ClampedElementsAccessor,
                     RabGsabUint8ClampedElementsAccessor::new(),
@@ -178105,7 +178105,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[38] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(38) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabFloat32ElementsAccessor>())
                         as *mut RabGsabFloat32ElementsAccessor,
                     RabGsabFloat32ElementsAccessor::new(),
@@ -178113,7 +178113,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[39] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(39) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabFloat64ElementsAccessor>())
                         as *mut RabGsabFloat64ElementsAccessor,
                     RabGsabFloat64ElementsAccessor::new(),
@@ -178121,7 +178121,7 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42[40] = &raw mut (*rt::new_at(
+                *(v_42 as *mut *mut Self).add(40) = &raw mut (*rt::new_at(
                     rt::operator_new(size_of::<RabGsabFloat16ElementsAccessor>())
                         as *mut RabGsabFloat16ElementsAccessor,
                     RabGsabFloat16ElementsAccessor::new(),
@@ -178129,7 +178129,10 @@ impl ElementsAccessor {
                 .base
                 .base
                 .base;
-                v_42
+                rt::construct_array((v_42 as *mut *mut Self).add(41), 215usize, |e_84| {
+                    *e_84 = std::ptr::null_mut::<Self>()
+                });
+                *v_42
             };
             ElementsAccessor_InitializeOncePerProcess_accessor_array_guard.end();
         }

@@ -4,6 +4,7 @@
 //
 // From src/compiler/wasm-graph-assembler.cc, src/compiler/wasm-graph-assembler.h
 
+use crate::instance_types;
 use crate::include::v8_internal::{
     Internals, IsSharedExternalPointerType, kExternalPointerIndexShift, kExternalPointerPayloadMask,
     kExternalPointerTableEntrySizeLog2, kExternalPointerTagMask, kExternalPointerTagShift, kHeapObjectTag,
@@ -44,9 +45,7 @@ use crate::src::objects::fixed_array::{
 };
 use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{
-    FIRST_WASM_OBJECT_TYPE, InstanceType, LAST_WASM_OBJECT_TYPE, WASM_CUSTOM_MAP_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
@@ -776,7 +775,7 @@ impl WasmGraphAssembler {
         let comparison_value = GraphAssembler::Int32Sub(
             this as *mut GraphAssembler,
             instance_type,
-            GraphAssembler::Int32Constant(this as *mut GraphAssembler, FIRST_WASM_OBJECT_TYPE as i32),
+            GraphAssembler::Int32Constant(this as *mut GraphAssembler, instance_types::FIRST_WASM_OBJECT_TYPE as i32),
         );
         // Computing both conditions and OR-ing them isn't the most efficient
         // approach, but this code is deprecated anyway (only used for Wasm-into-JS
@@ -788,7 +787,7 @@ impl WasmGraphAssembler {
                 SloppyTNode_Uint32T::new(comparison_value),
                 SloppyTNode_Uint32T::new(GraphAssembler::Int32Constant(
                     this as *mut GraphAssembler,
-                    LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32,
+                    instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                 )),
             )),
             SloppyTNode_Word32T::new_BoolT(GraphAssembler::Word32Equal(
@@ -796,7 +795,7 @@ impl WasmGraphAssembler {
                 SloppyTNode_Word32T::new(comparison_value),
                 SloppyTNode_Word32T::new(GraphAssembler::Int32Constant(
                     this as *mut GraphAssembler,
-                    WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32,
+                    instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                 )),
             )),
         )

@@ -9,9 +9,10 @@ packed file has names, and each build looks up the numbers that its own source h
 
 A packed file begins with a line `n NAME` for each function. The other lines (README.md) have the number of such a line, from 0, in place of an id.
 """
-import bisect, concurrent.futures, os, re, subprocess, sys
+import bisect, concurrent.futures, functools, os, re, subprocess, sys
 
 crate_name = 'v8'
+KEPT = 'gen', 'test'  # folders whose name is a word of Rust: the module is `gen_`
 head = re.compile(r'^(?:unsafe )?impl\b|^    (?:pub(?:\([a-z]+\))? )?(?:const )?(?:unsafe )?(?:extern "C" )?fn (\w+)|^(?:pub(?:\([a-z]+\))? )?(?:const )?(?:unsafe )?(?:extern "C" )?fn (\w+)', re.M)
 function = re.compile(r'(?P<module>.*)::(?P<name>\w+)(?P<rest>)')
 method = re.compile(r'(?P<module>.*?)::(?P<block>impl-[\w-]*?)(?:-\d+)?::(?P<name>\w+)(?P<rest>.*)')
@@ -57,8 +58,19 @@ def methods(path):
     return found, functions
 
 
+@functools.cache
+def placed(crate):
+    """The modules of the crate's root that have a file elsewhere, `#[path = "src/roots/static_roots.rs"]`: {name: file}."""
+    if not os.path.exists(root := f'{crate}/{crate_name}.rs'):
+        return {}
+    with open(root) as f:
+        return {name: f'{crate}/{path}' for path, name in re.findall(r'#\[path = "([^"]+)"\]\s*pub mod (\w+);', f.read()) if not path.endswith('/mod.rs')}
+
+
 def file_of(module, crate):
     parts = module.split('::')[1:]
+    if parts[0] in placed(crate):
+        return placed(crate)[parts[0]]
     for names in parts, [it.removesuffix('_') for it in parts]:  # `gen_` is the module of a folder `gen`
         for path in f'{crate}/{"/".join(names)}.rs', f'{crate}/{"/".join(names)}/mod.rs':
             if os.path.exists(path):
@@ -72,7 +84,7 @@ class Places:
     def __init__(self, crate):
         self.copies = {}
         for at, _, files in os.walk(crate, followlinks=True):
-            parts = [f'{it}_' if it in ('gen', 'test') else it for it in os.path.relpath(at, crate).split('/')]
+            parts = [f'{it}_' if it in KEPT else it for it in os.path.relpath(at, crate).split('/')]
             if 'copies' in parts:
                 for it in sorted(files):
                     self.copies.setdefault(it.removesuffix('.rs'), []).append('::'.join([crate_name, *parts, it.removesuffix('.rs')]))
@@ -175,9 +187,11 @@ def unpack(packed, crate, profile, order):
 
 
 def all_names(crate):
-    paths = {f'{at}/{it}' for at, _, files in os.walk(crate) for it in files if it.endswith('.rs')}
+    paths = {f'{at}/{it}' for at, _, files in os.walk(crate, followlinks=True) for it in files if it.endswith('.rs')}
+    of_root = {path: name for name, path in placed(crate).items()}
     for path, (found, functions) in read_all(paths).items():
-        module = '::'.join(['v8', *os.path.relpath(path, crate).removesuffix('.rs').removesuffix('/mod').split('/')]).removesuffix('::main')
+        first, *rest = [of_root[path]] if path in of_root else os.path.relpath(path, crate).removesuffix('.rs').removesuffix('/mod').split('/')
+        module = '::'.join([crate_name, f'{first}_' if first in KEPT and rest else first, *rest]).removesuffix('::main')
         for name in functions:
             yield f'{module}::{name}'
         for (block, name), number in found.items():

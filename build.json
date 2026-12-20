@@ -630,6 +630,25 @@
   "--concurrent-builtin-generation",
   "--concurrent-turbofan-max-threads=0"
  ],
+ "lists": {
+  "torque_builtins.rs": "src/builtins/torque_builtins.rs",
+  "bytecode_handlers.rs": "src/interpreter/bytecode_handlers.rs",
+  "instance_types_of_classes.rs": "src/objects/instance_types_of_classes.rs",
+  "static_roots.rs": "src/roots/static_roots.rs"
+ },
+ "link": [
+  "--target=x86_64-unknown-linux-gnu",
+  "-nostdlib++",
+  "-fuse-ld=lld",
+  "-Wl,--build-id=fast",
+  "-Wl,-z,noexecstack",
+  "-Wl,-z,relro",
+  "-Wl,-z,now",
+  "-Wl,--gc-sections",
+  "-Wl,--error-limit=0",
+  "-Wl,--no-demangle",
+  "-Wl,--wrap=_ZN4absl13base_internal19NominalCPUFrequencyEv"
+ ],
  "configuration": {
   "arch": "x64",
   "asan": false,

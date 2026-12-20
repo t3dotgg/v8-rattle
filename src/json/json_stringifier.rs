@@ -4,6 +4,7 @@
 //
 // From src/json/json-stringifier.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_maybe::{Maybe_bool, kNullMaybe};
 use crate::include::v8_source_location::SourceLocation;
@@ -96,15 +97,7 @@ use crate::src::objects::heap_object::{
     IsJSPrimitiveWrapper, IsJSReceiver, IsString, IsString_Tagged_HeapObject, IsSymbol, IsSymbol_Tagged_HeapObject,
 };
 use crate::src::objects::instance_type::{
-    BIGINT_TYPE, EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, HEAP_NUMBER_TYPE, HOLE_TYPE,
-    INTERNALIZED_ONE_BYTE_STRING_TYPE, INTERNALIZED_TWO_BYTE_STRING_TYPE, IsBigInt_InstanceType,
-    IsJSProxy_InstanceType, IsJSReceiver_InstanceType, IsString_InstanceType, JS_ARRAY_TYPE, JS_OBJECT_TYPE,
-    JS_PRIMITIVE_WRAPPER_TYPE, JS_RAW_JSON_TYPE, ODDBALL_TYPE, SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE,
-    SYMBOL_TYPE, THIN_ONE_BYTE_STRING_TYPE, THIN_TWO_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, WASM_ARRAY_TYPE,
-    WASM_CUSTOM_MAP_TYPE, WASM_STRUCT_TYPE,
+    IsBigInt_InstanceType, IsJSProxy_InstanceType, IsJSReceiver_InstanceType, IsString_InstanceType,
 };
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::JSArray;
@@ -1756,14 +1749,14 @@ impl JsonStringifier {
             .op_arrow(),
         );
         match instance_type {
-            HEAP_NUMBER_TYPE => Self::SerializeHeapNumber(
+            instance_types::HEAP_NUMBER_TYPE => Self::SerializeHeapNumber(
                 this,
                 DirectHandle_HeapNumber::new_HeapNumber(Cast_HeapNumber_JSAny_Handle(
                     object,
                     SourceLocation::CurrentIfDebug(),
                 )),
             ),
-            BIGINT_TYPE => {
+            instance_types::BIGINT_TYPE => {
                 Isolate::Throw(
                     (*this).isolate_,
                     Tagged_Object::new_TaggedImpl_1_usize(
@@ -1777,27 +1770,27 @@ impl JsonStringifier {
                 );
                 Self::EXCEPTION
             }
-            ODDBALL_TYPE => {
-                match Oddball::kind(Cast_Oddball_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
-                0 /* kFalse */ => {
+            instance_types::ODDBALL_TYPE => match Oddball::kind(
+                Cast_Oddball_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+            ) {
+                Oddball::kFalse => {
                     Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
                     Self::SUCCESS
                 }
-                1 /* kTrue */ => {
+                Oddball::kTrue => {
                     Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
                     Self::SUCCESS
                 }
-                3 /* kNull */ => {
+                Oddball::kNull => {
                     Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
                     Self::SUCCESS
                 }
                 _ => Self::UNCHANGED,
-            }
-            }
-            JS_ARRAY_TYPE => {
+            },
+            instance_types::JS_ARRAY_TYPE => {
                 Self::SerializeJSArray(this, Cast_JSArray_JSAny_Handle(object, SourceLocation::CurrentIfDebug()), key)
             }
-            JS_PRIMITIVE_WRAPPER_TYPE => {
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
                 if !(*this).need_stack_ {
                     (*this).need_stack_ = true;
                     return Self::NEED_STACK;
@@ -1808,8 +1801,8 @@ impl JsonStringifier {
                     key,
                 )
             }
-            SYMBOL_TYPE => Self::UNCHANGED,
-            JS_RAW_JSON_TYPE => {
+            instance_types::SYMBOL_TYPE => Self::UNCHANGED,
+            instance_types::JS_RAW_JSON_TYPE => {
                 let raw_json_obj = DirectHandle_JSRawJson::new_JSRawJson(Cast_JSRawJson_JSAny_Handle(
                     object,
                     SourceLocation::CurrentIfDebug(),
@@ -1849,8 +1842,10 @@ impl JsonStringifier {
                 Self::AppendString(this, raw_json);
                 Self::SUCCESS
             }
-            HOLE_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
-            WASM_STRUCT_TYPE | WASM_CUSTOM_MAP_TYPE | WASM_ARRAY_TYPE => Self::UNCHANGED,
+            instance_types::HOLE_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
+            instance_types::WASM_STRUCT_TYPE
+            | instance_types::WASM_CUSTOM_MAP_TYPE
+            | instance_types::WASM_ARRAY_TYPE => Self::UNCHANGED,
             _ => {
                 if IsString_InstanceType(instance_type) {
                     Self::SerializeString_0(this, Cast_String__JSAny_Handle(object, SourceLocation::CurrentIfDebug()));
@@ -1950,7 +1945,7 @@ impl JsonStringifier {
             .op_arrow(),
         );
         match instance_type {
-            HEAP_NUMBER_TYPE => {
+            instance_types::HEAP_NUMBER_TYPE => {
                 Self::SerializeDeferredKey(this, comma, key);
                 Self::SerializeHeapNumber(
                     this,
@@ -1960,7 +1955,7 @@ impl JsonStringifier {
                     )),
                 )
             }
-            BIGINT_TYPE => {
+            instance_types::BIGINT_TYPE => {
                 Isolate::Throw(
                     (*this).isolate_,
                     Tagged_Object::new_TaggedImpl_1_usize(
@@ -1974,31 +1969,31 @@ impl JsonStringifier {
                 );
                 Self::EXCEPTION
             }
-            ODDBALL_TYPE => {
-                match Oddball::kind(Cast_Oddball_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
-                0 /* kFalse */ => {
+            instance_types::ODDBALL_TYPE => match Oddball::kind(
+                Cast_Oddball_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+            ) {
+                Oddball::kFalse => {
                     Self::SerializeDeferredKey(this, comma, key);
                     Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
                     Self::SUCCESS
                 }
-                1 /* kTrue */ => {
+                Oddball::kTrue => {
                     Self::SerializeDeferredKey(this, comma, key);
                     Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
                     Self::SUCCESS
                 }
-                3 /* kNull */ => {
+                Oddball::kNull => {
                     Self::SerializeDeferredKey(this, comma, key);
                     Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
                     Self::SUCCESS
                 }
                 _ => Self::UNCHANGED,
-            }
-            }
-            JS_ARRAY_TYPE => {
+            },
+            instance_types::JS_ARRAY_TYPE => {
                 Self::SerializeDeferredKey(this, comma, key);
                 Self::SerializeJSArray(this, Cast_JSArray_JSAny_Handle(object, SourceLocation::CurrentIfDebug()), key)
             }
-            JS_PRIMITIVE_WRAPPER_TYPE => {
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
                 if !(*this).need_stack_ {
                     (*this).need_stack_ = true;
                     return Self::NEED_STACK;
@@ -2010,8 +2005,8 @@ impl JsonStringifier {
                     key,
                 )
             }
-            SYMBOL_TYPE => Self::UNCHANGED,
-            JS_RAW_JSON_TYPE => {
+            instance_types::SYMBOL_TYPE => Self::UNCHANGED,
+            instance_types::JS_RAW_JSON_TYPE => {
                 Self::SerializeDeferredKey(this, comma, key);
                 let raw_json_obj = DirectHandle_JSRawJson::new_JSRawJson(Cast_JSRawJson_JSAny_Handle(
                     object,
@@ -2052,8 +2047,10 @@ impl JsonStringifier {
                 Self::AppendString(this, raw_json);
                 Self::SUCCESS
             }
-            HOLE_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
-            WASM_STRUCT_TYPE | WASM_CUSTOM_MAP_TYPE | WASM_ARRAY_TYPE => Self::UNCHANGED,
+            instance_types::HOLE_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
+            instance_types::WASM_STRUCT_TYPE
+            | instance_types::WASM_CUSTOM_MAP_TYPE
+            | instance_types::WASM_ARRAY_TYPE => Self::UNCHANGED,
             _ => {
                 if IsString_InstanceType(instance_type) {
                     Self::SerializeDeferredKey(this, comma, key);
@@ -2195,24 +2192,54 @@ impl JsonStringifier {
         let mut slow_path_index: u32 = 0;
         let mut result: JsonStringifier_Result_ = Self::UNCHANGED;
         if (*this).replacer_function_.base.is_null() {
-            match JSObject::GetElementsKind(object.op_arrow().op_arrow() as *const JSObject) as i32 {
-                0 /* PACKED_SMI_ELEMENTS */ => {
-                    result = Self::SerializeFixedArrayWithInterruptCheck_0(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+            match JSObject::GetElementsKind(object.op_arrow().op_arrow() as *const JSObject) {
+                PACKED_SMI_ELEMENTS => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_0(
+                        this,
+                        DirectHandle_JSArray::new_JSArray(object),
+                        length,
+                        &raw mut slow_path_index,
+                    );
                 }
-                1 /* HOLEY_SMI_ELEMENTS */ => {
-                    result = Self::SerializeFixedArrayWithInterruptCheck_1(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                HOLEY_SMI_ELEMENTS => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_1(
+                        this,
+                        DirectHandle_JSArray::new_JSArray(object),
+                        length,
+                        &raw mut slow_path_index,
+                    );
                 }
-                2 /* PACKED_ELEMENTS */ => {
-                    result = Self::SerializeFixedArrayWithPossibleTransitions_2(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                PACKED_ELEMENTS => {
+                    result = Self::SerializeFixedArrayWithPossibleTransitions_2(
+                        this,
+                        DirectHandle_JSArray::new_JSArray(object),
+                        length,
+                        &raw mut slow_path_index,
+                    );
                 }
-                3 /* HOLEY_ELEMENTS */ => {
-                    result = Self::SerializeFixedArrayWithPossibleTransitions_3(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                HOLEY_ELEMENTS => {
+                    result = Self::SerializeFixedArrayWithPossibleTransitions_3(
+                        this,
+                        DirectHandle_JSArray::new_JSArray(object),
+                        length,
+                        &raw mut slow_path_index,
+                    );
                 }
-                4 /* PACKED_DOUBLE_ELEMENTS */ => {
-                    result = Self::SerializeFixedArrayWithInterruptCheck_4(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                PACKED_DOUBLE_ELEMENTS => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_4(
+                        this,
+                        DirectHandle_JSArray::new_JSArray(object),
+                        length,
+                        &raw mut slow_path_index,
+                    );
                 }
-                5 /* HOLEY_DOUBLE_ELEMENTS */ => {
-                    result = Self::SerializeFixedArrayWithInterruptCheck_5(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                HOLEY_DOUBLE_ELEMENTS => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_5(
+                        this,
+                        DirectHandle_JSArray::new_JSArray(object),
+                        length,
+                        &raw mut slow_path_index,
+                    );
                 }
                 _ => {}
             }
@@ -5599,16 +5626,16 @@ impl FastJsonStringifier_u8 {
         let map = HeapObject::map(obj.op_arrow());
         let instance_type = Map::instance_type(map.op_arrow());
         match instance_type {
-            INTERNALIZED_ONE_BYTE_STRING_TYPE | SEQ_ONE_BYTE_STRING_TYPE => {
+            instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
                 Self::SerializeString_SeqOneByteString(this, obj, &raw const no_gc)
             }
-            EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
-            | UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
-            | EXTERNAL_ONE_BYTE_STRING_TYPE
-            | UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+            | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+            | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE
+            | instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 Self::SerializeString_ExternalOneByteString(this, obj, &raw const no_gc)
             }
-            THIN_ONE_BYTE_STRING_TYPE => {
+            instance_types::THIN_ONE_BYTE_STRING_TYPE => {
                 let actual = Tagged_String_::new_InternalizedString(ThinString::actual(
                     Cast_ThinString_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
                 ));
@@ -5618,15 +5645,17 @@ impl FastJsonStringifier_u8 {
                     Self::SerializeString_SeqOneByteString(this, actual.base, &raw const no_gc)
                 }
             }
-            INTERNALIZED_TWO_BYTE_STRING_TYPE | SEQ_TWO_BYTE_STRING_TYPE => {
+            instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE | instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
                 Self::SerializeString_SeqTwoByteString(this, obj, no_gc)
             }
-            EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
-            | UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
-            | EXTERNAL_TWO_BYTE_STRING_TYPE
-            | UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => Self::SerializeString_ExternalTwoByteString(this, obj, no_gc),
-            THIN_TWO_BYTE_STRING_TYPE => CHANGE_ENCODING,
-            HEAP_NUMBER_TYPE => {
+            instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+            | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+            | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE
+            | instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+                Self::SerializeString_ExternalTwoByteString(this, obj, no_gc)
+            }
+            instance_types::THIN_TWO_BYTE_STRING_TYPE => CHANGE_ENCODING,
+            instance_types::HEAP_NUMBER_TYPE => {
                 Self::SerializeDouble(
                     this,
                     HeapNumber::value(
@@ -5635,31 +5664,31 @@ impl FastJsonStringifier_u8 {
                 );
                 SUCCESS
             }
-            ODDBALL_TYPE => {
-                match Oddball::kind(Cast_Oddball_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
-                0 /* kFalse */ => {
-                    Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
-                    SUCCESS
+            instance_types::ODDBALL_TYPE => {
+                match Oddball::kind(Cast_Oddball_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow()) {
+                    Oddball::kFalse => {
+                        Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+                        SUCCESS
+                    }
+                    Oddball::kTrue => {
+                        Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+                        SUCCESS
+                    }
+                    Oddball::kNull => {
+                        Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                        SUCCESS
+                    }
+                    _ => UNDEFINED,
                 }
-                1 /* kTrue */ => {
-                    Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
-                    SUCCESS
-                }
-                3 /* kNull */ => {
-                    Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
-                    SUCCESS
-                }
-                _ => UNDEFINED,
             }
-            }
-            SYMBOL_TYPE => UNDEFINED,
-            JS_PRIMITIVE_WRAPPER_TYPE => Self::SerializeJSPrimitiveWrapper(
+            instance_types::SYMBOL_TYPE => UNDEFINED,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE => Self::SerializeJSPrimitiveWrapper(
                 this,
                 Cast_4cba(obj, SourceLocation::CurrentIfDebug()),
                 &raw const no_gc,
             ),
-            JS_OBJECT_TYPE => JS_OBJECT,
-            JS_ARRAY_TYPE => JS_ARRAY,
+            instance_types::JS_OBJECT_TYPE => JS_OBJECT,
+            instance_types::JS_ARRAY_TYPE => JS_ARRAY,
             _ => SLOW_PATH,
         }
     }
@@ -5677,16 +5706,16 @@ impl FastJsonStringifier_u16 {
         let map = HeapObject::map(obj.op_arrow());
         let instance_type = Map::instance_type(map.op_arrow());
         match instance_type {
-            INTERNALIZED_ONE_BYTE_STRING_TYPE | SEQ_ONE_BYTE_STRING_TYPE => {
+            instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
                 Self::SerializeString_SeqOneByteString(this, obj, &raw const no_gc)
             }
-            EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
-            | UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
-            | EXTERNAL_ONE_BYTE_STRING_TYPE
-            | UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+            | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+            | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE
+            | instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 Self::SerializeString_ExternalOneByteString(this, obj, &raw const no_gc)
             }
-            THIN_ONE_BYTE_STRING_TYPE => {
+            instance_types::THIN_ONE_BYTE_STRING_TYPE => {
                 let actual = Tagged_String_::new_InternalizedString(ThinString::actual(
                     Cast_ThinString_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
                 ));
@@ -5696,16 +5725,16 @@ impl FastJsonStringifier_u16 {
                     Self::SerializeString_SeqOneByteString(this, actual.base, &raw const no_gc)
                 }
             }
-            INTERNALIZED_TWO_BYTE_STRING_TYPE | SEQ_TWO_BYTE_STRING_TYPE => {
+            instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE | instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
                 Self::SerializeString_SeqTwoByteString(this, obj, &raw const no_gc)
             }
-            EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
-            | UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
-            | EXTERNAL_TWO_BYTE_STRING_TYPE
-            | UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+            | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+            | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE
+            | instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 Self::SerializeString_ExternalTwoByteString(this, obj, &raw const no_gc)
             }
-            THIN_TWO_BYTE_STRING_TYPE => {
+            instance_types::THIN_TWO_BYTE_STRING_TYPE => {
                 let actual = Tagged_String_::new_InternalizedString(ThinString::actual(
                     Cast_ThinString_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
                 ));
@@ -5715,7 +5744,7 @@ impl FastJsonStringifier_u16 {
                     Self::SerializeString_SeqTwoByteString(this, actual.base, &raw const no_gc)
                 }
             }
-            HEAP_NUMBER_TYPE => {
+            instance_types::HEAP_NUMBER_TYPE => {
                 Self::SerializeDouble(
                     this,
                     HeapNumber::value(
@@ -5724,31 +5753,31 @@ impl FastJsonStringifier_u16 {
                 );
                 SUCCESS
             }
-            ODDBALL_TYPE => {
-                match Oddball::kind(Cast_Oddball_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
-                0 /* kFalse */ => {
-                    Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
-                    SUCCESS
+            instance_types::ODDBALL_TYPE => {
+                match Oddball::kind(Cast_Oddball_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow()) {
+                    Oddball::kFalse => {
+                        Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+                        SUCCESS
+                    }
+                    Oddball::kTrue => {
+                        Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+                        SUCCESS
+                    }
+                    Oddball::kNull => {
+                        Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                        SUCCESS
+                    }
+                    _ => UNDEFINED,
                 }
-                1 /* kTrue */ => {
-                    Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
-                    SUCCESS
-                }
-                3 /* kNull */ => {
-                    Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
-                    SUCCESS
-                }
-                _ => UNDEFINED,
             }
-            }
-            SYMBOL_TYPE => UNDEFINED,
-            JS_PRIMITIVE_WRAPPER_TYPE => Self::SerializeJSPrimitiveWrapper(
+            instance_types::SYMBOL_TYPE => UNDEFINED,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE => Self::SerializeJSPrimitiveWrapper(
                 this,
                 Cast_4cba(obj, SourceLocation::CurrentIfDebug()),
                 &raw const no_gc,
             ),
-            JS_OBJECT_TYPE => JS_OBJECT,
-            JS_ARRAY_TYPE => JS_ARRAY,
+            instance_types::JS_OBJECT_TYPE => JS_OBJECT,
+            instance_types::JS_ARRAY_TYPE => JS_ARRAY,
             _ => SLOW_PATH,
         }
     }

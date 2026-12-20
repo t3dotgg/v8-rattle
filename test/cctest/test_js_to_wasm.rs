@@ -66,11 +66,11 @@ use crate::test_::cctest::copies::src::base::logging::{
 use crate::test_::cctest::test_api::{
     ConvertJSValue_BigInt, ConvertJSValue_f32, ConvertJSValue_f64, ConvertJSValue_i32, ConvertJSValue_mutrtcvoid,
 };
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::node_observer_tester::{ModificationObserver, ObserveNodeScope};
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::{LoadStoreOpcodeOf, ToByte_ModuleTypeIndex};
 use crate::test_::shared::copies::lib::__functional::function::{__Cr_function_fn_83bf0, __Cr_function_fn_addf3};
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usize};
 
 pub const kDeoptLoopCount: i32 = 1000;

@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/turbolev-graph-builder.cc, src/compiler/turboshaft/turbolev-graph-builder.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::SmiValuesAre32Bits;
 use crate::include::v8_source_location::SourceLocation;
@@ -342,7 +343,6 @@ use crate::src::objects::contexts::ContextCell;
 use crate::src::objects::elements_kind::{ElementsKind, ElementsKindToShiftSize, FLOAT32_ELEMENTS, IsDoubleElementsKind};
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::SYMBOL_TYPE;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_generator::JSGeneratorObject;
@@ -10955,7 +10955,7 @@ impl GraphBuildingNodeProcessor {
                                                     .base
                                                     .base,
                                                 ConstOrV_Word32_u32::new_Word32(instance_type),
-                                                ConstOrV_Word32_u32::new(SYMBOL_TYPE as u32),
+                                                ConstOrV_Word32_u32::new(instance_types::SYMBOL_TYPE as u32),
                                             ),
                                             branch_hint::kNone,
                                         ),

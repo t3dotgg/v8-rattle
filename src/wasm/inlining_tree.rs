@@ -32,6 +32,10 @@ use crate::src::utils::utils::PrintF;
 use crate::src::wasm::compilation_environment::{WireBytesStorage, WireBytesStorage_vtable};
 use crate::src::wasm::decoder::Decoder;
 use crate::src::wasm::wasm_module::{CallSiteFeedback, FunctionTypeFeedback, WasmModule};
+use crate::src::wasm::wasm_opcodes::{
+    WasmOpcode, kExprCallFunction, kExprCallIndirect, kExprCallRef, kExprReturnCall, kExprReturnCallIndirect,
+    kExprReturnCallRef,
+};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{ZoneMap_u32_Vector_InliningTree_ptr, ZoneMap_u32_bool};
 
@@ -405,52 +409,88 @@ impl InliningTree {
                         }
                         break 'outer;
                     }
-                    match Decoder::consume_u8(decoder, c"uint8_t".as_ptr()) {
-                        16 /* kExprCallFunction */ | 18 /* kExprReturnCall */ => 'switch: {
+                    match Decoder::consume_u8(decoder, c"uint8_t".as_ptr()) as WasmOpcode {
+                        kExprCallFunction | kExprReturnCall => 'switch: {
                             // For direct calls, find the call target in the wire bytes.
                             let mut function_index = Decoder::consume_u32v(decoder, c"function index".as_ptr());
                             if Decoder::failed(decoder) {
                                 if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
-                                    PrintF(c"(function %d: reached end of function, ignoring the rest of the hints)".as_ptr(), rt::va!((*this).function_index_));
+                                    PrintF(
+                                        c"(function %d: reached end of function, ignoring the rest of the hints)"
+                                            .as_ptr(),
+                                        rt::va!((*this).function_index_),
+                                    );
                                 }
                                 break 'switch;
                             }
                             if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
-                                PrintF(c"(function %d: found direct call to %d at offset %d)\n".as_ptr(), rt::va!((*this).function_index_, function_index, *offset));
+                                PrintF(
+                                    c"(function %d: found direct call to %d at offset %d)\n".as_ptr(),
+                                    rt::va!((*this).function_index_, function_index, *offset),
+                                );
                             }
-                            CallTargetVector::emplace_back_u32_ref_u32(call_targets_for_call_site, &raw mut function_index, &mut 100);
+                            CallTargetVector::emplace_back_u32_ref_u32(
+                                call_targets_for_call_site,
+                                &raw mut function_index,
+                                &mut 100,
+                            );
                         }
-                        17 /* kExprCallIndirect */ | 19 /* kExprReturnCallIndirect */ | 20 /* kExprCallRef */ | 21 /* kExprReturnCallRef */ => 'switch: {
+                        kExprCallIndirect | kExprReturnCallIndirect | kExprCallRef | kExprReturnCallRef => 'switch: {
                             if call_targets.is_null() {
                                 if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
-                                    PrintF(c"(function %d: no call targets, skipping instruction frequencies)\n".as_ptr(), rt::va!((*this).function_index_));
+                                    PrintF(
+                                        c"(function %d: no call targets, skipping instruction frequencies)\n".as_ptr(),
+                                        rt::va!((*this).function_index_),
+                                    );
                                 }
                                 break 'switch;
                             }
                             // Find the call targets vector that corresponds to this offset.
                             // Both call_targets and instruction_frequencies are ordered by
                             // offset.
-                            while call_targets_index < vector_pair_u32_CallTargetVector::size(call_targets) && (*vector_pair_u32_CallTargetVector::op_index_const(call_targets, call_targets_index)).first < *offset {
+                            while call_targets_index < vector_pair_u32_CallTargetVector::size(call_targets)
+                                && (*vector_pair_u32_CallTargetVector::op_index_const(call_targets, call_targets_index))
+                                    .first
+                                    < *offset
+                            {
                                 if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
                                     PrintF(c"(function %d: no instruction frequencies or direct call at offset %d, skipping call targets)\n".as_ptr(), rt::va!((*this).function_index_, *offset));
                                 }
                                 call_targets_index = call_targets_index.wrapping_add(1);
                             }
                             // Did not find call targets.
-                            if call_targets_index >= vector_pair_u32_CallTargetVector::size(call_targets) || (*vector_pair_u32_CallTargetVector::op_index_const(call_targets, call_targets_index)).first != *offset {
+                            if call_targets_index >= vector_pair_u32_CallTargetVector::size(call_targets)
+                                || (*vector_pair_u32_CallTargetVector::op_index_const(call_targets, call_targets_index))
+                                    .first
+                                    != *offset
+                            {
                                 if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
                                     PrintF(c"(function %d: no call targets at offset %d, skipping instruction frequencies)\n".as_ptr(), rt::va!((*this).function_index_, *offset));
                                 }
                                 break 'switch;
                             }
                             if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
-                                PrintF(c"(function %d: found indirect call at offset %d)\n".as_ptr(), rt::va!((*this).function_index_, *offset));
+                                PrintF(
+                                    c"(function %d: found indirect call at offset %d)\n".as_ptr(),
+                                    rt::va!((*this).function_index_, *offset),
+                                );
                             }
-                            CallTargetVector::base_op_assign_CallTargetVector_ref_938a9(call_targets_for_call_site, &raw const (*vector_pair_u32_CallTargetVector::op_index_const(call_targets, call_targets_index)).second);
+                            CallTargetVector::base_op_assign_CallTargetVector_ref_938a9(
+                                call_targets_for_call_site,
+                                &raw const (*vector_pair_u32_CallTargetVector::op_index_const(
+                                    call_targets,
+                                    call_targets_index,
+                                ))
+                                .second,
+                            );
                         }
                         _ => {
                             if (*v8_flags.p()).trace_wasm_compilation_hints.to_bool() {
-                                PrintF(c"(function %d: hint at offset %d does not map to a call instruction, ignoring)\n".as_ptr(), rt::va!((*this).function_index_, *offset));
+                                PrintF(
+                                    c"(function %d: hint at offset %d does not map to a call instruction, ignoring)\n"
+                                        .as_ptr(),
+                                    rt::va!((*this).function_index_, *offset),
+                                );
                             }
                         }
                     }

@@ -5,6 +5,7 @@
 //
 // From src/compiler/graph-assembler.cc, src/compiler/graph-assembler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::kHeapObjectTag;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
@@ -84,7 +85,7 @@ use crate::src::objects::elements_kind::{
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{InstanceType, JS_DATA_VIEW_TYPE, JS_TYPED_ARRAY_TYPE};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::utils::utils::SetOncePointer_const_Operator;
@@ -2602,7 +2603,7 @@ impl ArrayBufferViewAccessBuilder_maybe_rab_gsab_Lambda {
 impl ArrayBufferViewAccessBuilder {
     #[inline]
     pub unsafe fn TryComputeStaticElementShift(this: *mut Self) -> optional_i32 {
-        if (*this).instance_type_ == JS_DATA_VIEW_TYPE {
+        if (*this).instance_type_ == instance_types::JS_DATA_VIEW_TYPE {
             return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(0);
         }
         if set_ElementsKind::empty(&raw const (*this).candidates_) {
@@ -2637,7 +2638,7 @@ impl ArrayBufferViewAccessBuilder_TryComputeStaticElementShift_Lambda {
 impl ArrayBufferViewAccessBuilder {
     #[inline]
     pub unsafe fn TryComputeStaticElementSize(this: *mut Self) -> optional_i32 {
-        if (*this).instance_type_ == JS_DATA_VIEW_TYPE {
+        if (*this).instance_type_ == instance_types::JS_DATA_VIEW_TYPE {
             return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(1);
         }
         if set_ElementsKind::empty(&raw const (*this).candidates_) {
@@ -4078,7 +4079,7 @@ impl JSGraphAssembler {
         {
             rt::temp!(t_1, set_ElementsKind);
             set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), elements_kinds_candidates);
-            ArrayBufferViewAccessBuilder::ctor(builder, this, JS_TYPED_ARRAY_TYPE, t_1.live());
+            ArrayBufferViewAccessBuilder::ctor(builder, this, instance_types::JS_TYPED_ARRAY_TYPE, t_1.live());
         }
         let _builder = rt::guard(builder);
         Self::ExitMachineGraph_Number_UintPtrT(
@@ -4103,7 +4104,7 @@ impl JSGraphAssembler {
         {
             rt::temp!(t_1, set_ElementsKind);
             set_ElementsKind::ctor_set_ElementsKind_ref(t_1.p(), elements_kinds_candidates);
-            ArrayBufferViewAccessBuilder::ctor(builder, this, JS_TYPED_ARRAY_TYPE, t_1.live());
+            ArrayBufferViewAccessBuilder::ctor(builder, this, instance_types::JS_TYPED_ARRAY_TYPE, t_1.live());
         }
         let _builder = rt::guard(builder);
         let detached_check = ArrayBufferViewAccessBuilder::BuildDetachedOrOutOfBoundsCheck(

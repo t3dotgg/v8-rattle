@@ -4,6 +4,7 @@
 //
 // From src/init/bootstrapper.cc, src/init/bootstrapper.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::imports::strcmp;
 use crate::include::v8_context::{Context_Scope, ExtensionConfiguration};
@@ -122,36 +123,7 @@ use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{IsResumableFunction, function_kind};
 use crate::src::objects::hash_table::{HashTable_0777, HashTable_NameDictionary_bcd9};
 use crate::src::objects::heap_object::{HeapObject, IsJSGlobalObject_Tagged_HeapObject, IsJSObject_Tagged_HeapObject};
-use crate::src::objects::instance_type::{
-    AWAIT_CONTEXT_TYPE, BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    BLOCK_CONTEXT_TYPE, CATCH_CONTEXT_TYPE, DEBUG_EVALUATE_CONTEXT_TYPE, EVAL_CONTEXT_TYPE,
-    FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE, FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    FUNCTION_CONTEXT_TYPE, INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE, INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, InstanceType, JS_ARGUMENTS_OBJECT_TYPE, JS_ARRAY_BUFFER_TYPE,
-    JS_ARRAY_CONSTRUCTOR_TYPE, JS_ARRAY_ITERATOR_PROTOTYPE_TYPE, JS_ARRAY_ITERATOR_TYPE, JS_ARRAY_TYPE,
-    JS_ASYNC_DISPOSABLE_STACK_TYPE, JS_ASYNC_FROM_SYNC_ITERATOR_TYPE, JS_ASYNC_FUNCTION_OBJECT_TYPE,
-    JS_BOUND_FUNCTION_TYPE, JS_COLLATOR_TYPE, JS_CONTEXT_EXTENSION_OBJECT_TYPE, JS_DATA_VIEW_TYPE,
-    JS_DATE_TIME_FORMAT_TYPE, JS_DATE_TYPE, JS_DEFERRED_MODULE_NAMESPACE_TYPE, JS_DISPLAY_NAMES_TYPE,
-    JS_DISPOSABLE_STACK_BASE_TYPE, JS_DURATION_FORMAT_TYPE, JS_ERROR_TYPE, JS_FINALIZATION_REGISTRY_TYPE,
-    JS_FUNCTION_TYPE, JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE, JS_ITERATOR_CONCAT_HELPER_TYPE,
-    JS_ITERATOR_DROP_HELPER_TYPE, JS_ITERATOR_FILTER_HELPER_TYPE, JS_ITERATOR_FLAT_MAP_HELPER_TYPE,
-    JS_ITERATOR_MAP_HELPER_TYPE, JS_ITERATOR_PROTOTYPE_TYPE, JS_ITERATOR_TAKE_HELPER_TYPE, JS_ITERATOR_ZIP_HELPER_TYPE,
-    JS_ITERATOR_ZIP_KEYED_HELPER_TYPE, JS_LIST_FORMAT_TYPE, JS_LOCALE_TYPE, JS_MAP_ITERATOR_PROTOTYPE_TYPE,
-    JS_MAP_KEY_ITERATOR_TYPE, JS_MAP_KEY_VALUE_ITERATOR_TYPE, JS_MAP_TYPE, JS_MAP_VALUE_ITERATOR_TYPE,
-    JS_MODULE_NAMESPACE_TYPE, JS_NUMBER_FORMAT_TYPE, JS_OBJECT_PROTOTYPE_TYPE, JS_OBJECT_TYPE, JS_PLURAL_RULES_TYPE,
-    JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_CONSTRUCTOR_TYPE, JS_PROMISE_PROTOTYPE_TYPE, JS_PROMISE_TYPE, JS_PROXY_TYPE,
-    JS_RAB_GSAB_DATA_VIEW_TYPE, JS_RAW_JSON_TYPE, JS_REG_EXP_CONSTRUCTOR_TYPE, JS_REG_EXP_PROTOTYPE_TYPE,
-    JS_REG_EXP_STRING_ITERATOR_TYPE, JS_REG_EXP_TYPE, JS_RELATIVE_TIME_FORMAT_TYPE, JS_SEGMENTER_TYPE,
-    JS_SEGMENTS_TYPE, JS_SEGMENT_ITERATOR_TYPE, JS_SET_ITERATOR_PROTOTYPE_TYPE, JS_SET_KEY_VALUE_ITERATOR_TYPE,
-    JS_SET_PROTOTYPE_TYPE, JS_SET_TYPE, JS_SET_VALUE_ITERATOR_TYPE, JS_SHADOW_REALM_TYPE,
-    JS_STRING_ITERATOR_PROTOTYPE_TYPE, JS_STRING_ITERATOR_TYPE, JS_SYNC_DISPOSABLE_STACK_TYPE,
-    JS_TEMPORAL_DURATION_TYPE, JS_TEMPORAL_INSTANT_TYPE, JS_TEMPORAL_PLAIN_DATE_TIME_TYPE, JS_TEMPORAL_PLAIN_DATE_TYPE,
-    JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE, JS_TEMPORAL_PLAIN_TIME_TYPE, JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
-    JS_TEMPORAL_ZONED_DATE_TIME_TYPE, JS_TYPED_ARRAY_PROTOTYPE_TYPE, JS_TYPED_ARRAY_TYPE, JS_V8_BREAK_ITERATOR_TYPE,
-    JS_VALID_ITERATOR_WRAPPER_TYPE, JS_WEAK_MAP_TYPE, JS_WEAK_REF_TYPE, JS_WEAK_SET_TYPE, JS_WRAPPED_FUNCTION_TYPE,
-    MODULE_CONTEXT_TYPE, SCRIPT_CONTEXT_TYPE, UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE, UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE, UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, WITH_CONTEXT_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator, TemplateLiteralObject};
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSDataViewOrRabGsabDataView, JSTypedArray};
@@ -615,10 +587,10 @@ pub unsafe fn CreateFunctionForBuiltinWithPrototype(
     };
     let mut elements_kind: ElementsKind = 0;
     match type_ {
-        JS_ARRAY_TYPE => {
+        instance_types::JS_ARRAY_TYPE => {
             elements_kind = PACKED_SMI_ELEMENTS;
         }
-        JS_ARGUMENTS_OBJECT_TYPE => {
+        instance_types::JS_ARGUMENTS_OBJECT_TYPE => {
             elements_kind = PACKED_ELEMENTS;
         }
         _ => {
@@ -1337,7 +1309,7 @@ impl Genesis {
             DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::Object_string(
                 factory as *mut FactoryBase_Factory,
             )),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             instance_size,
             inobject_properties,
             DirectHandle_Union_JSReceiver_Null_Hole::new_Null(FactoryBase_Factory::null_value(
@@ -1396,7 +1368,7 @@ impl Genesis {
         Map::set_instance_type(
             HeapObject::map(&raw const (*object_function_prototype.op_arrow().op_arrow().op_arrow()).base.base)
                 .op_arrow(),
-            JS_OBJECT_PROTOTYPE_TYPE,
+            instance_types::JS_OBJECT_PROTOTYPE_TYPE,
         );
         // Set up slow map for Object.create(null) instances without in-object
         // properties.
@@ -1525,7 +1497,7 @@ impl Genesis {
         );
         Map::set_instance_type(
             HeapObject::map(&raw const (*iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
-            JS_ITERATOR_PROTOTYPE_TYPE,
+            instance_types::JS_ITERATOR_PROTOTYPE_TYPE,
         );
         let generator_object_prototype = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
             Self::factory(this),
@@ -1753,7 +1725,7 @@ impl Genesis {
         );
         let async_from_sync_iterator_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
-            JS_ASYNC_FROM_SYNC_ITERATOR_TYPE,
+            instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE,
             size_of::<JSAsyncFromSyncIterator>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -1944,7 +1916,7 @@ impl Genesis {
         // constructable proxies.
         let proxy_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
-            JS_PROXY_TYPE,
+            instance_types::JS_PROXY_TYPE,
             JSProxy::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -2000,7 +1972,7 @@ impl Genesis {
         );
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSProxyRevocableResult::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             2,
@@ -2203,7 +2175,7 @@ impl Genesis {
                 name,
                 builtin::Illegal,
                 DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
-                JS_GLOBAL_OBJECT_TYPE,
+                instance_types::JS_GLOBAL_OBJECT_TYPE,
                 JSGlobalObject::kHeaderSize,
                 0,
                 MUTABLE,
@@ -2225,7 +2197,7 @@ impl Genesis {
                 DirectHandle_Object::new_TheHole(FactoryBase_Factory::the_hole_value(
                     Self::factory(this) as *mut FactoryBase_Factory
                 )),
-                JS_GLOBAL_OBJECT_TYPE,
+                instance_types::JS_GLOBAL_OBJECT_TYPE,
                 MaybeDirectHandle_Name::new(),
             ));
         }
@@ -2259,7 +2231,7 @@ impl Genesis {
                 DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
                     Self::factory(this) as *mut FactoryBase_Factory,
                 )),
-                JS_GLOBAL_PROXY_TYPE,
+                instance_types::JS_GLOBAL_PROXY_TYPE,
                 JSGlobalProxy::SizeWithEmbedderFields(0),
                 0,
                 MUTABLE,
@@ -2285,7 +2257,7 @@ impl Genesis {
                 DirectHandle_Object::new_TheHole(FactoryBase_Factory::the_hole_value(
                     Self::factory(this) as *mut FactoryBase_Factory
                 )),
-                JS_GLOBAL_PROXY_TYPE,
+                instance_types::JS_GLOBAL_PROXY_TYPE,
                 MaybeDirectHandle_Name::new(),
             ));
         }
@@ -2446,7 +2418,7 @@ pub unsafe fn InstallError(
         isolate,
         global,
         name,
-        JS_ERROR_TYPE,
+        instance_types::JS_ERROR_TYPE,
         kErrorObjectSize,
         in_object_properties,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -2678,7 +2650,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         isolate,
         DirectHandle_JSObject::new_JSObject(temporal),
         c"PlainDate".as_ptr(),
-        JS_TEMPORAL_PLAIN_DATE_TYPE,
+        instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE,
         size_of::<JSTemporalPlainDate>() as i32,
         0,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
@@ -2999,7 +2971,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         isolate,
         DirectHandle_JSObject::new_JSObject(temporal),
         c"PlainTime".as_ptr(),
-        JS_TEMPORAL_PLAIN_TIME_TYPE,
+        instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE,
         size_of::<JSTemporalPlainTime>() as i32,
         0,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
@@ -3194,7 +3166,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         isolate,
         DirectHandle_JSObject::new_JSObject(temporal),
         c"PlainDateTime".as_ptr(),
-        JS_TEMPORAL_PLAIN_DATE_TIME_TYPE,
+        instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE,
         size_of::<JSTemporalPlainDateTime>() as i32,
         0,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
@@ -3578,7 +3550,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         isolate,
         DirectHandle_JSObject::new_JSObject(temporal),
         c"ZonedDateTime".as_ptr(),
-        JS_TEMPORAL_ZONED_DATE_TIME_TYPE,
+        instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE,
         size_of::<JSTemporalZonedDateTime>() as i32,
         0,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
@@ -4054,7 +4026,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         isolate,
         DirectHandle_JSObject::new_JSObject(temporal),
         c"Duration".as_ptr(),
-        JS_TEMPORAL_DURATION_TYPE,
+        instance_types::JS_TEMPORAL_DURATION_TYPE,
         size_of::<JSTemporalDuration>() as i32,
         0,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
@@ -4303,7 +4275,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         isolate,
         DirectHandle_JSObject::new_JSObject(temporal),
         c"Instant".as_ptr(),
-        JS_TEMPORAL_INSTANT_TYPE,
+        instance_types::JS_TEMPORAL_INSTANT_TYPE,
         size_of::<JSTemporalInstant>() as i32,
         0,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
@@ -4481,7 +4453,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         isolate,
         DirectHandle_JSObject::new_JSObject(temporal),
         c"PlainYearMonth".as_ptr(),
-        JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
+        instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
         size_of::<JSTemporalPlainYearMonth>() as i32,
         0,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
@@ -4712,7 +4684,7 @@ pub unsafe fn InitializeTemporal(isolate: *mut Isolate) -> Handle_JSObject {
         isolate,
         DirectHandle_JSObject::new_JSObject(temporal),
         c"PlainMonthDay".as_ptr(),
-        JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE,
+        instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE,
         size_of::<JSTemporalPlainMonthDay>() as i32,
         0,
         DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(Isolate::factory(
@@ -4963,7 +4935,7 @@ impl Genesis {
         let mut map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            FUNCTION_CONTEXT_TYPE,
+            instance_types::FUNCTION_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4981,7 +4953,7 @@ impl Genesis {
         map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            CATCH_CONTEXT_TYPE,
+            instance_types::CATCH_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4999,7 +4971,7 @@ impl Genesis {
         map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            WITH_CONTEXT_TYPE,
+            instance_types::WITH_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5017,7 +4989,7 @@ impl Genesis {
         map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            DEBUG_EVALUATE_CONTEXT_TYPE,
+            instance_types::DEBUG_EVALUATE_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5035,7 +5007,7 @@ impl Genesis {
         map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            BLOCK_CONTEXT_TYPE,
+            instance_types::BLOCK_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5053,7 +5025,7 @@ impl Genesis {
         map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            MODULE_CONTEXT_TYPE,
+            instance_types::MODULE_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5071,7 +5043,7 @@ impl Genesis {
         map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            AWAIT_CONTEXT_TYPE,
+            instance_types::AWAIT_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5089,7 +5061,7 @@ impl Genesis {
         map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            SCRIPT_CONTEXT_TYPE,
+            instance_types::SCRIPT_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5107,7 +5079,7 @@ impl Genesis {
         map = Factory::NewMapWithMetaMap(
             factory,
             meta_map,
-            EVAL_CONTEXT_TYPE,
+            instance_types::EVAL_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5465,7 +5437,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Function".as_ptr(),
-            JS_FUNCTION_TYPE,
+            instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::kMinSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSFunction(prototype),
@@ -5607,7 +5579,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Array".as_ptr(),
-            JS_ARRAY_TYPE,
+            instance_types::JS_ARRAY_TYPE,
             JSArray::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
@@ -5702,7 +5674,7 @@ impl Genesis {
             kDontAdapt,
             DONT_ENUM,
         );
-        SetConstructorInstanceType((*this).isolate_, array_function, JS_ARRAY_CONSTRUCTOR_TYPE);
+        SetConstructorInstanceType((*this).isolate_, array_function, instance_types::JS_ARRAY_CONSTRUCTOR_TYPE);
         JSObject::AddProperty_DirectHandle_Name(
             (*this).isolate_,
             DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(proto),
@@ -6153,7 +6125,7 @@ impl Genesis {
         Map::set_instance_type(
             HeapObject::map(&raw const (*array_iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base)
                 .op_arrow(),
-            JS_ARRAY_ITERATOR_PROTOTYPE_TYPE,
+            instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE,
         );
         InstallToStringTag_DirectHandle_String_(
             (*this).isolate_,
@@ -6175,7 +6147,7 @@ impl Genesis {
             DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::ArrayIterator_string(
                 factory as *mut FactoryBase_Factory,
             )),
-            JS_ARRAY_ITERATOR_TYPE,
+            instance_types::JS_ARRAY_ITERATOR_TYPE,
             size_of::<JSArrayIterator>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(array_iterator_prototype),
@@ -6199,7 +6171,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Number".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
@@ -6466,7 +6438,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Boolean".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
@@ -6524,7 +6496,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"String".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype((*this).isolate_)),
@@ -7109,7 +7081,7 @@ impl Genesis {
         Map::set_instance_type(
             HeapObject::map(&raw const (*string_iterator_prototype.op_arrow().op_arrow().op_arrow()).base.base)
                 .op_arrow(),
-            JS_STRING_ITERATOR_PROTOTYPE_TYPE,
+            instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE,
         );
         InstallToStringTag((*this).isolate_, string_iterator_prototype, c"String Iterator".as_ptr());
         InstallFunctionWithBuiltinId(
@@ -7126,7 +7098,7 @@ impl Genesis {
                 factory,
                 string_view { __data_: c"StringIterator".as_ptr(), __size_: 14 },
             )),
-            JS_STRING_ITERATOR_TYPE,
+            instance_types::JS_STRING_ITERATOR_TYPE,
             size_of::<JSStringIterator>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(string_iterator_prototype),
@@ -7150,7 +7122,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Symbol".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -7342,7 +7314,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Date".as_ptr(),
-            JS_DATE_TYPE,
+            instance_types::JS_DATE_TYPE,
             size_of::<JSDate>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -7819,7 +7791,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Promise".as_ptr(),
-            JS_PROMISE_TYPE,
+            instance_types::JS_PROMISE_TYPE,
             (size_of::<JSPromise>() + (Promise::kEmbedderFieldCount * kEmbedderDataSlotSize) as usize) as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -7929,7 +7901,7 @@ impl Genesis {
             1,
             kDontAdapt,
         );
-        SetConstructorInstanceType((*this).isolate_, promise_fun, JS_PROMISE_CONSTRUCTOR_TYPE);
+        SetConstructorInstanceType((*this).isolate_, promise_fun, instance_types::JS_PROMISE_CONSTRUCTOR_TYPE);
         // Setup %PromisePrototype%.
         let prototype = DirectHandle_JSObject::new_Tagged_JSObject(
             Cast_JSObject_JSReceiver_Tagged(
@@ -8007,14 +7979,14 @@ impl Genesis {
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
             HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
-            JS_PROMISE_PROTOTYPE_TYPE,
+            instance_types::JS_PROMISE_PROTOTYPE_TYPE,
         );
         // Builtin functions for RegExp.prototype.
         let regexp_fun = InstallFunction(
             (*this).isolate_,
             global,
             c"RegExp".as_ptr(),
-            JS_REG_EXP_TYPE,
+            instance_types::JS_REG_EXP_TYPE,
             JSRegExp::kHeaderSize + JSRegExp::kInObjectFieldCount * kTaggedSize,
             JSRegExp::kInObjectFieldCount,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -8252,7 +8224,10 @@ impl Genesis {
             .ptr(),
         );
         rt::check!(_cmp, V8_Fatal, c"(*prototype_map).ptr() != isolate_->initial_object_prototype()->map().ptr()");
-        Map::set_instance_type(prototype_map.op_arrow().op_arrow().op_arrow(), JS_REG_EXP_PROTOTYPE_TYPE);
+        Map::set_instance_type(
+            prototype_map.op_arrow().op_arrow().op_arrow(),
+            instance_types::JS_REG_EXP_PROTOTYPE_TYPE,
+        );
         // Store the initial RegExp.prototype map. This is used in fast-path
         // checks. Do not alter the prototype after this point.
         Context::set_regexp_prototype_map(
@@ -8404,7 +8379,7 @@ impl Genesis {
             kAdapt,
             DONT_ENUM,
         );
-        SetConstructorInstanceType((*this).isolate_, regexp_fun, JS_REG_EXP_CONSTRUCTOR_TYPE);
+        SetConstructorInstanceType((*this).isolate_, regexp_fun, instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE);
         let initial_map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
             JSFunction::initial_map(regexp_fun.op_arrow().op_arrow().op_arrow()),
             Self::isolate(this),
@@ -8460,7 +8435,7 @@ impl Genesis {
         let regexp_string_iterator_function = CreateFunction(
             Self::isolate(this),
             c"RegExpStringIterator".as_ptr(),
-            JS_REG_EXP_STRING_ITERATOR_TYPE,
+            instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE,
             size_of::<JSRegExpStringIterator>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(
@@ -8600,7 +8575,7 @@ impl Genesis {
         );
         let raw_json_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_RAW_JSON_TYPE,
+            instance_types::JS_RAW_JSON_TYPE,
             (size_of::<JSRawJson>() + kTaggedSize as usize) as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             1,
@@ -8866,7 +8841,7 @@ impl Genesis {
             (*this).isolate_,
             intl,
             c"DateTimeFormat".as_ptr(),
-            JS_DATE_TIME_FORMAT_TYPE,
+            instance_types::JS_DATE_TIME_FORMAT_TYPE,
             JSDateTimeFormat::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -8947,7 +8922,7 @@ impl Genesis {
             (*this).isolate_,
             intl,
             c"NumberFormat".as_ptr(),
-            JS_NUMBER_FORMAT_TYPE,
+            instance_types::JS_NUMBER_FORMAT_TYPE,
             JSNumberFormat::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9028,7 +9003,7 @@ impl Genesis {
             (*this).isolate_,
             intl,
             c"Collator".as_ptr(),
-            JS_COLLATOR_TYPE,
+            instance_types::JS_COLLATOR_TYPE,
             JSCollator::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9082,7 +9057,7 @@ impl Genesis {
             (*this).isolate_,
             intl,
             c"v8BreakIterator".as_ptr(),
-            JS_V8_BREAK_ITERATOR_TYPE,
+            instance_types::JS_V8_BREAK_ITERATOR_TYPE,
             JSV8BreakIterator::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9173,7 +9148,7 @@ impl Genesis {
             (*this).isolate_,
             intl,
             c"PluralRules".as_ptr(),
-            JS_PLURAL_RULES_TYPE,
+            instance_types::JS_PLURAL_RULES_TYPE,
             JSPluralRules::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9236,7 +9211,7 @@ impl Genesis {
             Self::isolate(this),
             intl,
             c"RelativeTimeFormat".as_ptr(),
-            JS_RELATIVE_TIME_FORMAT_TYPE,
+            instance_types::JS_RELATIVE_TIME_FORMAT_TYPE,
             JSRelativeTimeFormat::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9300,7 +9275,7 @@ impl Genesis {
             Self::isolate(this),
             intl,
             c"ListFormat".as_ptr(),
-            JS_LIST_FORMAT_TYPE,
+            instance_types::JS_LIST_FORMAT_TYPE,
             JSListFormat::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9364,7 +9339,7 @@ impl Genesis {
             Self::isolate(this),
             intl,
             c"Locale".as_ptr(),
-            JS_LOCALE_TYPE,
+            instance_types::JS_LOCALE_TYPE,
             JSLocale::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9588,7 +9563,7 @@ impl Genesis {
             Self::isolate(this),
             intl,
             c"DisplayNames".as_ptr(),
-            JS_DISPLAY_NAMES_TYPE,
+            instance_types::JS_DISPLAY_NAMES_TYPE,
             JSDisplayNames::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9643,7 +9618,7 @@ impl Genesis {
             Self::isolate(this),
             intl,
             c"Segmenter".as_ptr(),
-            JS_SEGMENTER_TYPE,
+            instance_types::JS_SEGMENTER_TYPE,
             JSSegmenter::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -9717,7 +9692,7 @@ impl Genesis {
         let segments_fun = CreateFunction_DirectHandle_String_(
             Self::isolate(this),
             name_string,
-            JS_SEGMENTS_TYPE,
+            instance_types::JS_SEGMENTS_TYPE,
             JSSegments::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
@@ -9801,7 +9776,7 @@ impl Genesis {
         let segment_iterator_fun = CreateFunction_DirectHandle_String_(
             Self::isolate(this),
             name_string,
-            JS_SEGMENT_ITERATOR_TYPE,
+            instance_types::JS_SEGMENT_ITERATOR_TYPE,
             JSSegmentIterator::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
@@ -9829,7 +9804,7 @@ impl Genesis {
         let kInstanceSizeWithWordlike: i32 = 28;
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             kInstanceSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             kNumProperties,
@@ -9837,7 +9812,7 @@ impl Genesis {
         ));
         let map_with_wordlike = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             kInstanceSizeWithWordlike,
             TERMINAL_FAST_ELEMENTS_KIND,
             kNumPropertiesWithWordlike,
@@ -9938,7 +9913,7 @@ impl Genesis {
             Self::isolate(this),
             intl,
             c"DurationFormat".as_ptr(),
-            JS_DURATION_FORMAT_TYPE,
+            instance_types::JS_DURATION_FORMAT_TYPE,
             JSDurationFormat::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -10275,7 +10250,7 @@ impl Genesis {
                 factory,
                 string_view { __data_: c"TypedArray".as_ptr(), __size_: 10 },
             )),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             JSTypedArray::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -10660,7 +10635,7 @@ impl Genesis {
             this,
             c"Uint8Array".as_ptr(),
             UINT8_ELEMENTS,
-            UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_UINT8_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::UINT8_ARRAY_FUN_INDEX as i32);
@@ -10668,7 +10643,7 @@ impl Genesis {
             this,
             c"Int8Array".as_ptr(),
             INT8_ELEMENTS,
-            INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_INT8_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::INT8_ARRAY_FUN_INDEX as i32);
@@ -10676,7 +10651,7 @@ impl Genesis {
             this,
             c"Uint16Array".as_ptr(),
             UINT16_ELEMENTS,
-            UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_UINT16_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::UINT16_ARRAY_FUN_INDEX as i32);
@@ -10684,7 +10659,7 @@ impl Genesis {
             this,
             c"Int16Array".as_ptr(),
             INT16_ELEMENTS,
-            INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_INT16_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::INT16_ARRAY_FUN_INDEX as i32);
@@ -10692,7 +10667,7 @@ impl Genesis {
             this,
             c"Uint32Array".as_ptr(),
             UINT32_ELEMENTS,
-            UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_UINT32_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::UINT32_ARRAY_FUN_INDEX as i32);
@@ -10700,7 +10675,7 @@ impl Genesis {
             this,
             c"Int32Array".as_ptr(),
             INT32_ELEMENTS,
-            INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_INT32_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::INT32_ARRAY_FUN_INDEX as i32);
@@ -10708,7 +10683,7 @@ impl Genesis {
             this,
             c"BigUint64Array".as_ptr(),
             BIGUINT64_ELEMENTS,
-            BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_BIGUINT64_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::BIGUINT64_ARRAY_FUN_INDEX as i32);
@@ -10716,7 +10691,7 @@ impl Genesis {
             this,
             c"BigInt64Array".as_ptr(),
             BIGINT64_ELEMENTS,
-            BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_BIGINT64_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::BIGINT64_ARRAY_FUN_INDEX as i32);
@@ -10724,7 +10699,7 @@ impl Genesis {
             this,
             c"Uint8ClampedArray".as_ptr(),
             UINT8_CLAMPED_ELEMENTS,
-            UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_UINT8_CLAMPED_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::UINT8_CLAMPED_ARRAY_FUN_INDEX as i32);
@@ -10732,7 +10707,7 @@ impl Genesis {
             this,
             c"Float32Array".as_ptr(),
             FLOAT32_ELEMENTS,
-            FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_FLOAT32_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::FLOAT32_ARRAY_FUN_INDEX as i32);
@@ -10740,7 +10715,7 @@ impl Genesis {
             this,
             c"Float64Array".as_ptr(),
             FLOAT64_ELEMENTS,
-            FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_FLOAT64_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::FLOAT64_ARRAY_FUN_INDEX as i32);
@@ -10748,7 +10723,7 @@ impl Genesis {
             this,
             c"Float16Array".as_ptr(),
             FLOAT16_ELEMENTS,
-            FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+            instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
             Context::RAB_GSAB_FLOAT16_ARRAY_MAP_INDEX as i32,
         );
         InstallWithIntrinsicDefaultProto((*this).isolate_, fun, Context::FLOAT16_ARRAY_FUN_INDEX as i32);
@@ -10846,7 +10821,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"DataView".as_ptr(),
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
             JSDataViewOrRabGsabDataView::kSizeWithEmbedderFields,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -10869,7 +10844,7 @@ impl Genesis {
         // Setup objects needed for the JSRabGsabDataView.
         let rab_gsab_data_view_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_RAB_GSAB_DATA_VIEW_TYPE,
+            instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE,
             JSDataViewOrRabGsabDataView::kSizeWithEmbedderFields,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -11121,7 +11096,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Map".as_ptr(),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             size_of::<JSMap>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -11301,7 +11276,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"BigInt".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             size_of::<JSPrimitiveWrapper>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -11390,7 +11365,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"Set".as_ptr(),
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
             size_of::<JSSet>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -11605,11 +11580,11 @@ impl Genesis {
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
             HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
-            JS_SET_PROTOTYPE_TYPE,
+            instance_types::JS_SET_PROTOTYPE_TYPE,
         );
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_MODULE_NAMESPACE_TYPE,
+            instance_types::JS_MODULE_NAMESPACE_TYPE,
             JSModuleNamespace::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             JSModuleNamespace::kInObjectFieldCount as i32,
@@ -11654,7 +11629,7 @@ impl Genesis {
         Map::AppendDescriptor(map.op_arrow().op_arrow().op_arrow(), Self::isolate(this), &raw mut d);
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_DEFERRED_MODULE_NAMESPACE_TYPE,
+            instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE,
             JSDeferredModuleNamespace::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             JSModuleNamespace::kInObjectFieldCount as i32,
@@ -11707,7 +11682,7 @@ impl Genesis {
             Self::isolate(this),
             global,
             c"Iterator".as_ptr(),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(iterator_prototype),
@@ -11770,7 +11745,7 @@ impl Genesis {
         );
         let valid_iterator_wrapper_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_VALID_ITERATOR_WRAPPER_TYPE,
+            instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE,
             size_of::<JSValidIteratorWrapper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -11896,7 +11871,7 @@ impl Genesis {
         );
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_ITERATOR_MAP_HELPER_TYPE,
+            instance_types::JS_ITERATOR_MAP_HELPER_TYPE,
             size_of::<JSIteratorMapHelper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -11923,7 +11898,7 @@ impl Genesis {
         SimpleInstallFunction(Self::isolate(this), *base, c"map".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_ITERATOR_FILTER_HELPER_TYPE,
+            instance_types::JS_ITERATOR_FILTER_HELPER_TYPE,
             size_of::<JSIteratorFilterHelper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -11951,7 +11926,7 @@ impl Genesis {
         SimpleInstallFunction(Self::isolate(this), *base, c"filter".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_ITERATOR_TAKE_HELPER_TYPE,
+            instance_types::JS_ITERATOR_TAKE_HELPER_TYPE,
             size_of::<JSIteratorTakeHelper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -11979,7 +11954,7 @@ impl Genesis {
         SimpleInstallFunction(Self::isolate(this), *base, c"take".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_ITERATOR_DROP_HELPER_TYPE,
+            instance_types::JS_ITERATOR_DROP_HELPER_TYPE,
             size_of::<JSIteratorDropHelper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -12007,7 +11982,7 @@ impl Genesis {
         SimpleInstallFunction(Self::isolate(this), *base, c"drop".as_ptr(), *builtin, 1, kAdapt, DONT_ENUM);
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_ITERATOR_FLAT_MAP_HELPER_TYPE,
+            instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE,
             size_of::<JSIteratorFlatMapHelper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -12060,7 +12035,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"WeakMap".as_ptr(),
-            JS_WEAK_MAP_TYPE,
+            instance_types::JS_WEAK_MAP_TYPE,
             size_of::<JSWeakMap>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -12154,7 +12129,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"WeakSet".as_ptr(),
-            JS_WEAK_SET_TYPE,
+            instance_types::JS_WEAK_SET_TYPE,
             size_of::<JSWeakSet>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -12409,7 +12384,7 @@ impl Genesis {
         );
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_BOUND_FUNCTION_TYPE,
+            instance_types::JS_BOUND_FUNCTION_TYPE,
             JSBoundFunction::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -12466,7 +12441,7 @@ impl Genesis {
             DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::FinalizationRegistry_string(
                 factory as *mut FactoryBase_Factory,
             )),
-            JS_FINALIZATION_REGISTRY_TYPE,
+            instance_types::JS_FINALIZATION_REGISTRY_TYPE,
             JSFinalizationRegistry::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -12517,7 +12492,7 @@ impl Genesis {
             (*this).isolate_,
             global,
             c"WeakRef".as_ptr(),
-            JS_WEAK_REF_TYPE,
+            instance_types::JS_WEAK_REF_TYPE,
             size_of::<JSWeakRef>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -12561,7 +12536,7 @@ impl Genesis {
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject(Isolate::initial_object_prototype(Self::isolate(
                 this,
             ))),
-            JS_ARGUMENTS_OBJECT_TYPE,
+            instance_types::JS_ARGUMENTS_OBJECT_TYPE,
             JSSloppyArgumentsObject::kSize,
             2,
             MUTABLE,
@@ -12643,7 +12618,7 @@ impl Genesis {
         // Create the map. Allocate one in-object field for length.
         let mut map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_ARGUMENTS_OBJECT_TYPE,
+            instance_types::JS_ARGUMENTS_OBJECT_TYPE,
             JSStrictArgumentsObject::kSize,
             PACKED_ELEMENTS,
             1,
@@ -12697,7 +12672,7 @@ impl Genesis {
             DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
                 factory as *mut FactoryBase_Factory,
             )),
-            JS_CONTEXT_EXTENSION_OBJECT_TYPE,
+            instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE,
             JSObject::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -12741,7 +12716,7 @@ impl Genesis {
         );
         let js_disposable_stack_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_DISPOSABLE_STACK_BASE_TYPE,
+            instance_types::JS_DISPOSABLE_STACK_BASE_TYPE,
             size_of::<JSDisposableStackBase>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -12768,7 +12743,7 @@ impl Genesis {
             Self::isolate(this),
             global,
             c"DisposableStack".as_ptr(),
-            JS_SYNC_DISPOSABLE_STACK_TYPE,
+            instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE,
             size_of::<JSSyncDisposableStack>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -12857,7 +12832,7 @@ impl Genesis {
             Self::isolate(this),
             global,
             c"AsyncDisposableStack".as_ptr(),
-            JS_ASYNC_DISPOSABLE_STACK_TYPE,
+            instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE,
             size_of::<JSAsyncDisposableStack>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -13001,7 +12976,7 @@ impl Genesis {
             Self::isolate(this),
             global,
             name,
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             JSTypedArray::kSizeWithEmbedderFields,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -13070,7 +13045,7 @@ impl Genesis {
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
             HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
-            JS_TYPED_ARRAY_PROTOTYPE_TYPE,
+            instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE,
         );
         InstallConstant(
             Self::isolate(this),
@@ -13082,7 +13057,7 @@ impl Genesis {
         // have their own maps. Create the corresponding map here.
         let rab_gsab_initial_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             JSTypedArray::kSizeWithEmbedderFields,
             GetCorrespondingRabGsabElementsKind(elements_kind),
             0,
@@ -13240,7 +13215,7 @@ impl Genesis {
         let generator_function_function = CreateFunction(
             isolate,
             c"GeneratorFunction".as_ptr(),
-            JS_FUNCTION_TYPE,
+            instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::kMinSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(generator_function_prototype),
@@ -13294,7 +13269,7 @@ impl Genesis {
         let async_generator_function_function = CreateFunction(
             isolate,
             c"AsyncGeneratorFunction".as_ptr(),
-            JS_FUNCTION_TYPE,
+            instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::kMinSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(
@@ -13389,13 +13364,13 @@ impl Genesis {
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
             HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
-            JS_SET_ITERATOR_PROTOTYPE_TYPE,
+            instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE,
         );
         // Setup SetIterator constructor.
         let set_iterator_function = CreateFunction(
             isolate,
             c"SetIterator".as_ptr(),
-            JS_SET_VALUE_ITERATOR_TYPE,
+            instance_types::JS_SET_VALUE_ITERATOR_TYPE,
             JSCollectionIterator::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
@@ -13423,7 +13398,7 @@ impl Genesis {
         ));
         Map::set_instance_type(
             set_key_value_iterator_map.op_arrow().op_arrow().op_arrow(),
-            JS_SET_KEY_VALUE_ITERATOR_TYPE,
+            instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE,
         );
         Context::set_set_key_value_iterator_map(
             native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
@@ -13473,13 +13448,13 @@ impl Genesis {
         rt::check!(_cmp, V8_Fatal, c"prototype->map().ptr() != isolate_->initial_object_prototype()->map().ptr()");
         Map::set_instance_type(
             HeapObject::map(&raw const (*prototype.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
-            JS_MAP_ITERATOR_PROTOTYPE_TYPE,
+            instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE,
         );
         // Setup MapIterator constructor.
         let map_iterator_function = CreateFunction(
             isolate,
             c"MapIterator".as_ptr(),
-            JS_MAP_KEY_ITERATOR_TYPE,
+            instance_types::JS_MAP_KEY_ITERATOR_TYPE,
             JSCollectionIterator::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
@@ -13507,7 +13482,7 @@ impl Genesis {
         ));
         Map::set_instance_type(
             map_key_value_iterator_map.op_arrow().op_arrow().op_arrow(),
-            JS_MAP_KEY_VALUE_ITERATOR_TYPE,
+            instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE,
         );
         Context::set_map_key_value_iterator_map(
             native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
@@ -13519,7 +13494,10 @@ impl Genesis {
             c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr(),
             SPECIAL_TRANSITION,
         ));
-        Map::set_instance_type(map_value_iterator_map.op_arrow().op_arrow().op_arrow(), JS_MAP_VALUE_ITERATOR_TYPE);
+        Map::set_instance_type(
+            map_value_iterator_map.op_arrow().op_arrow().op_arrow(),
+            instance_types::JS_MAP_VALUE_ITERATOR_TYPE,
+        );
         Context::set_map_value_iterator_map(
             native_context.op_arrow().op_arrow().op_arrow() as *mut Context,
             map_value_iterator_map.op_deref(),
@@ -13537,7 +13515,7 @@ impl Genesis {
         let async_function_constructor = CreateFunction(
             isolate,
             c"AsyncFunction".as_ptr(),
-            JS_FUNCTION_TYPE,
+            instance_types::JS_FUNCTION_TYPE,
             JSFunctionWithPrototype::kMinSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(async_function_prototype),
@@ -13584,7 +13562,7 @@ impl Genesis {
         // JavaScript anyways.
         let async_function_object_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_ASYNC_FUNCTION_OBJECT_TYPE,
+            instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE,
             size_of::<JSAsyncFunctionObject>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -13612,7 +13590,7 @@ impl Genesis {
         let callsite_fun = CreateFunction(
             Self::isolate(this),
             c"CallSite".as_ptr(),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -13995,7 +13973,7 @@ impl Genesis {
         );
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Isolate::factory((*this).isolate_),
-            JS_ITERATOR_CONCAT_HELPER_TYPE,
+            instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE,
             size_of::<JSIteratorConcatHelper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -14048,7 +14026,7 @@ impl Genesis {
         );
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Isolate::factory((*this).isolate_),
-            JS_ITERATOR_ZIP_HELPER_TYPE,
+            instance_types::JS_ITERATOR_ZIP_HELPER_TYPE,
             size_of::<JSIteratorZipHelper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -14083,7 +14061,7 @@ impl Genesis {
         );
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Isolate::factory((*this).isolate_),
-            JS_ITERATOR_ZIP_KEYED_HELPER_TYPE,
+            instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE,
             size_of::<JSIteratorZipKeyedHelper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -14175,7 +14153,7 @@ impl Genesis {
             (*this).isolate_,
             DirectHandle_JSObject::new_JSGlobalObject_DirectHandle_JSGlobalObject(global),
             c"ShadowRealm".as_ptr(),
-            JS_SHADOW_REALM_TYPE,
+            instance_types::JS_SHADOW_REALM_TYPE,
             size_of::<JSShadowRealm>() as i32,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -14220,7 +14198,7 @@ impl Genesis {
         );
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             factory,
-            JS_WRAPPED_FUNCTION_TYPE,
+            instance_types::JS_WRAPPED_FUNCTION_TYPE,
             JSWrappedFunction::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -14318,7 +14296,7 @@ impl Genesis {
         let abstract_module_source_fun = CreateFunction(
             (*this).isolate_,
             c"AbstractModuleSource".as_ptr(),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_TheHole(FactoryBase_Factory::the_hole_value(
@@ -14484,7 +14462,7 @@ impl Genesis {
         let array_buffer_fun = CreateFunction_DirectHandle_String_(
             Self::isolate(this),
             name,
-            JS_ARRAY_BUFFER_TYPE,
+            instance_types::JS_ARRAY_BUFFER_TYPE,
             JSArrayBuffer::kSizeWithEmbedderFields,
             0,
             DirectHandle_Union_JSReceiver_Null_Hole::new_JSObject_DirectHandle_JSObject(prototype),
@@ -14754,7 +14732,7 @@ impl Genesis {
         // AccessorPropertyDescriptor initial map.
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSAccessorPropertyDescriptor::kSize as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             4,
@@ -14831,7 +14809,7 @@ impl Genesis {
         // DataPropertyDescriptor initial map.
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSDataPropertyDescriptor::kSize as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             4,
@@ -15872,7 +15850,7 @@ impl Genesis {
         // Add initial map.
         let initial_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             Self::factory(this),
-            JS_ARRAY_TYPE,
+            instance_types::JS_ARRAY_TYPE,
             size,
             TERMINAL_FAST_ELEMENTS_KIND,
             inobject_properties,

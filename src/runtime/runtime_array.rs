@@ -4,6 +4,7 @@
 //
 // From src/runtime/runtime-array.cc
 
+use crate::instance_types;
 use crate::include::v8_maybe::{Maybe_bool, Maybe_f64, Maybe_isize};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__math::traits::isfinite_f64;
@@ -35,7 +36,6 @@ use crate::src::objects::heap_object::{
     HeapObject, IsAllocationSite_Tagged_HeapObject, IsJSArray, IsJSArray_Tagged_HeapObject,
     IsJSGlobalProxy_Tagged_HeapObject,
 };
-use crate::src::objects::instance_type::JS_ARRAY_TYPE;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -383,7 +383,7 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: RuntimeArguments, isola
     // Let len be ? ToLength(? Get(O, "length")).
     let mut len: isize = 0;
     if Map::instance_type(HeapObject::map(object.op_arrow().op_arrow().op_arrow() as *const HeapObject).op_arrow())
-        == JS_ARRAY_TYPE
+        == instance_types::JS_ARRAY_TYPE
     {
         let mut len32: u32 = 0;
         let success = Object::ToArrayLength(

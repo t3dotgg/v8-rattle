@@ -4,6 +4,7 @@
 //
 // From src/compiler/wasm-compiler.cc, src/compiler/wasm-compiler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__ostream::basic_ostream::ostream;
@@ -73,7 +74,6 @@ use crate::src::handles::handles::{DirectHandle_JSReceiver, Handle_Code, Handle_
 use crate::src::heap::factory_base::FactoryBase_Factory;
 use crate::src::logging::counters::Counters;
 use crate::src::objects::code_kind::code_kind;
-use crate::src::objects::instance_type::{FIRST_JS_FUNCTION_TYPE, LAST_JS_FUNCTION_TYPE};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::utils::ostreams::StdoutStream;
 use crate::src::wasm::compilation_environment::{CompilationState, WireBytesStorage};
@@ -323,8 +323,8 @@ impl WasmWrapperGraphBuilder {
                 WasmGraphAssembler::HasInstanceTypeInRange(
                     &raw mut (*this).gasm_,
                     param,
-                    FIRST_JS_FUNCTION_TYPE,
-                    LAST_JS_FUNCTION_TYPE,
+                    instance_types::FIRST_JS_FUNCTION_TYPE,
+                    instance_types::LAST_JS_FUNCTION_TYPE,
                 ),
                 abort_reason::kUnexpectedInstanceType,
             );

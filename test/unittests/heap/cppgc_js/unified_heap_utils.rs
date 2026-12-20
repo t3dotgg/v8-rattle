@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/cppgc-js/unified-heap-utils.cc, test/unittests/heap/cppgc-js/unified-heap-utils.h
 
+use crate::instance_types;
 use crate::include::cppgc::common::embedder_stack_state;
 use crate::include::cppgc::heap::{Heap_SweepingType, heap_sweeping_type};
 use crate::include::v8_fast_api_calls::CFunction;
@@ -29,7 +30,6 @@ use crate::src::heap::heap::{EmbedderStackStateScope, Heap, embedder_stack_state
 use crate::src::objects::casting::Cast_JSObject_JSReceiver_Tagged;
 use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::JS_API_OBJECT_TYPE;
 use crate::src::objects::map::Map;
 use crate::src::sandbox::cppheap_pointer_tag::kTagForTesting;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
@@ -90,7 +90,7 @@ impl WrapperHelper {
         rt::check!(_cmp, V8_Fatal, c"wrappable_object == ReadWrappablePointer(isolate, instance)");
         let js_obj = Utils::OpenDirectHandle_Object_ptr(Local_Object::op_deref(&raw const instance), false);
         let _cmp = CmpEQImpl_InstanceType_InstanceType(
-            JS_API_OBJECT_TYPE,
+            instance_types::JS_API_OBJECT_TYPE,
             Map::instance_type(
                 HeapObject::map(js_obj.op_arrow().op_arrow().op_arrow() as *const HeapObject).op_arrow(),
             ),

@@ -5,6 +5,7 @@
 //
 // From src/compiler/heap-refs.cc, src/compiler/heap-refs.h
 
+use crate::instance_types;
 use crate::include::v8_fast_api_calls::{CFunction, CFunctionInfo};
 use crate::include::v8_internal::kBoundedSizeShift;
 use crate::include::v8_maybe::{Just_f64_148, Maybe_f64, Nothing_f64};
@@ -267,8 +268,7 @@ use crate::src::objects::instance_type::{
     IsWasmResumeData, IsWasmStackObject, IsWasmStringViewIter, IsWasmStruct, IsWasmSuspenderObject,
     IsWasmSuspendingObject, IsWasmTableObject, IsWasmTagObject, IsWasmTrustedInstanceData, IsWasmTypeInfo,
     IsWasmValueObject, IsWeakArrayList, IsWeakCell, IsWeakFixedArray, IsWeakHomomorphicFixedArray_InstanceType,
-    IsWithContext, JS_ARRAY_TYPE, JS_DETACHED_TYPED_ARRAY_TYPE, JS_OBJECT_PROTOTYPE_TYPE,
-    LAST_PRIMITIVE_HEAP_OBJECT_TYPE, ODDBALL_TYPE,
+    IsWithContext,
 };
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
@@ -1722,7 +1722,7 @@ pub unsafe fn IsReadOnlyLengthDescriptor(broker: *mut JSHeapBroker, jsarray_map:
 // doesn't make sense to do that here as part of every MapData construction.
 // Callers *must* take care to take the correct dependency themselves.
 pub unsafe fn SupportsFastArrayIteration(broker: *mut JSHeapBroker, map: MapRef) -> bool {
-    if MapRef::instance_type(&raw const map) != JS_ARRAY_TYPE
+    if MapRef::instance_type(&raw const map) != instance_types::JS_ARRAY_TYPE
         || !IsFastElementsKind(MapRef::elements_kind(&raw const map))
     {
         return false;
@@ -5400,7 +5400,7 @@ impl MapRef {
         if Self::has_indexed_interceptor(this) {
             return false;
         }
-        if Self::instance_type(this) == JS_DETACHED_TYPED_ARRAY_TYPE {
+        if Self::instance_type(this) == instance_types::JS_DETACHED_TYPED_ARRAY_TYPE {
             return false;
         }
         let kind = Self::elements_kind(this);
@@ -5529,7 +5529,7 @@ impl JSFunctionRef {
 
 impl MapRef {
     pub unsafe fn oddball_type(this: *const Self, broker: *mut JSHeapBroker) -> OddballType {
-        if Self::instance_type(this) != ODDBALL_TYPE {
+        if Self::instance_type(this) != instance_types::ODDBALL_TYPE {
             return oddball_type::kNone;
         }
         if ObjectRef::equals(&raw const (*this).base.base, JSHeapBroker::undefined_map(broker).base.base) {
@@ -5666,7 +5666,7 @@ impl MapRef {
     }
 
     pub unsafe fn IsPrimitiveMap(this: *const Self) -> bool {
-        Self::instance_type(this) <= LAST_PRIMITIVE_HEAP_OBJECT_TYPE
+        Self::instance_type(this) <= instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE
     }
 
     pub unsafe fn FindFieldOwner(
@@ -6614,7 +6614,7 @@ impl JSTypedArrayRef {
 
     pub unsafe fn length(this: *const Self, broker: *mut JSHeapBroker) -> usize {
         if MapRef::instance_type(&HeapObjectRef::map(&raw const (*this).base.base.base, broker))
-            == JS_DETACHED_TYPED_ARRAY_TYPE
+            == instance_types::JS_DETACHED_TYPED_ARRAY_TYPE
         {
             return 0;
         }
@@ -7777,7 +7777,7 @@ impl HeapObjectRef {
 }
 
 pub unsafe fn GetOddballType(isolate: *mut Isolate, map: Tagged_Map) -> OddballType {
-    if Map::instance_type(map.op_arrow()) != ODDBALL_TYPE {
+    if Map::instance_type(map.op_arrow()) != instance_types::ODDBALL_TYPE {
         return oddball_type::kNone;
     }
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
@@ -8592,7 +8592,7 @@ impl JSObjectRef {
 
     pub unsafe fn IsArrayOrObjectPrototype(this: *const Self, broker: *mut JSHeapBroker) -> bool {
         let map = HeapObjectRef::map(&raw const (*this).base.base, broker);
-        if MapRef::instance_type(&raw const map) == JS_OBJECT_PROTOTYPE_TYPE {
+        if MapRef::instance_type(&raw const map) == instance_types::JS_OBJECT_PROTOTYPE_TYPE {
             return true;
         }
         // Keep in sync with Isolate::IsInCreationContext:

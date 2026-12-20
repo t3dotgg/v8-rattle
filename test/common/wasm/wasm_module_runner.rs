@@ -38,6 +38,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::property_descriptor::PropertyDescriptor;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
+use crate::src::wasm::value_type::{kBottom, kF16, kF32, kF64, kI16, kI32, kI64, kI8, kRef, kRefNull, kS128, kTop, kVoid};
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
 use crate::src::wasm::wasm_result::ErrorThrower;
@@ -105,22 +106,29 @@ pub unsafe fn MakeDefaultArguments(
     DirectHandleVector_Object::ctor_Isolate(ret, isolate, param_count);
     let _arguments = rt::guard(ret);
     for i in 0..param_count {
-        match FunctionSig::GetParam(sig, i).base.kind() as i32 {
-            1 /* kI32 */ | 3 /* kF32 */ | 4 /* kF64 */ | 5 /* kS128 */ => {
+        match FunctionSig::GetParam(sig, i).base.kind() {
+            kI32 | kF32 | kF64 | kS128 => {
                 // Argument here for kS128 does not matter as we should error out before
                 // hitting this case.
-                *DirectHandleVector_Object::op_index(ret, i) = DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(Smi::FromInt(i as i32), isolate));
+                *DirectHandleVector_Object::op_index(ret, i) =
+                    DirectHandle_Object::new_Smi_DirectHandle_Smi(direct_handle_Smi(Smi::FromInt(i as i32), isolate));
             }
-            2 /* kI64 */ => {
-                *DirectHandleVector_Object::op_index(ret, i) = DirectHandle_Object::new_BigInt(BigInt::FromInt64_Isolate(isolate, i as isize, allocation_type::kYoung));
+            kI64 => {
+                *DirectHandleVector_Object::op_index(ret, i) = DirectHandle_Object::new_BigInt(
+                    BigInt::FromInt64_Isolate(isolate, i as isize, allocation_type::kYoung),
+                );
             }
-            10 /* kRefNull */ => {
-                *DirectHandleVector_Object::op_index(ret, i) = DirectHandle_Object::new_Null(FactoryBase_Factory::null_value(Isolate::factory(isolate) as *mut FactoryBase_Factory));
+            kRefNull => {
+                *DirectHandleVector_Object::op_index(ret, i) = DirectHandle_Object::new_Null(
+                    FactoryBase_Factory::null_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+                );
             }
-            9 /* kRef */ => {
-                *DirectHandleVector_Object::op_index(ret, i) = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory));
+            kRef => {
+                *DirectHandleVector_Object::op_index(ret, i) = DirectHandle_Object::new_Undefined(
+                    FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory),
+                );
             }
-            6 /* kI8 */ | 7 /* kI16 */ | 8 /* kF16 */ | 0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ => {
+            kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}

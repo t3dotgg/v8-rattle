@@ -34,7 +34,8 @@ use crate::src::objects::elements_kind::{
     PACKED_FROZEN_ELEMENTS, PACKED_NONEXTENSIBLE_ELEMENTS, PACKED_SEALED_ELEMENTS, PACKED_SMI_ELEMENTS,
 };
 use crate::src::objects::js_objects::JSObject;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f64_f64, CmpEQImpl_string_ref_string_ref};
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::shared::copies::src::base::logging::CmpEQImpl_string_ref_string_ref;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_8144_712_98144, __Cr_make_unique_c528_712_1c528, __Cr_unique_ptr_1604_b1604,
     __Cr_unique_ptr_a757_0a757, make_unique_43f6, make_unique_4a6c, make_unique_6823, make_unique_c305,

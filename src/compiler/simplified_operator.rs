@@ -30,7 +30,7 @@ use crate::src::compiler::heap_refs::{
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::compiler::node::{Node, NodeWrapper};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::{
     OpParameter_99d1, OpParameter_AllocateParameters, OpParameter_BigIntOperationHint,
     OpParameter_BigIntOperationParameters, OpParameter_CheckBoundsParameters, OpParameter_CheckFloat64HoleParameters,
@@ -33225,8 +33225,31 @@ impl SimplifiedOperatorBuilder {
 }
 
 pub unsafe fn IsCheckedWithFeedback(op: *const Operator) -> bool {
-    match Operator::opcode(op) {
-        293 /* kCheckNumber */ | 295 /* kCheckNumberFitsInt32 */ | 294 /* kCheckNumberOrUndefined */ | 298 /* kCheckSmi */ | 299 /* kCheckString */ | 300 /* kCheckStringOrStringWrapper */ | 301 /* kCheckStringOrOddball */ | 239 /* kCheckBigInt */ | 240 /* kCheckedBigIntToBigInt64 */ | 114 /* kCheckedInt32ToTaggedSigned */ | 115 /* kCheckedInt64ToInt32 */ | 117 /* kCheckedInt64ToTaggedSigned */ | 116 /* kCheckedInt64ToAdditiveSafeInteger */ | 133 /* kCheckedTaggedToArrayIndex */ | 131 /* kCheckedTaggedSignedToInt32 */ | 140 /* kCheckedTaggedToTaggedPointer */ | 139 /* kCheckedTaggedToTaggedSigned */ | 119 /* kCheckedUint32ToInt32 */ | 120 /* kCheckedUint32ToTaggedSigned */ | 122 /* kCheckedUint64ToInt32 */ | 127 /* kCheckedInt32ToUint64 */ | 128 /* kCheckedInt64ToUint64 */ | 123 /* kCheckedUint64ToInt64 */ | 124 /* kCheckedUint64ToTaggedSigned */ => true,
+    match Operator::opcode(op) as IrOpcode_Value {
+        IrOpcode::kCheckNumber
+        | IrOpcode::kCheckNumberFitsInt32
+        | IrOpcode::kCheckNumberOrUndefined
+        | IrOpcode::kCheckSmi
+        | IrOpcode::kCheckString
+        | IrOpcode::kCheckStringOrStringWrapper
+        | IrOpcode::kCheckStringOrOddball
+        | IrOpcode::kCheckBigInt
+        | IrOpcode::kCheckedBigIntToBigInt64
+        | IrOpcode::kCheckedInt32ToTaggedSigned
+        | IrOpcode::kCheckedInt64ToInt32
+        | IrOpcode::kCheckedInt64ToTaggedSigned
+        | IrOpcode::kCheckedInt64ToAdditiveSafeInteger
+        | IrOpcode::kCheckedTaggedToArrayIndex
+        | IrOpcode::kCheckedTaggedSignedToInt32
+        | IrOpcode::kCheckedTaggedToTaggedPointer
+        | IrOpcode::kCheckedTaggedToTaggedSigned
+        | IrOpcode::kCheckedUint32ToInt32
+        | IrOpcode::kCheckedUint32ToTaggedSigned
+        | IrOpcode::kCheckedUint64ToInt32
+        | IrOpcode::kCheckedInt32ToUint64
+        | IrOpcode::kCheckedInt64ToUint64
+        | IrOpcode::kCheckedUint64ToInt64
+        | IrOpcode::kCheckedUint64ToTaggedSigned => true,
         _ => false,
     }
 }

@@ -34,22 +34,24 @@ use crate::test_::common::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_TaskRunner_ptr, allocator_traits_allocator_TestEventListener_ptr,
     allocator_traits_allocator_TestInfo_ptr, allocator_traits_allocator_TestPartResult,
     allocator_traits_allocator_TestProperty, allocator_traits_allocator_TestSuite_ptr,
-    allocator_traits_allocator_TraceInfo, allocator_traits_allocator_path, allocator_traits_allocator_vector_EditType,
+    allocator_traits_allocator_TraceInfo, allocator_traits_allocator_path,
+    allocator_traits_allocator_variant_i32_string, allocator_traits_allocator_vector_EditType,
     allocator_traits_allocator_vector_f64, allocator_traits_b487, allocator_traits_c5f1, allocator_traits_cea6,
-    allocator_traits_db7a, allocator_traits_dcf4, allocator_traits_e249, allocator_traits_f9c6, allocator_traits_fee0,
+    allocator_traits_db7a, allocator_traits_dcf4, allocator_traits_e0e0, allocator_traits_e249, allocator_traits_f9c6,
+    allocator_traits_fee0,
 };
 use crate::test_::common::copies::lib::__memory::shared_ptr::{
     __shared_ptr_emplace_FuncData_allocator_FuncData, __shared_ptr_emplace_ManagedData_b81a,
-    __shared_ptr_emplace_TestResolver_7f9d, __shared_ptr_emplace_ddb2, __shared_ptr_pointer_Expectation_ptr_f419,
-    __shared_ptr_pointer_f09c, shared_ptr_ExpectationBase,
+    __shared_ptr_emplace_TestResolver_7f9d, __shared_ptr_emplace_ddb2, __shared_ptr_emplace_f0f1,
+    __shared_ptr_pointer_Expectation_ptr_f419, __shared_ptr_pointer_f09c, shared_ptr_ExpectationBase,
 };
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::test_::common::copies::lib::__new::allocate::{
-    __libcpp_allocate_066f, __libcpp_allocate_18ae, __libcpp_allocate_1f0d, __libcpp_allocate_4cfb,
-    __libcpp_allocate_4db2, __libcpp_allocate_4ddf, __libcpp_allocate_5ce6, __libcpp_allocate_5d03,
-    __libcpp_allocate_5ec3, __libcpp_allocate_618a, __libcpp_allocate_6254, __libcpp_allocate_67a2,
-    __libcpp_allocate_7745, __libcpp_allocate_8786, __libcpp_allocate_94de, __libcpp_allocate_9ff7,
-    __libcpp_allocate_EditType, __libcpp_allocate_Entry, __libcpp_allocate_Environment_ptr,
+    __libcpp_allocate_066f, __libcpp_allocate_1310, __libcpp_allocate_18ae, __libcpp_allocate_1f0d,
+    __libcpp_allocate_4cfb, __libcpp_allocate_4db2, __libcpp_allocate_4ddf, __libcpp_allocate_5ce6,
+    __libcpp_allocate_5d03, __libcpp_allocate_5ec3, __libcpp_allocate_618a, __libcpp_allocate_6254,
+    __libcpp_allocate_67a2, __libcpp_allocate_7745, __libcpp_allocate_8786, __libcpp_allocate_94de,
+    __libcpp_allocate_9ff7, __libcpp_allocate_EditType, __libcpp_allocate_Entry, __libcpp_allocate_Environment_ptr,
     __libcpp_allocate_ExpectationBase_ptr, __libcpp_allocate_Global_Context, __libcpp_allocate_TaskRunner_ptr,
     __libcpp_allocate_TestEventListener_ptr, __libcpp_allocate_TestInfo_ptr, __libcpp_allocate_TestPartResult,
     __libcpp_allocate_TestProperty, __libcpp_allocate_TestSuite_ptr, __libcpp_allocate_TraceInfo,
@@ -57,8 +59,9 @@ use crate::test_::common::copies::lib::__new::allocate::{
     __libcpp_allocate___tree_node_Expectation_void_ptr, __libcpp_allocate_b98c,
     __libcpp_allocate_const_ExpectationBase_ptr, __libcpp_allocate_e23a, __libcpp_allocate_eb56,
     __libcpp_allocate_pair_WasmValue_WasmValue, __libcpp_allocate_path, __libcpp_allocate_unique_ptr_SetupGlobalTask,
-    __libcpp_allocate_variant_WasmValue_PrintSymbol, __libcpp_allocate_vector_EditType, __libcpp_allocate_vector_f64,
-    __libcpp_deallocate_08d6, __libcpp_deallocate_0e44, __libcpp_deallocate_11b7, __libcpp_deallocate_1b0f,
+    __libcpp_allocate_variant_WasmValue_PrintSymbol, __libcpp_allocate_variant_i32_string,
+    __libcpp_allocate_vector_EditType, __libcpp_allocate_vector_f64, __libcpp_deallocate_08d6,
+    __libcpp_deallocate_0bde, __libcpp_deallocate_0e44, __libcpp_deallocate_11b7, __libcpp_deallocate_1b0f,
     __libcpp_deallocate_33f6, __libcpp_deallocate_4090, __libcpp_deallocate_58a2, __libcpp_deallocate_5cc0,
     __libcpp_deallocate_6050, __libcpp_deallocate_6d42, __libcpp_deallocate_6efb, __libcpp_deallocate_7bf0,
     __libcpp_deallocate_8246, __libcpp_deallocate_834f, __libcpp_deallocate_851e, __libcpp_deallocate_85df,
@@ -72,8 +75,8 @@ use crate::test_::common::copies::lib::__new::allocate::{
     __libcpp_deallocate_const_ExpectationBase_ptr, __libcpp_deallocate_const_void_ptr, __libcpp_deallocate_d67c,
     __libcpp_deallocate_d778, __libcpp_deallocate_pair_WasmValue_WasmValue, __libcpp_deallocate_path,
     __libcpp_deallocate_shared_ptr_ExpectationBase, __libcpp_deallocate_unique_ptr_SetupGlobalTask,
-    __libcpp_deallocate_variant_WasmValue_PrintSymbol, __libcpp_deallocate_vector_EditType,
-    __libcpp_deallocate_vector_f64,
+    __libcpp_deallocate_variant_WasmValue_PrintSymbol, __libcpp_deallocate_variant_i32_string,
+    __libcpp_deallocate_vector_EditType, __libcpp_deallocate_vector_f64,
 };
 use crate::test_::common::copies::lib::__tree::{
     __tree_node_050a, __tree_node_1b90, __tree_node_4bde, __tree_node_505a, __tree_node_6795,
@@ -82,7 +85,7 @@ use crate::test_::common::copies::lib::__tree::{
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
 use crate::test_::common::copies::lib::__vector::vector::vector_EditType;
 use crate::test_::common::copies::lib::list::{__list_node_pair_i8_const_i8_ptr_void_ptr, __list_node_vector_u16_void_ptr};
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::test_::inspector::task_runner::TaskRunner;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -157,6 +160,12 @@ pub struct allocator___list_node_vector_u16_void_ptr {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct allocator_a1d9 {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct allocator_f4e8 {
     pub _empty: u8,
 }
 
@@ -265,6 +274,12 @@ pub struct allocator_shared_ptr_ExpectationBase {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct allocator_unique_ptr_SetupGlobalTask {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct allocator_variant_i32_string {
     pub _empty: u8,
 }
 
@@ -384,6 +399,12 @@ pub struct allocator_Entry {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct allocator_AsyncFuzzerResolver {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct allocator_TestResolver {
     pub _empty: u8,
 }
@@ -403,6 +424,11 @@ pub struct allocator_ManagedData {
 impl allocator_a1d9 {
     #[inline]
     pub unsafe fn new_FrontendChannelImpl(p1: allocator_FrontendChannelImpl) -> Self { Self { _empty: 0 } }
+}
+
+impl allocator_f4e8 {
+    #[inline]
+    pub unsafe fn new_AsyncFuzzerResolver(p1: allocator_AsyncFuzzerResolver) -> Self { Self { _empty: 0 } }
 }
 
 impl allocator_1f49 {
@@ -527,6 +553,16 @@ impl allocator_a1d9 {
             __throw_bad_array_new_length();
         }
         __libcpp_allocate_618a(__n, align_of::<__shared_ptr_emplace_ddb2>())
+    }
+}
+
+impl allocator_f4e8 {
+    #[inline]
+    pub unsafe fn allocate(this: *mut Self, __n: usize) -> *mut __shared_ptr_emplace_f0f1 {
+        if __n > allocator_traits_e0e0::max_size_06d2(*this) {
+            __throw_bad_array_new_length();
+        }
+        __libcpp_allocate_1310(__n, align_of::<__shared_ptr_emplace_f0f1>())
     }
 }
 
@@ -677,6 +713,16 @@ impl allocator_unique_ptr_SetupGlobalTask {
             __throw_bad_array_new_length();
         }
         __libcpp_allocate_unique_ptr_SetupGlobalTask(__n, align_of::<unique_ptr_SetupGlobalTask>())
+    }
+}
+
+impl allocator_variant_i32_string {
+    #[inline]
+    pub unsafe fn allocate(this: *mut Self, __n: usize) -> *mut variant_i32_string {
+        if __n > allocator_traits_allocator_variant_i32_string::max_size_allocator_variant_i32_string_0(*this) {
+            __throw_bad_array_new_length();
+        }
+        __libcpp_allocate_variant_i32_string(__n, align_of::<variant_i32_string>())
     }
 }
 
@@ -950,6 +996,13 @@ impl allocator_a1d9 {
     }
 }
 
+impl allocator_f4e8 {
+    #[inline]
+    pub unsafe fn deallocate(this: *mut Self, __p: *mut __shared_ptr_emplace_f0f1, __n: usize) {
+        __libcpp_deallocate_0bde(__p, __n, align_of::<__shared_ptr_emplace_f0f1>());
+    }
+}
+
 impl allocator_1f49 {
     #[inline]
     pub unsafe fn deallocate(this: *mut Self, __p: *mut __shared_ptr_emplace_TestResolver_7f9d, __n: usize) {
@@ -1073,6 +1126,13 @@ impl allocator_unique_ptr_SetupGlobalTask {
     #[inline]
     pub unsafe fn deallocate(this: *mut Self, __p: *mut unique_ptr_SetupGlobalTask, __n: usize) {
         __libcpp_deallocate_unique_ptr_SetupGlobalTask(__p, __n, align_of::<unique_ptr_SetupGlobalTask>());
+    }
+}
+
+impl allocator_variant_i32_string {
+    #[inline]
+    pub unsafe fn deallocate(this: *mut Self, __p: *mut variant_i32_string, __n: usize) {
+        __libcpp_deallocate_variant_i32_string(__p, __n, align_of::<variant_i32_string>());
     }
 }
 

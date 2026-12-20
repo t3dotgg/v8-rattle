@@ -4,6 +4,7 @@
 //
 // From src/compiler/property-access-builder.cc, src/compiler/property-access-builder.h
 
+use crate::instance_types;
 use crate::include::v8_internal::kExternalPointerNullTag;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::SharedFlag;
@@ -38,7 +39,6 @@ use crate::src::handles::maybe_handles::MaybeHandle_Name;
 use crate::src::objects::elements_kind::{
     FAST_STRING_WRAPPER_ELEMENTS, IsRabGsabTypedArrayElementsKind, SLOW_STRING_WRAPPER_ELEMENTS,
 };
-use crate::src::objects::instance_type::HEAP_NUMBER_TYPE;
 use crate::src::objects::property_details::{Representation, property_kind};
 use crate::src::sandbox::trusted_pointer_tag::kTrustedPointerNullTag;
 use crate::src::zone::zone_compact_set::ZoneCompactSet_MapRef;
@@ -96,7 +96,7 @@ pub unsafe fn HasOnlyNonResizableTypedArrayMaps(broker: *mut JSHeapBroker, maps:
 
 pub unsafe fn HasOnlyNumberMaps(broker: *mut JSHeapBroker, maps: *const ZoneVector_MapRef) -> bool {
     for map in rt::values(ZoneVector_MapRef::begin_const(maps), ZoneVector_MapRef::end_const(maps)) {
-        if MapRef::instance_type(&raw const map) != HEAP_NUMBER_TYPE {
+        if MapRef::instance_type(&raw const map) != instance_types::HEAP_NUMBER_TYPE {
             return false;
         }
     }

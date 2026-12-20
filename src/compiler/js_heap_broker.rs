@@ -5,6 +5,7 @@
 //
 // From src/compiler/js-heap-broker-inl.h, src/compiler/js-heap-broker.cc, src/compiler/js-heap-broker.h
 
+use crate::instance_types;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
@@ -84,7 +85,6 @@ use crate::src::copies::lib::unordered_map::{
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRoot;
 use crate::src::handles::handles::{
     DirectHandle_JSObject, DirectHandle_Map, DirectHandle_MegaDomHandler, DirectHandle_NativeContext,
     DirectHandle_Object, Handle_4efa, Handle_5bfd, Handle_7884, Handle_9ed8, Handle_AllocationSite,
@@ -153,7 +153,6 @@ use crate::src::objects::feedback_vector::{
     feedback_slot_kind,
 };
 use crate::src::objects::heap_object::{IsJSFunction_Tagged_HeapObject, IsPropertyCell};
-use crate::src::objects::instance_type::JS_PROXY_TYPE;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::map::Map;
 use crate::src::objects::map_updater::MapUpdater;
@@ -195,7 +194,7 @@ impl JSHeapBroker {
     pub unsafe fn FindRootIndex(this: *mut Self, object: HeapObjectRef) -> optional_RootIndex {
         let mut raw_obj: Tagged_HeapObject = HeapObjectRef::object(&raw const object).op_deref();
         let known_in_ro_space: bool = TaggedImpl_1_usize::IsInMainCageBase(&raw mut raw_obj.base)
-            && raw_obj.base.ptr() as u32 <= StaticReadOnlyRoot::kLastAllocatedRoot;
+            && raw_obj.base.ptr() as u32 <= crate::static_roots::LastAllocatedRoot;
         // No root constant is a JSReceiver, and no JSReceiver is in RO space.
         if !known_in_ro_space && ObjectRef::IsJSReceiver(&raw const object.base) {
             return optional_RootIndex::new();
@@ -10966,7 +10965,7 @@ impl JSHeapBroker {
         if name.has_value() {
             if mode == access_mode::kLoad
                 && ZoneVector_MapRef::size(&raw const maps) == 1
-                && MapRef::instance_type(ZoneVector_MapRef::op_index(&raw mut maps, 0)) == JS_PROXY_TYPE
+                && MapRef::instance_type(ZoneVector_MapRef::op_index(&raw mut maps, 0)) == instance_types::JS_PROXY_TYPE
                 && (*ZoneVector_OptionalObjectRef::op_index(&raw mut handlers, 0)).has_value()
                 && ObjectRef::IsDataHandler(&(*ZoneVector_OptionalObjectRef::op_index(&raw mut handlers, 0)).value())
             {

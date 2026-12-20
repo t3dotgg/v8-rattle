@@ -4,6 +4,7 @@
 //
 // From test/unittests/profiler/heap-snapshot-unittest.cc
 
+use crate::instance_types;
 use crate::imports::{
     Json_ctor_Value_ref_e9d08, Json_ctor_e4e80, Json_size_const, ctor_ValueType, newCharReader, op_index, strcmp,
     strncmp,
@@ -65,10 +66,7 @@ use crate::src::objects::casting::{
     Cast_Script_HeapObject_Tagged, Cast_Script_Object_Tagged,
 };
 use crate::src::objects::heap_object::{HeapObject, IsScript};
-use crate::src::objects::instance_type::{
-    BLOCK_CONTEXT_TYPE, CATCH_CONTEXT_TYPE, EVAL_CONTEXT_TYPE, FUNCTION_CONTEXT_TYPE, InstanceType,
-    NATIVE_CONTEXT_TYPE, SCRIPT_CONTEXT_TYPE, WASM_STRUCT_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_collection::JSWeakCollection;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::name::Name;
@@ -7642,7 +7640,7 @@ impl HeapSnapshotTest_FunctionContextVariables_Test {
         let func_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
             func_context_entry,
-            FUNCTION_CONTEXT_TYPE,
+            instance_types::FUNCTION_CONTEXT_TYPE,
             c"FUNCTION_CONTEXT_TYPE".as_ptr(),
             FUNCTION_SCOPE,
             c"FUNCTION_SCOPE".as_ptr(),
@@ -7806,7 +7804,7 @@ impl HeapSnapshotTest_BlockContextVariables_Test {
         let block_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
             block_context_entry,
-            BLOCK_CONTEXT_TYPE,
+            instance_types::BLOCK_CONTEXT_TYPE,
             c"BLOCK_CONTEXT_TYPE".as_ptr(),
             BLOCK_SCOPE,
             c"BLOCK_SCOPE".as_ptr(),
@@ -7970,7 +7968,7 @@ impl HeapSnapshotTest_CatchContextVariables_Test {
         let catch_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
             catch_context_entry,
-            CATCH_CONTEXT_TYPE,
+            instance_types::CATCH_CONTEXT_TYPE,
             c"CATCH_CONTEXT_TYPE".as_ptr(),
             CATCH_SCOPE,
             c"CATCH_SCOPE".as_ptr(),
@@ -8135,7 +8133,7 @@ impl HeapSnapshotTest_SloppyEvalContextVariables_Test {
         let eval_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
             eval_context_entry,
-            EVAL_CONTEXT_TYPE,
+            instance_types::EVAL_CONTEXT_TYPE,
             c"EVAL_CONTEXT_TYPE".as_ptr(),
             EVAL_SCOPE,
             c"EVAL_SCOPE".as_ptr(),
@@ -8300,7 +8298,7 @@ impl HeapSnapshotTest_ForOfLoopBlockContextVariables_Test {
         let block_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
             block_context_entry,
-            BLOCK_CONTEXT_TYPE,
+            instance_types::BLOCK_CONTEXT_TYPE,
             c"BLOCK_CONTEXT_TYPE".as_ptr(),
             BLOCK_SCOPE,
             c"BLOCK_SCOPE".as_ptr(),
@@ -8473,7 +8471,7 @@ impl HeapSnapshotTest_NativeContextGlobalVariable_Test {
         );
         AssertContextType(
             native_context_entry,
-            NATIVE_CONTEXT_TYPE,
+            instance_types::NATIVE_CONTEXT_TYPE,
             c"NATIVE_CONTEXT_TYPE".as_ptr(),
             SCRIPT_SCOPE,
             c"SCRIPT_SCOPE".as_ptr(),
@@ -8695,7 +8693,7 @@ impl HeapSnapshotTest_ScriptContextVariables_Test {
         let script_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
             script_context_entry,
-            SCRIPT_CONTEXT_TYPE,
+            instance_types::SCRIPT_CONTEXT_TYPE,
             c"SCRIPT_CONTEXT_TYPE".as_ptr(),
             SCRIPT_SCOPE,
             c"SCRIPT_SCOPE".as_ptr(),
@@ -8844,7 +8842,7 @@ impl HeapSnapshotTest_ScriptContextVariables_Test {
         let native_context_entry = HeapGraphEdge::to(previous_edge) as *const HeapEntry;
         AssertContextType(
             native_context_entry,
-            NATIVE_CONTEXT_TYPE,
+            instance_types::NATIVE_CONTEXT_TYPE,
             c"NATIVE_CONTEXT_TYPE".as_ptr(),
             SCRIPT_SCOPE,
             c"SCRIPT_SCOPE".as_ptr(),
@@ -9511,7 +9509,7 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
             desc_type,
             struct_canon_index,
             WasmStruct::Size(struct_type),
-            WASM_STRUCT_TYPE,
+            instance_types::WASM_STRUCT_TYPE,
             struct_map,
             1,
             desc_map,

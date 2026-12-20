@@ -32,7 +32,7 @@ use crate::src::copies::lib::__algorithm::find_if::{
     __Cr_find_if___wrap_iter_f64_ptr_Lambda_ref___wrap_iter_f64_ptr___wrap_iter_f64_ptr_Lambda__cbd28, find_if_1878,
     find_if_1a40, find_if_22d1, find_if_2c6a, find_if_360a, find_if_5ee7, find_if_6b5f, find_if_7bac,
     find_if_MapRef_ptr_Lambda_ref, find_if_SpillRange_ptr_ptr_Lambda_ref, find_if___wrap_iter_i8_ptr_Lambda_ref,
-    find_if_af9a, find_if_ba12, find_if_d043, find_if_f6fc,
+    find_if_af9a, find_if_ba12, find_if_c6cb, find_if_d043,
 };
 use crate::src::copies::lib::__iterator::reverse_iterator::{op_ne_a78c, reverse_iterator___wrap_iter_PreFinalizer_ptr};
 use crate::src::copies::lib::__iterator::wrap_iter::{
@@ -107,19 +107,19 @@ pub unsafe fn remove_if___wrap_iter_i8_ptr_Lambda(
 }
 
 #[inline]
-pub unsafe fn remove_if_5896(
+pub unsafe fn remove_if_a984(
     mut __first: __wrap_iter_eba5,
     __last: __wrap_iter_eba5,
     mut __pred: Isolate_CompactMicrotaskQueues_Lambda,
 ) -> __wrap_iter_eba5 {
-    __first = find_if_f6fc(__first, __last, &raw mut __pred);
+    __first = find_if_c6cb(__first, __last, &raw mut __pred);
     if !op_eq___wrap_iter_eba5_ref(__first, __last) {
         let mut i = __first;
         while !{
             let p_1 = __wrap_iter_eba5::op_inc(&raw mut i) as *const __wrap_iter_eba5;
             op_eq___wrap_iter_eba5_ref(*p_1, __last)
         } {
-            if !Isolate_CompactMicrotaskQueues_Lambda::call_5312(&raw const __pred, i.op_deref()) {
+            if !Isolate_CompactMicrotaskQueues_Lambda::call_6832(&raw const __pred, i.op_deref()) {
                 BasicPersistent_MicrotaskQueue_1c92::op_assign(__first.op_deref(), i.op_deref());
                 __wrap_iter_eba5::op_inc(&raw mut __first);
             }

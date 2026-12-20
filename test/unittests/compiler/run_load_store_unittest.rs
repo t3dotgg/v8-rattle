@@ -22,10 +22,10 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi};
 use crate::src::utils::memcopy::MemCopy;
 use crate::test_::common::call_tester::{CallHelper_i32, CallHelper_u32, CallHelper_usize};
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::shared::copies::src::base::logging::{
-    CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpEQImpl_f32_f32, CmpEQImpl_f64_f64, CmpEQImpl_i32_i16,
-    CmpNEImpl_isize_isize,
+    CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpEQImpl_i32_i16, CmpNEImpl_isize_isize,
 };
 use crate::test_::unittests::compiler::codegen_tester::{
     BufferedRawMachineAssemblerTester_Tagged_HeapObject, BufferedRawMachineAssemblerTester_Tagged_Object,

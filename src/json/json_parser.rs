@@ -7394,7 +7394,7 @@ impl JsonParser_u8 {
         start: *const u8,
     ) -> bool {
         let end = (*this).end_;
-        let kOptions = parse_options { format: chars_format_::json, decimal_point: 46, base: 10 };
+        let kOptions = parse_options { format: chars_format_::json, decimal_point: b'.' as i8, base: 10 };
         let res = from_chars_advanced_f64_i8_i8_ptr(start as *const i8, end as *const i8, result_double, kOptions);
         if res.ec != errc_::invalid_argument {
             let cursor = res.ptr as *const u8;
@@ -7422,7 +7422,7 @@ impl JsonParser_u16 {
         start: *const u16,
     ) -> bool {
         let end = (*this).end_;
-        let kOptions = parse_options_t_u16 { format: chars_format_::json, decimal_point: 46, base: 10 };
+        let kOptions = parse_options_t_u16 { format: chars_format_::json, decimal_point: b'.' as u16, base: 10 };
         let res = from_chars_advanced_f64_u16_u16_ptr(start, end, result_double, kOptions);
         if res.ec != errc_::invalid_argument {
             let cursor = res.ptr;

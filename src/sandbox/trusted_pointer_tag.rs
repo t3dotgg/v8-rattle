@@ -4,19 +4,13 @@
 //
 // From src/sandbox/trusted-pointer-tag.h
 
+use crate::instance_types;
 use crate::src::base::bits::IsPowerOfTwo_i32;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::copies::base::bits::IsPowerOfTwo_TrustedPointerTag;
 use crate::src::copies::include::v8_internal::TrustedPointerTagRange;
-use crate::src::objects::instance_type::{
-    ATOM_REG_EXP_DATA_TYPE, BYTECODE_ARRAY_TYPE, CODE_TYPE, DEBUG_INFO_TYPE, INTERPRETER_DATA_TYPE,
-    IR_REG_EXP_DATA_TYPE, InstanceType, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
-    UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE, UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, WASM_CAPI_FUNCTION_DATA_TYPE, WASM_DISPATCH_TABLE_TYPE,
-    WASM_EXPORTED_FUNCTION_DATA_TYPE, WASM_FUNCTION_DATA_TYPE, WASM_INTERNAL_FUNCTION_TYPE, WASM_SUSPENDER_OBJECT_TYPE,
-    WASM_TRUSTED_INSTANCE_DATA_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 
 pub const kTrustedPointerTableTagMask: usize = 0xfe00_0000_0000_0000;
 
@@ -86,18 +80,22 @@ pub unsafe fn ComputeUntaggingMaskForFastTrustedPointerTag(tag_range: TrustedPoi
     !((tag_range.last as usize).wrapping_shl(kTrustedPointerTableTagShift as u32) | kTrustedPointerTableMarkBit)
 }
 
-pub const kAllSharedTrustedPointerTags: TrustedPointerTagRange = TrustedPointerTagRange { first: 1, last: 2 };
+pub const kAllSharedTrustedPointerTags: TrustedPointerTagRange =
+    TrustedPointerTagRange { first: kFirstSharedTrustedPointerTag, last: kLastSharedTrustedPointerTag };
 
 pub const kAllTrustedPointerTags: TrustedPointerTagRange =
-    TrustedPointerTagRange { first: 1, last: kLastTrustedPointerFastTag };
+    TrustedPointerTagRange { first: kFirstSharedTrustedPointerTag, last: kLastTrustedPointerFastTag };
 
 pub const kAllTrustedPointerTagsIncludingUnpublished: TrustedPointerTagRange =
-    TrustedPointerTagRange { first: 1, last: kUnpublishedTrustedPointerTag };
+    TrustedPointerTagRange { first: kFirstSharedTrustedPointerTag, last: kUnpublishedTrustedPointerTag };
 
-pub const kWasmFunctionDataTrustedPointerTagRange: TrustedPointerTagRange =
-    TrustedPointerTagRange { first: 8, last: kWasmCapiFunctionDataTrustedPointerTag };
+pub const kWasmFunctionDataTrustedPointerTagRange: TrustedPointerTagRange = TrustedPointerTagRange {
+    first: kWasmExportedFunctionDataTrustedPointerTag,
+    last: kWasmCapiFunctionDataTrustedPointerTag,
+};
 
-pub const kSFITrustedDataTrustedPointerRange: TrustedPointerTagRange = TrustedPointerTagRange { first: 8, last: 13 };
+pub const kSFITrustedDataTrustedPointerRange: TrustedPointerTagRange =
+    TrustedPointerTagRange { first: kFirstSFITrustedDataTag, last: kLastSFITrustedDataTag };
 
 #[inline(always)]
 pub unsafe fn IsSharedTrustedPointerType(tag_range: TrustedPointerTagRange) -> bool {
@@ -116,42 +114,42 @@ pub unsafe fn ExternalPointerCanBeEmpty(tag_range: TrustedPointerTagRange) -> bo
 #[inline(always)]
 pub unsafe fn TrustedPointerTagFromInstanceType(instance_type: InstanceType, shared: SharedFlag) -> TrustedPointerTag {
     match instance_type {
-        CODE_TYPE => kCodeTrustedPointerTag,
-        BYTECODE_ARRAY_TYPE => kBytecodeArrayTrustedPointerTag,
-        INTERPRETER_DATA_TYPE => kInterpreterDataTrustedPointerTag,
-        DEBUG_INFO_TYPE => kDebugInfoTrustedPointerTag,
-        UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE
-        | UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE
-        | UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE
-        | UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
+        instance_types::CODE_TYPE => kCodeTrustedPointerTag,
+        instance_types::BYTECODE_ARRAY_TYPE => kBytecodeArrayTrustedPointerTag,
+        instance_types::INTERPRETER_DATA_TYPE => kInterpreterDataTrustedPointerTag,
+        instance_types::DEBUG_INFO_TYPE => kDebugInfoTrustedPointerTag,
+        instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE
+        | instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE
+        | instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE
+        | instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
             // TODO(saelo): Consider adding support for inheritance hierarchies in
             // our tag checking mechanism.
             kUncompiledDataTrustedPointerTag
         }
-        ATOM_REG_EXP_DATA_TYPE | IR_REG_EXP_DATA_TYPE => {
+        instance_types::ATOM_REG_EXP_DATA_TYPE | instance_types::IR_REG_EXP_DATA_TYPE => {
             // TODO(saelo): Consider adding support for inheritance hierarchies in
             // our tag checking mechanism.
             kRegExpDataTrustedPointerTag
         }
-        WASM_DISPATCH_TABLE_TYPE => {
+        instance_types::WASM_DISPATCH_TABLE_TYPE => {
             if *SharedFlag::to_bool_ref(&raw const shared) {
                 kSharedWasmDispatchTableTrustedPointerTag
             } else {
                 kWasmDispatchTableTrustedPointerTag
             }
         }
-        WASM_TRUSTED_INSTANCE_DATA_TYPE => {
+        instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => {
             if *SharedFlag::to_bool_ref(&raw const shared) {
                 kSharedWasmTrustedInstanceDataTrustedPointerTag
             } else {
                 kWasmTrustedInstanceDataTrustedPointerTag
             }
         }
-        WASM_INTERNAL_FUNCTION_TYPE => kWasmInternalFunctionTrustedPointerTag,
-        WASM_SUSPENDER_OBJECT_TYPE => kWasmSuspenderTrustedPointerTag,
-        WASM_FUNCTION_DATA_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
-        WASM_EXPORTED_FUNCTION_DATA_TYPE => kWasmExportedFunctionDataTrustedPointerTag,
-        WASM_CAPI_FUNCTION_DATA_TYPE => kWasmCapiFunctionDataTrustedPointerTag,
+        instance_types::WASM_INTERNAL_FUNCTION_TYPE => kWasmInternalFunctionTrustedPointerTag,
+        instance_types::WASM_SUSPENDER_OBJECT_TYPE => kWasmSuspenderTrustedPointerTag,
+        instance_types::WASM_FUNCTION_DATA_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
+        instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => kWasmExportedFunctionDataTrustedPointerTag,
+        instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => kWasmCapiFunctionDataTrustedPointerTag,
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }

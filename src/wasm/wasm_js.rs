@@ -4,6 +4,7 @@
 //
 // From src/wasm/wasm-js.cc, src/wasm/wasm-js.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_callbacks::wasm_async_success;
 use crate::include::v8_data::{Data, FixedArray};
@@ -121,11 +122,7 @@ use crate::src::objects::heap_object::{
     HeapObject, IsJSFunction, IsJSObject, IsJSReceiver, IsString, IsWasmExceptionPackage, IsWasmGlobalObject,
     IsWasmInstanceObject, IsWasmMemoryObject, IsWasmModuleObject, IsWasmTableObject, IsWasmTagObject,
 };
-use crate::src::objects::instance_type::{
-    InstanceType, WASM_EXCEPTION_PACKAGE_TYPE, WASM_GLOBAL_OBJECT_TYPE, WASM_INSTANCE_OBJECT_TYPE,
-    WASM_MEMORY_OBJECT_TYPE, WASM_MODULE_OBJECT_TYPE, WASM_SUSPENDING_OBJECT_TYPE, WASM_TABLE_OBJECT_TYPE,
-    WASM_TAG_OBJECT_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalObject, JSObject, JSReceiver};
@@ -4497,20 +4494,21 @@ pub unsafe fn WebAssemblyExceptionGetArgImpl(info: *const FunctionCallbackInfo_V
     let mut decode_index: u32 = 0;
     // Since the bounds check above passed, the cast to int is safe.
     for i in 0..index as i32 {
-        match Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, i as usize).base.kind() as i32 {
-            1 /* kI32 */ | 3 /* kF32 */ => {
+        match Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, i as usize).base.kind()
+        {
+            kI32 | kF32 => {
                 decode_index = decode_index.wrapping_add(2);
             }
-            2 /* kI64 */ | 4 /* kF64 */ => {
+            kI64 | kF64 => {
                 decode_index = decode_index.wrapping_add(4);
             }
-            9 /* kRef */ | 10 /* kRefNull */ => {
+            kRef | kRefNull => {
                 decode_index = decode_index.wrapping_add(1);
             }
-            5 /* kS128 */ => {
+            kS128 => {
                 decode_index = decode_index.wrapping_add(8);
             }
-            6 /* kI8 */ | 7 /* kI16 */ | 8 /* kF16 */ | 0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ => {
+            kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}
@@ -4518,37 +4516,57 @@ pub unsafe fn WebAssemblyExceptionGetArgImpl(info: *const FunctionCallbackInfo_V
     }
     // Decode the value at {decode_index}.
     let mut return_value = FunctionCallbackInfo_Value::GetReturnValue(info);
-    match Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, index as usize).base.kind() as i32 {
-        1 /* kI32 */ => {
+    match Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, index as usize).base.kind()
+    {
+        kI32 => {
             let mut u32_bits: u32 = 0;
             DecodeI32ExceptionValue(values, &raw mut decode_index, &raw mut u32_bits);
             ReturnValue_Value::Set_i32(&raw mut return_value, u32_bits as i32);
         }
-        2 /* kI64 */ => {
+        kI64 => {
             let mut u64_bits: usize = 0;
             DecodeI64ExceptionValue(values, &raw mut decode_index, &raw mut u64_bits);
-            ReturnValue_Value::Set_BigInt(&raw mut return_value, Utils::ToLocal_Handle_BigInt(BigInt::FromInt64_Isolate(*isolate, u64_bits as isize, allocation_type::kYoung)));
+            ReturnValue_Value::Set_BigInt(
+                &raw mut return_value,
+                Utils::ToLocal_Handle_BigInt(BigInt::FromInt64_Isolate(
+                    *isolate,
+                    u64_bits as isize,
+                    allocation_type::kYoung,
+                )),
+            );
         }
-        3 /* kF32 */ => {
+        kF32 => {
             let mut f32_bits: u32 = 0;
             DecodeI32ExceptionValue(values, &raw mut decode_index, &raw mut f32_bits);
             ReturnValue_Value::Set(&raw mut return_value, bit_cast_f32_u32(&raw const f32_bits) as f64);
         }
-        4 /* kF64 */ => {
+        kF64 => {
             let mut f64_bits: usize = 0;
             DecodeI64ExceptionValue(values, &raw mut decode_index, &raw mut f64_bits);
             ReturnValue_Value::Set(&raw mut return_value, bit_cast_f64_usize(&raw const f64_bits));
         }
-        9 /* kRef */ | 10 /* kRefNull */ => {
-            let obj = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(TaggedArrayBase_FixedArray_Object::get(values.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object, decode_index), *isolate);
-            if !WasmObjectToJSReturnValue(&raw mut return_value, obj, Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, index as usize).base, *isolate, thrower) {
+        kRef | kRefNull => {
+            let obj = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                TaggedArrayBase_FixedArray_Object::get(
+                    values.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    decode_index,
+                ),
+                *isolate,
+            );
+            if !WasmObjectToJSReturnValue(
+                &raw mut return_value,
+                obj,
+                Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, index as usize).base,
+                *isolate,
+                thrower,
+            ) {
                 return;
             }
         }
-        5 /* kS128 */ => {
+        kS128 => {
             ErrorThrower::TypeError(thrower, c"Invalid type v128".as_ptr(), rt::va!());
         }
-        6 /* kI8 */ | 7 /* kI16 */ | 8 /* kF16 */ | 0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ => {
+        kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         _ => {}
@@ -5233,7 +5251,7 @@ impl WasmJs {
             isolate,
             instance_constructor,
             Context::WASM_INSTANCE_CONSTRUCTOR_INDEX,
-            WASM_INSTANCE_OBJECT_TYPE,
+            instance_types::WASM_INSTANCE_OBJECT_TYPE,
             WasmInstanceObject::kHeaderSize,
             c"WebAssembly.Instance".as_ptr(),
             0,
@@ -5246,7 +5264,7 @@ impl WasmJs {
             isolate,
             table_constructor,
             Context::WASM_TABLE_CONSTRUCTOR_INDEX,
-            WASM_TABLE_OBJECT_TYPE,
+            instance_types::WASM_TABLE_OBJECT_TYPE,
             WasmTableObject::kHeaderSize,
             c"WebAssembly.Table".as_ptr(),
             0,
@@ -5283,7 +5301,7 @@ impl WasmJs {
             isolate,
             memory_constructor,
             Context::WASM_MEMORY_CONSTRUCTOR_INDEX,
-            WASM_MEMORY_OBJECT_TYPE,
+            instance_types::WASM_MEMORY_OBJECT_TYPE,
             WasmMemoryObject::kHeaderSize,
             c"WebAssembly.Memory".as_ptr(),
             0,
@@ -5320,7 +5338,7 @@ impl WasmJs {
             isolate,
             global_constructor,
             Context::WASM_GLOBAL_CONSTRUCTOR_INDEX,
-            WASM_GLOBAL_OBJECT_TYPE,
+            instance_types::WASM_GLOBAL_OBJECT_TYPE,
             WasmGlobalObject::kHeaderSize,
             c"WebAssembly.Global".as_ptr(),
             0,
@@ -5346,7 +5364,7 @@ impl WasmJs {
             isolate,
             tag_constructor,
             Context::WASM_TAG_CONSTRUCTOR_INDEX,
-            WASM_TAG_OBJECT_TYPE,
+            instance_types::WASM_TAG_OBJECT_TYPE,
             WasmTagObject::kHeaderSize,
             c"WebAssembly.Tag".as_ptr(),
             0,
@@ -5380,7 +5398,7 @@ impl WasmJs {
             isolate,
             exception_constructor,
             Context::WASM_EXCEPTION_CONSTRUCTOR_INDEX,
-            WASM_EXCEPTION_PACKAGE_TYPE,
+            instance_types::WASM_EXCEPTION_PACKAGE_TYPE,
             WasmExceptionPackage::kSize,
             c"WebAssembly.Exception".as_ptr(),
             WasmExceptionPackage::kInObjectFieldCount as i32,
@@ -5531,7 +5549,7 @@ impl WasmJs {
             isolate,
             module_constructor,
             Context::WASM_MODULE_CONSTRUCTOR_INDEX,
-            WASM_MODULE_OBJECT_TYPE,
+            instance_types::WASM_MODULE_OBJECT_TYPE,
             WasmModuleObject::kHeaderSize,
             c"WebAssembly.Module".as_ptr(),
             0,
@@ -5777,7 +5795,7 @@ impl WasmJs {
             isolate,
             suspending_constructor,
             Context::WASM_SUSPENDING_CONSTRUCTOR_INDEX,
-            WASM_SUSPENDING_OBJECT_TYPE,
+            instance_types::WASM_SUSPENDING_OBJECT_TYPE,
             WasmSuspendingObject::kHeaderSize,
             c"WebAssembly.Suspending".as_ptr(),
             0,

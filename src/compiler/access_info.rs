@@ -4,6 +4,7 @@
 //
 // From src/compiler/access-info.cc, src/compiler/access-info.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_maybe::{Just_ElementsKind, Maybe_ElementsKind, Nothing_ElementsKind};
 use crate::include::v8_source_location::SourceLocation;
@@ -65,10 +66,7 @@ use crate::src::objects::hash_table::{
     HashTableBase, HashTable_NameDictionary_bcd9, ObjectHashTableBase_ObjectHashTable_cadf,
 };
 use crate::src::objects::heap_object::{IsAccessorPair, IsJSFunction};
-use crate::src::objects::instance_type::{
-    IsWasmObject_InstanceType, JS_DEFERRED_MODULE_NAMESPACE_TYPE, JS_MODULE_NAMESPACE_TYPE,
-    LAST_PRIMITIVE_HEAP_OBJECT_TYPE,
-};
+use crate::src::objects::instance_type::IsWasmObject_InstanceType;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
@@ -113,7 +111,7 @@ pub unsafe fn CanInlinePropertyAccess(map: MapRef, access_mode: AccessMode) -> b
     if IsBooleanMap(MapRef::object(&raw const map).op_deref()) {
         return true;
     }
-    if MapRef::instance_type(&raw const map) < LAST_PRIMITIVE_HEAP_OBJECT_TYPE {
+    if MapRef::instance_type(&raw const map) < instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE {
         return true;
     }
     if MapRef::IsJSObjectMap(&raw const map) {
@@ -1340,7 +1338,9 @@ pub unsafe fn AccessorAccessInfoHelper(
     get_accessors: *mut __Cr_function_fn_85f36,
 ) {
     let holder_instance_type = MapRef::instance_type(&raw const holder_map);
-    if holder_instance_type == JS_MODULE_NAMESPACE_TYPE || holder_instance_type == JS_DEFERRED_MODULE_NAMESPACE_TYPE {
+    if holder_instance_type == instance_types::JS_MODULE_NAMESPACE_TYPE
+        || holder_instance_type == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE
+    {
         let proto_info =
             DirectHandle_PrototypeInfo::new_PrototypeInfo(JSHeapBroker::CanonicalPersistentHandle_PrototypeInfo(
                 broker,
@@ -1365,7 +1365,7 @@ pub unsafe fn AccessorAccessInfoHelper(
         // evaluation. The evaluated state is monotonic (a module never leaves
         // kEvaluated), so this remains valid for the lifetime of the optimized
         // code without an extra compilation dependency.
-        if holder_instance_type == JS_DEFERRED_MODULE_NAMESPACE_TYPE
+        if holder_instance_type == instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE
             && Module::status(JSModuleNamespace::module(module_namespace.op_arrow().op_arrow().op_arrow()).op_arrow())
                 != Module::kEvaluated
         {

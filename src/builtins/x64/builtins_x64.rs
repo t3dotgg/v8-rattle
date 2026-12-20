@@ -4,6 +4,7 @@
 //
 // From src/builtins/x64/builtins-x64.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{
     PointerCompressionIsEnabled, kAccessorInfoGetterTag, kApiNamedPropertyGetterCallbackTag,
@@ -134,12 +135,6 @@ use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_bb52};
 use crate::src::objects::function_kind::function_kind;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{
-    BYTECODE_ARRAY_TYPE, CODE_TYPE, FEEDBACK_VECTOR_TYPE, FIRST_CALLABLE_JS_FUNCTION_TYPE, FIRST_JS_FUNCTION_TYPE,
-    FIXED_ARRAY_TYPE, FIXED_DOUBLE_ARRAY_TYPE, INTERPRETER_DATA_TYPE, JS_BOUND_FUNCTION_TYPE,
-    JS_CLASS_CONSTRUCTOR_TYPE, JS_PROXY_TYPE, JS_WRAPPED_FUNCTION_TYPE, LAST_CALLABLE_JS_FUNCTION_TYPE,
-    LAST_JS_FUNCTION_TYPE, WASM_TRUSTED_INSTANCE_DATA_TYPE,
-};
 use crate::src::objects::js_function::{JSBoundFunction, JSFunction};
 use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::map::Map;
@@ -643,16 +638,20 @@ pub unsafe fn GetSharedFunctionInfoBytecodeOrBaseline(
         &initializer_list_34d4 {
             __begin_: &[
                 tuple_InstanceType_Label_ptr_Distance::new_InstanceType_05d7(
-                    INTERPRETER_DATA_TYPE,
+                    instance_types::INTERPRETER_DATA_TYPE,
                     &raw mut is_interpreter_data,
                     Label::kNear,
                 ),
                 tuple_InstanceType_Label_ptr_Distance::new_InstanceType_05d7(
-                    BYTECODE_ARRAY_TYPE,
+                    instance_types::BYTECODE_ARRAY_TYPE,
                     &raw mut is_bytecode_array,
                     Label::kNear,
                 ),
-                tuple_InstanceType_Label_ptr_Distance::new_InstanceType_05d7(CODE_TYPE, &raw mut is_code, Label::kNear),
+                tuple_InstanceType_Label_ptr_Distance::new_InstanceType_05d7(
+                    instance_types::CODE_TYPE,
+                    &raw mut is_code,
+                    Label::kNear,
+                ),
             ] as *const [tuple_InstanceType_Label_ptr_Distance; 3]
                 as *const tuple_InstanceType_Label_ptr_Distance,
             __size_: 3,
@@ -794,7 +793,7 @@ impl Generate {
             Assembler::bind(masm as *mut Assembler, &raw mut is_unavailable);
             MacroAssembler::Abort(masm, abort_reason::kMissingBytecodeArray);
             Assembler::bind(masm as *mut Assembler, &raw mut is_baseline);
-            MacroAssembler::IsObjectType(masm, scratch, CODE_TYPE, scratch);
+            MacroAssembler::IsObjectType(masm, scratch, instance_types::CODE_TYPE, scratch);
             Assembler::bind(masm as *mut Assembler, &raw mut ok);
         }
         // Resume (Ignition/TurboFan) generator object.
@@ -1680,7 +1679,7 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         kScratchRegister,
         &initializer_list_34d4 {
             __begin_: &[tuple_InstanceType_Label_ptr_Distance::new_InstanceType_05d7(
-                INTERPRETER_DATA_TYPE,
+                instance_types::INTERPRETER_DATA_TYPE,
                 &raw mut is_interpreter_data,
                 Label::kNear,
             )] as *const [tuple_InstanceType_Label_ptr_Distance; 1]
@@ -1726,7 +1725,12 @@ pub unsafe fn Generate_InterpreterEnterBytecode(masm: *mut MacroAssembler) {
         *v_2
     });
     if FlagValues::debug_code.to_bool() {
-        MacroAssembler::IsObjectType(masm, kInterpreterBytecodeArrayRegister, BYTECODE_ARRAY_TYPE, kScratchRegister);
+        MacroAssembler::IsObjectType(
+            masm,
+            kInterpreterBytecodeArrayRegister,
+            instance_types::BYTECODE_ARRAY_TYPE,
+            kScratchRegister,
+        );
     }
     MacroAssembler::SmiUntagUnsigned_Operand(masm, kInterpreterBytecodeOffsetRegister, {
         rt::local!(v_3, Operand);
@@ -2063,14 +2067,14 @@ pub unsafe fn GenerateCall(
         masm,
         map,
         instance_type,
-        FIRST_CALLABLE_JS_FUNCTION_TYPE,
-        LAST_CALLABLE_JS_FUNCTION_TYPE,
+        instance_types::FIRST_CALLABLE_JS_FUNCTION_TYPE,
+        instance_types::LAST_CALLABLE_JS_FUNCTION_TYPE,
     );
     MacroAssembler::TailCallBuiltin_Condition(masm, Builtins::CallFunction(mode), below_equal);
     Assembler::cmpw_Register_Immediate(
         masm as *mut Assembler,
         instance_type,
-        Immediate::new(JS_BOUND_FUNCTION_TYPE as i32),
+        Immediate::new(instance_types::JS_BOUND_FUNCTION_TYPE as i32),
     );
     MacroAssembler::TailCallBuiltin_Condition(masm, builtin::CallBoundFunction, equal);
     // Check if target has a [[Call]] internal method.
@@ -2087,18 +2091,22 @@ pub unsafe fn GenerateCall(
         Immediate::new(BitField_bool_0_1_u8::kMask as i32),
     );
     Assembler::j_Label_ptr(masm as *mut Assembler, zero, &raw mut non_callable, Label::kNear);
-    Assembler::cmpw_Register_Immediate(masm as *mut Assembler, instance_type, Immediate::new(JS_PROXY_TYPE as i32));
+    Assembler::cmpw_Register_Immediate(
+        masm as *mut Assembler,
+        instance_type,
+        Immediate::new(instance_types::JS_PROXY_TYPE as i32),
+    );
     MacroAssembler::TailCallBuiltin_Condition(masm, builtin::CallProxy, equal);
     Assembler::cmpw_Register_Immediate(
         masm as *mut Assembler,
         instance_type,
-        Immediate::new(JS_WRAPPED_FUNCTION_TYPE as i32),
+        Immediate::new(instance_types::JS_WRAPPED_FUNCTION_TYPE as i32),
     );
     MacroAssembler::TailCallBuiltin_Condition(masm, builtin::CallWrappedFunction, equal);
     Assembler::cmpw_Register_Immediate(
         masm as *mut Assembler,
         instance_type,
-        Immediate::new(JS_CLASS_CONSTRUCTOR_TYPE as i32),
+        Immediate::new(instance_types::JS_CLASS_CONSTRUCTOR_TYPE as i32),
     );
     Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut class_constructor, Label::kFar);
     // 2. Call to something else, which might have a [[Call]] internal method (if
@@ -2364,9 +2372,9 @@ impl Generate {
             let mut fail = Label::new();
             let map: Register = r9;
             MacroAssembler::LoadMap(masm, map, rbx);
-            MacroAssembler::CmpInstanceType(masm, map, FIXED_ARRAY_TYPE);
+            MacroAssembler::CmpInstanceType(masm, map, instance_types::FIXED_ARRAY_TYPE);
             Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut ok, Label::kFar);
-            MacroAssembler::CmpInstanceType(masm, map, FIXED_DOUBLE_ARRAY_TYPE);
+            MacroAssembler::CmpInstanceType(masm, map, instance_types::FIXED_DOUBLE_ARRAY_TYPE);
             Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut fail, Label::kFar);
             MacroAssembler::Cmp(masm, rcx, 0);
             Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut ok, Label::kFar);
@@ -2756,15 +2764,25 @@ impl Generate {
             Immediate::new(BitField_bool_5_1_u8::kMask as i32),
         );
         Assembler::j_Label_ptr(masm as *mut Assembler, zero, &raw mut non_constructor, Label::kFar);
-        MacroAssembler::CmpInstanceTypeRange(masm, map, instance_type, FIRST_JS_FUNCTION_TYPE, LAST_JS_FUNCTION_TYPE);
+        MacroAssembler::CmpInstanceTypeRange(
+            masm,
+            map,
+            instance_type,
+            instance_types::FIRST_JS_FUNCTION_TYPE,
+            instance_types::LAST_JS_FUNCTION_TYPE,
+        );
         MacroAssembler::TailCallBuiltin_Condition(masm, builtin::ConstructFunction, below_equal);
         Assembler::cmpw_Register_Immediate(
             masm as *mut Assembler,
             instance_type,
-            Immediate::new(JS_BOUND_FUNCTION_TYPE as i32),
+            Immediate::new(instance_types::JS_BOUND_FUNCTION_TYPE as i32),
         );
         MacroAssembler::TailCallBuiltin_Condition(masm, builtin::ConstructBoundFunction, equal);
-        Assembler::cmpw_Register_Immediate(masm as *mut Assembler, instance_type, Immediate::new(JS_PROXY_TYPE as i32));
+        Assembler::cmpw_Register_Immediate(
+            masm as *mut Assembler,
+            instance_type,
+            Immediate::new(instance_types::JS_PROXY_TYPE as i32),
+        );
         MacroAssembler::TailCallBuiltin_Condition(masm, builtin::ConstructProxy, equal);
         // Called Construct on an exotic Object with a [[Construct]] internal method.
         Assembler::movq_Operand_Register(
@@ -3359,7 +3377,7 @@ pub unsafe fn ReloadParentStack(
 // depending on the data's type, and places the result in the input register.
 pub unsafe fn GetContextFromImplicitArg(masm: *mut MacroAssembler, data: Register) {
     MacroAssembler::LoadTaggedField(masm, kScratchRegister, FieldOperand(data, offset_of!(HeapObject, map_) as i32));
-    MacroAssembler::CmpInstanceType(masm, kScratchRegister, WASM_TRUSTED_INSTANCE_DATA_TYPE);
+    MacroAssembler::CmpInstanceType(masm, kScratchRegister, instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE);
     let mut instance = Label::new();
     let mut end = Label::new();
     Assembler::j_Label_ptr(masm as *mut Assembler, equal, &raw mut instance, Label::kFar);
@@ -5552,7 +5570,7 @@ impl Generate {
         );
         // For OSR entry it is safe to assume we always have baseline code.
         if FlagValues::debug_code.to_bool() {
-            MacroAssembler::IsObjectType(masm, code_obj, CODE_TYPE, kScratchRegister);
+            MacroAssembler::IsObjectType(masm, code_obj, instance_types::CODE_TYPE, kScratchRegister);
         }
         AssertCodeIsBaseline(masm, code_obj, r11);
         // Load the feedback cell and feedback vector.
@@ -5569,7 +5587,7 @@ impl Generate {
             FieldOperand(feedback_cell, offset_of!(FeedbackCell, value_) as i32),
         );
         let mut install_baseline_code = Label::new();
-        MacroAssembler::IsObjectType(masm, feedback_vector, FEEDBACK_VECTOR_TYPE, kScratchRegister);
+        MacroAssembler::IsObjectType(masm, feedback_vector, instance_types::FEEDBACK_VECTOR_TYPE, kScratchRegister);
         Assembler::j_Label_ptr(masm as *mut Assembler, not_equal, &raw mut install_baseline_code, Label::kFar);
         MacroAssembler::SmiUntagUnsigned_Operand(masm, kInterpreterBytecodeOffsetRegister, {
             rt::local!(v_2, Operand);

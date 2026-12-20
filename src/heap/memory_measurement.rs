@@ -4,6 +4,7 @@
 //
 // From src/heap/memory-measurement-inl.h, src/heap/memory-measurement.cc, src/heap/memory-measurement.h
 
+use crate::instance_types;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_context::{Context, Context_Scope};
 use crate::include::v8_local_handle::{LocalVector_Context, Local_Context, Local_Resolver, Local_Value};
@@ -71,7 +72,7 @@ use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{IsExternalString_InstanceType, JS_ARRAY_BUFFER_TYPE};
+use crate::src::objects::instance_type::IsExternalString_InstanceType;
 use crate::src::objects::js_array_buffer::{ArrayBufferExtension, JSArrayBuffer};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::{IsMetaMap, Map};
@@ -123,7 +124,7 @@ impl NativeContextStats {
     #[inline(always)]
     pub unsafe fn HasExternalBytes(this: *mut Self, map: Tagged_Map) -> bool {
         let instance_type = Map::instance_type(map.op_arrow());
-        instance_type == JS_ARRAY_BUFFER_TYPE || IsExternalString_InstanceType(instance_type)
+        instance_type == instance_types::JS_ARRAY_BUFFER_TYPE || IsExternalString_InstanceType(instance_type)
     }
 
     #[inline(always)]
@@ -896,7 +897,7 @@ impl NativeContextStats {
     pub unsafe fn IncrementExternalSize(this: *mut Self, context: usize, map: Tagged_Map, object: Tagged_HeapObject) {
         let instance_type = Map::instance_type(map.op_arrow());
         let mut external_size: usize = 0;
-        if instance_type == JS_ARRAY_BUFFER_TYPE {
+        if instance_type == instance_types::JS_ARRAY_BUFFER_TYPE {
             let js_array_buffer = Cast_JSArrayBuffer_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug());
             if !*SharedFlag::to_bool_ref(&JSArrayBuffer::is_shared(js_array_buffer.op_arrow())) {
                 // Reading the JS-visible byte length of a non-shared ArrayBuffer during

@@ -4,6 +4,7 @@
 //
 // From src/compiler/js-native-context-specialization.cc, src/compiler/js-native-context-specialization.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::kExternalPointerNullTag;
 use crate::lib::__optional::nullopt_t::nullopt;
@@ -155,7 +156,6 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::function_kind::function_kind;
 use crate::src::objects::heap_number::HeapNumber;
-use crate::src::objects::instance_type::{JS_API_OBJECT_TYPE, JS_ARRAY_TYPE, JS_PROMISE_TYPE};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSTypedArray};
 use crate::src::objects::js_objects::JSObject;
@@ -1213,7 +1213,9 @@ impl JSNativeContextSpecialization {
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), value, effect);
         let _inference = rt::guard(inference);
-        if !MapInference::HaveMaps(inference) || MapInference::AnyOfInstanceTypesAre(inference, JS_PROMISE_TYPE) {
+        if !MapInference::HaveMaps(inference)
+            || MapInference::AnyOfInstanceTypesAre(inference, instance_types::JS_PROMISE_TYPE)
+        {
             return Reducer::NoChange();
         }
         if !CompilationDependencies::DependOnPromiseHookProtector(Self::dependencies(this)) {
@@ -1944,7 +1946,7 @@ impl JSNativeContextSpecialization {
                 Self::graph(this),
                 SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
                 receiver_instance_type,
-                JSGraph::ConstantNoHole(Self::jsgraph(this), JS_API_OBJECT_TYPE as f64),
+                JSGraph::ConstantNoHole(Self::jsgraph(this), instance_types::JS_API_OBJECT_TYPE as f64),
             );
             effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
@@ -2810,7 +2812,7 @@ impl JSNativeContextSpecialization {
                 Self::graph(this),
                 SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
                 receiver_instance_type,
-                JSGraph::ConstantNoHole(Self::jsgraph(this), JS_ARRAY_TYPE as f64),
+                JSGraph::ConstantNoHole(Self::jsgraph(this), instance_types::JS_ARRAY_TYPE as f64),
             );
             effect = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),

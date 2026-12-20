@@ -36,6 +36,7 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone::Zone;
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::flag_utils::FlagScope_bool;
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::common::wasm::wasm_macro_gen::{ExtractPrefixedOpcodeBytes, LoadStoreOpcodeOf};
@@ -43,7 +44,7 @@ use crate::test_::common::wasm::wasm_run_utils::{
     IsSameNan, IsSameNan_f64, IsSameNan_u16, TestExecutionTier, TestingModuleBuilder, WasmRunnerBase,
     test_execution_tier,
 };
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64, CmpGEImpl_f64_f64};
+use crate::test_::shared::copies::src::base::logging::CmpGEImpl_f64_f64;
 use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_i32_i32_i32;
 use crate::test_::unittests::copies::lib::__functional::function::__Cr_function_fn_23b6b;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_b91c, unique_ptr_WasmRevecVerifier};

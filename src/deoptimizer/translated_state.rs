@@ -4,6 +4,7 @@
 //
 // From src/deoptimizer/translated-state.cc, src/deoptimizer/translated-state.h
 
+use crate::instance_types;
 use crate::include::v8_internal::{kHeapObjectTag, kNullAddress};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
@@ -3172,21 +3173,66 @@ impl TranslatedState {
         rt::check!(IsMap_Tagged_HeapObject(map.op_deref().base), V8_Fatal, c"IsMap(*map)");
         value_index = value_index.wrapping_add(1);
         // Handle the special cases.
-        match Map::instance_type(map.op_arrow().op_arrow()) as i32 {
-            130 /* HEAP_NUMBER_TYPE */ | 284 /* UNINITIALIZED_HEAP_NUMBER_TYPE */ | 222 /* FIXED_DOUBLE_ARRAY_TYPE */ => return,
-            227 /* AWAIT_CONTEXT_TYPE */ | 228 /* BLOCK_CONTEXT_TYPE */ | 229 /* CATCH_CONTEXT_TYPE */ | 230 /* DEBUG_EVALUATE_CONTEXT_TYPE */ | 231 /* EVAL_CONTEXT_TYPE */ | 232 /* FUNCTION_CONTEXT_TYPE */ | 233 /* MODULE_CONTEXT_TYPE */ | 234 /* NATIVE_CONTEXT_TYPE */ | 235 /* SCRIPT_CONTEXT_TYPE */ | 236 /* WITH_CONTEXT_TYPE */ | 277 /* PROPERTY_ARRAY_TYPE */ => {
+        match Map::instance_type(map.op_arrow().op_arrow()) {
+            instance_types::HEAP_NUMBER_TYPE
+            | instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE
+            | instance_types::FIXED_DOUBLE_ARRAY_TYPE => return,
+            instance_types::AWAIT_CONTEXT_TYPE
+            | instance_types::BLOCK_CONTEXT_TYPE
+            | instance_types::CATCH_CONTEXT_TYPE
+            | instance_types::DEBUG_EVALUATE_CONTEXT_TYPE
+            | instance_types::EVAL_CONTEXT_TYPE
+            | instance_types::FUNCTION_CONTEXT_TYPE
+            | instance_types::MODULE_CONTEXT_TYPE
+            | instance_types::NATIVE_CONTEXT_TYPE
+            | instance_types::SCRIPT_CONTEXT_TYPE
+            | instance_types::WITH_CONTEXT_TYPE
+            | instance_types::PROPERTY_ARRAY_TYPE => {
                 let kAlreadyInitializedSlots: i32 = 2;
                 Self::InitializeFirstHeaderField(this, frame, &raw mut value_index, slot, false, no_gc);
-                Self::InitializeObjectWithTaggedFieldsAt(this, frame, &raw mut value_index, slot, DirectHandle_Map::new_Map(map), no_gc, kAlreadyInitializedSlots);
+                Self::InitializeObjectWithTaggedFieldsAt(
+                    this,
+                    frame,
+                    &raw mut value_index,
+                    slot,
+                    DirectHandle_Map::new_Map(map),
+                    no_gc,
+                    kAlreadyInitializedSlots,
+                );
             }
-            205 /* FIXED_ARRAY_TYPE */ | 223 /* OBJECT_BOILERPLATE_DESCRIPTION_TYPE */ | 206 /* HASH_TABLE_TYPE */ | 215 /* ORDERED_HASH_MAP_TYPE */ | 216 /* ORDERED_HASH_SET_TYPE */ | 209 /* NAME_DICTIONARY_TYPE */ | 208 /* GLOBAL_DICTIONARY_TYPE */ | 211 /* NUMBER_DICTIONARY_TYPE */ | 214 /* SIMPLE_NUMBER_DICTIONARY_TYPE */ | 280 /* SCRIPT_CONTEXT_TABLE_TYPE */ | 225 /* SLOPPY_ARGUMENTS_ELEMENTS_TYPE */ => {
+            instance_types::FIXED_ARRAY_TYPE
+            | instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE
+            | instance_types::HASH_TABLE_TYPE
+            | instance_types::ORDERED_HASH_MAP_TYPE
+            | instance_types::ORDERED_HASH_SET_TYPE
+            | instance_types::NAME_DICTIONARY_TYPE
+            | instance_types::GLOBAL_DICTIONARY_TYPE
+            | instance_types::NUMBER_DICTIONARY_TYPE
+            | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE
+            | instance_types::SCRIPT_CONTEXT_TABLE_TYPE
+            | instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
                 let kFixedArrayHeaderFields: i32 = 2;
                 Self::InitializeFirstHeaderField(this, frame, &raw mut value_index, slot, true, no_gc);
-                Self::InitializeObjectWithTaggedFieldsAt(this, frame, &raw mut value_index, slot, DirectHandle_Map::new_Map(map), no_gc, kFixedArrayHeaderFields);
+                Self::InitializeObjectWithTaggedFieldsAt(
+                    this,
+                    frame,
+                    &raw mut value_index,
+                    slot,
+                    DirectHandle_Map::new_Map(map),
+                    no_gc,
+                    kFixedArrayHeaderFields,
+                );
             }
             _ => {
                 rt::check!(IsJSObjectMap(map.op_deref()), V8_Fatal, c"IsJSObjectMap(*map)");
-                Self::InitializeJSObjectAt(this, frame, &raw mut value_index, slot, DirectHandle_Map::new_Map(map), no_gc);
+                Self::InitializeJSObjectAt(
+                    this,
+                    frame,
+                    &raw mut value_index,
+                    slot,
+                    DirectHandle_Map::new_Map(map),
+                    no_gc,
+                );
             }
         }
         let _cmp = CmpEQImpl_i32_i32(value_index, children_init_index);
@@ -3380,58 +3426,138 @@ impl TranslatedState {
         rt::check!(IsMap_Tagged_HeapObject(map.op_deref().base), V8_Fatal, c"IsMap(*map)");
         value_index = value_index.wrapping_add(1);
         // Handle the special cases.
-        match Map::instance_type(map.op_arrow().op_arrow()) as i32 {
-            222 /* FIXED_DOUBLE_ARRAY_TYPE */ => {
+        match Map::instance_type(map.op_arrow().op_arrow()) {
+            instance_types::FIXED_DOUBLE_ARRAY_TYPE => {
                 // Materialize (i.e. allocate&initialize) the array and return since
                 // there is no need to process the children.
-                Self::MaterializeFixedDoubleArray(this, frame, &raw mut value_index, slot, DirectHandle_Map::new_Map(map));
+                Self::MaterializeFixedDoubleArray(
+                    this,
+                    frame,
+                    &raw mut value_index,
+                    slot,
+                    DirectHandle_Map::new_Map(map),
+                );
             }
-            130 /* HEAP_NUMBER_TYPE */ => {
+            instance_types::HEAP_NUMBER_TYPE => {
                 // Materialize (i.e. allocate&initialize) the heap number and return.
                 // There is no need to process the children.
                 Self::MaterializeHeapNumber(this, frame, &raw mut value_index, slot);
             }
-            284 /* UNINITIALIZED_HEAP_NUMBER_TYPE */ => {
+            instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => {
                 // Materialize (i.e. allocate&initialize) the uninitialized heap number
                 // and return.
                 // There is no need to process the children.
                 Self::MaterializeUninitializedHeapNumber(this, frame, &raw mut value_index, slot);
             }
-            205 /* FIXED_ARRAY_TYPE */ | 280 /* SCRIPT_CONTEXT_TABLE_TYPE */ | 227 /* AWAIT_CONTEXT_TYPE */ | 228 /* BLOCK_CONTEXT_TYPE */ | 229 /* CATCH_CONTEXT_TYPE */ | 230 /* DEBUG_EVALUATE_CONTEXT_TYPE */ | 231 /* EVAL_CONTEXT_TYPE */ | 232 /* FUNCTION_CONTEXT_TYPE */ | 233 /* MODULE_CONTEXT_TYPE */ | 234 /* NATIVE_CONTEXT_TYPE */ | 235 /* SCRIPT_CONTEXT_TYPE */ | 236 /* WITH_CONTEXT_TYPE */ | 206 /* HASH_TABLE_TYPE */ | 215 /* ORDERED_HASH_MAP_TYPE */ | 216 /* ORDERED_HASH_SET_TYPE */ | 209 /* NAME_DICTIONARY_TYPE */ | 208 /* GLOBAL_DICTIONARY_TYPE */ | 211 /* NUMBER_DICTIONARY_TYPE */ | 214 /* SIMPLE_NUMBER_DICTIONARY_TYPE */ => {
+            instance_types::FIXED_ARRAY_TYPE
+            | instance_types::SCRIPT_CONTEXT_TABLE_TYPE
+            | instance_types::AWAIT_CONTEXT_TYPE
+            | instance_types::BLOCK_CONTEXT_TYPE
+            | instance_types::CATCH_CONTEXT_TYPE
+            | instance_types::DEBUG_EVALUATE_CONTEXT_TYPE
+            | instance_types::EVAL_CONTEXT_TYPE
+            | instance_types::FUNCTION_CONTEXT_TYPE
+            | instance_types::MODULE_CONTEXT_TYPE
+            | instance_types::NATIVE_CONTEXT_TYPE
+            | instance_types::SCRIPT_CONTEXT_TYPE
+            | instance_types::WITH_CONTEXT_TYPE
+            | instance_types::HASH_TABLE_TYPE
+            | instance_types::ORDERED_HASH_MAP_TYPE
+            | instance_types::ORDERED_HASH_SET_TYPE
+            | instance_types::NAME_DICTIONARY_TYPE
+            | instance_types::GLOBAL_DICTIONARY_TYPE
+            | instance_types::NUMBER_DICTIONARY_TYPE
+            | instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
                 // Check we have the right size.
-                let array_length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize)));
+                let array_length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(
+                    SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize),
+                ));
                 let instance_size = TaggedArrayBase_FixedArray_Object::SizeFor(array_length as i32);
-                let _cmp = CmpEQImpl_i32_i32(instance_size, TranslatedValue::GetChildrenCount(slot).wrapping_mul(kTaggedSize));
+                let _cmp =
+                    CmpEQImpl_i32_i32(instance_size, TranslatedValue::GetChildrenCount(slot).wrapping_mul(kTaggedSize));
                 rt::check!(_cmp, V8_Fatal, c"instance_size == slot->GetChildrenCount() * kTaggedSize");
                 // Canonicalize empty fixed array.
-                if map.op_deref().base.base.op_eq_1_usize(HeapObject::map(&raw const (*ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).empty_fixed_array().base.op_arrow()).base.base.base).base.base) && array_length == 0 {
-                    TranslatedValue::set_storage(slot, Handle_HeapObject::new_FixedArray(FactoryBase_Factory::empty_fixed_array(Isolate::factory(Self::isolate(this)) as *mut FactoryBase_Factory)));
+                if map.op_deref().base.base.op_eq_1_usize(
+                    HeapObject::map(
+                        &raw const (*ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this))
+                            .empty_fixed_array()
+                            .base
+                            .op_arrow())
+                        .base
+                        .base
+                        .base,
+                    )
+                    .base
+                    .base,
+                ) && array_length == 0
+                {
+                    TranslatedValue::set_storage(
+                        slot,
+                        Handle_HeapObject::new_FixedArray(FactoryBase_Factory::empty_fixed_array(Isolate::factory(
+                            Self::isolate(this),
+                        )
+                            as *mut FactoryBase_Factory)),
+                    );
                 } else {
-                    TranslatedValue::set_storage(slot, Handle_HeapObject::new_ByteArray(Self::AllocateStorageFor(this, slot)));
+                    TranslatedValue::set_storage(
+                        slot,
+                        Handle_HeapObject::new_ByteArray(Self::AllocateStorageFor(this, slot)),
+                    );
                 }
                 // Make sure all the remaining children (after the map) are allocated.
-                Self::EnsureChildrenAllocated(this, TranslatedValue::GetChildrenCount(slot).wrapping_sub(1), frame, &raw mut value_index, worklist);
+                Self::EnsureChildrenAllocated(
+                    this,
+                    TranslatedValue::GetChildrenCount(slot).wrapping_sub(1),
+                    frame,
+                    &raw mut value_index,
+                    worklist,
+                );
             }
-            225 /* SLOPPY_ARGUMENTS_ELEMENTS_TYPE */ => {
+            instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
                 // Verify that the arguments size is correct.
-                let args_length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize)));
+                let args_length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(
+                    SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize),
+                ));
                 let args_size = TaggedArrayBase_bd90::SizeFor(args_length as i32);
-                let _cmp = CmpEQImpl_i32_i32(args_size, TranslatedValue::GetChildrenCount(slot).wrapping_mul(kTaggedSize));
+                let _cmp =
+                    CmpEQImpl_i32_i32(args_size, TranslatedValue::GetChildrenCount(slot).wrapping_mul(kTaggedSize));
                 rt::check!(_cmp, V8_Fatal, c"args_size == slot->GetChildrenCount() * kTaggedSize");
-                TranslatedValue::set_storage(slot, Handle_HeapObject::new_ByteArray(Self::AllocateStorageFor(this, slot)));
+                TranslatedValue::set_storage(
+                    slot,
+                    Handle_HeapObject::new_ByteArray(Self::AllocateStorageFor(this, slot)),
+                );
                 // Make sure all the remaining children (after the map) are allocated.
-                Self::EnsureChildrenAllocated(this, TranslatedValue::GetChildrenCount(slot).wrapping_sub(1), frame, &raw mut value_index, worklist);
+                Self::EnsureChildrenAllocated(
+                    this,
+                    TranslatedValue::GetChildrenCount(slot).wrapping_sub(1),
+                    frame,
+                    &raw mut value_index,
+                    worklist,
+                );
             }
-            277 /* PROPERTY_ARRAY_TYPE */ => {
+            instance_types::PROPERTY_ARRAY_TYPE => {
                 // Check we have the right size.
-                let length_or_hash = TranslatedValue::GetSmiValue(SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize));
+                let length_or_hash = TranslatedValue::GetSmiValue(SmallVector_TranslatedValue_8::op_index(
+                    &raw mut (*frame).values_,
+                    value_index as usize,
+                ));
                 let array_length = BitField_i32_0_10::decode(length_or_hash as u32);
                 let instance_size = PropertyArray::SizeFor(array_length);
-                let _cmp = CmpEQImpl_i32_i32(instance_size, TranslatedValue::GetChildrenCount(slot).wrapping_mul(kTaggedSize));
+                let _cmp =
+                    CmpEQImpl_i32_i32(instance_size, TranslatedValue::GetChildrenCount(slot).wrapping_mul(kTaggedSize));
                 rt::check!(_cmp, V8_Fatal, c"instance_size == slot->GetChildrenCount() * kTaggedSize");
-                TranslatedValue::set_storage(slot, Handle_HeapObject::new_ByteArray(Self::AllocateStorageFor(this, slot)));
+                TranslatedValue::set_storage(
+                    slot,
+                    Handle_HeapObject::new_ByteArray(Self::AllocateStorageFor(this, slot)),
+                );
                 // Make sure all the remaining children (after the map) are allocated.
-                Self::EnsureChildrenAllocated(this, TranslatedValue::GetChildrenCount(slot).wrapping_sub(1), frame, &raw mut value_index, worklist);
+                Self::EnsureChildrenAllocated(
+                    this,
+                    TranslatedValue::GetChildrenCount(slot).wrapping_sub(1),
+                    frame,
+                    &raw mut value_index,
+                    worklist,
+                );
             }
             _ => {
                 Self::EnsureJSObjectAllocated(this, slot, DirectHandle_Map::new_Map(map));
@@ -3443,9 +3569,18 @@ impl TranslatedState {
                     // We are materializing the property array, so make sure we put the
                     // mutable heap numbers at the right places.
                     Self::EnsurePropertiesAllocatedAndMarked(this, properties_slot, DirectHandle_Map::new_Map(map));
-                    Self::EnsureChildrenAllocated(this, TranslatedValue::GetChildrenCount(properties_slot), frame, &raw mut value_index, worklist);
+                    Self::EnsureChildrenAllocated(
+                        this,
+                        TranslatedValue::GetChildrenCount(properties_slot),
+                        frame,
+                        &raw mut value_index,
+                        worklist,
+                    );
                 } else {
-                    let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_4e293(TranslatedValue::kind(properties_slot), TranslatedValue::kTagged);
+                    let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_4e293(
+                        TranslatedValue::kind(properties_slot),
+                        TranslatedValue::kTagged,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"properties_slot->kind() == TranslatedValue::kTagged");
                 }
                 let elements_slot = TranslatedFrame::ValueAt(frame, value_index);
@@ -3461,7 +3596,10 @@ impl TranslatedState {
                     value_index = value_index.wrapping_sub(1);
                     remaining_children_count = remaining_children_count.wrapping_add(1);
                 } else {
-                    let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_4e293(TranslatedValue::kind(elements_slot), TranslatedValue::kTagged);
+                    let _cmp = base_CmpEQImpl_Kind_Kind_Kind_Kind_424_4e293(
+                        TranslatedValue::kind(elements_slot),
+                        TranslatedValue::kTagged,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"elements_slot->kind() == TranslatedValue::kTagged");
                     TranslatedValue::GetValue(elements_slot);
                     if (*this).purpose_ == Self::kFrameInspection {

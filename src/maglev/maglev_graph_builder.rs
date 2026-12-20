@@ -4,6 +4,7 @@
 //
 // From src/maglev/maglev-graph-builder.cc, src/maglev/maglev-graph-builder.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::imports::cout;
 use crate::include::v8_internal::kHeapObjectTag;
@@ -323,12 +324,7 @@ use crate::src::objects::function_kind::{
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsString};
-use crate::src::objects::instance_type::{
-    BIGINT_TYPE, FIRST_JS_FUNCTION_TYPE, FIRST_JS_RECEIVER_TYPE, HEAP_NUMBER_TYPE, InstanceType, IsReferenceComparable,
-    IsString_InstanceType, JS_ARRAY_TYPE, JS_DATA_VIEW_TYPE, JS_GENERATOR_OBJECT_TYPE, JS_MAP_KEY_ITERATOR_TYPE,
-    JS_MAP_KEY_VALUE_ITERATOR_TYPE, JS_MAP_TYPE, JS_MAP_VALUE_ITERATOR_TYPE, JS_SET_KEY_VALUE_ITERATOR_TYPE,
-    JS_SET_TYPE, JS_SET_VALUE_ITERATOR_TYPE, JS_WEAK_MAP_TYPE, LAST_JS_FUNCTION_TYPE, LAST_JS_RECEIVER_TYPE,
-};
+use crate::src::objects::instance_type::{InstanceType, IsReferenceComparable, IsString_InstanceType};
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator};
 use crate::src::objects::js_collection::JSCollection;
@@ -19945,7 +19941,13 @@ impl MaglevGraphBuilder {
     }
 
     pub unsafe fn BuildCheckBigInt(this: *mut Self, object: *mut ValueNode) -> ReduceResult {
-        Self::BuildCheckInstanceType(this, object, node_type::kBigInt, BIGINT_TYPE, BIGINT_TYPE)
+        Self::BuildCheckInstanceType(
+            this,
+            object,
+            node_type::kBigInt,
+            instance_types::BIGINT_TYPE,
+            instance_types::BIGINT_TYPE,
+        )
     }
 
     pub unsafe fn BuildCheckInstanceType(
@@ -19969,8 +19971,8 @@ impl MaglevGraphBuilder {
             this,
             object,
             node_type::kJSFunction,
-            FIRST_JS_FUNCTION_TYPE,
-            LAST_JS_FUNCTION_TYPE,
+            instance_types::FIRST_JS_FUNCTION_TYPE,
+            instance_types::LAST_JS_FUNCTION_TYPE,
         )
     }
 
@@ -19979,8 +19981,8 @@ impl MaglevGraphBuilder {
             this,
             object,
             node_type::kJSReceiver,
-            FIRST_JS_RECEIVER_TYPE,
-            LAST_JS_RECEIVER_TYPE,
+            instance_types::FIRST_JS_RECEIVER_TYPE,
+            instance_types::LAST_JS_RECEIVER_TYPE,
         )
     }
 
@@ -23682,8 +23684,8 @@ impl MaglevGraphBuilder {
                 this,
                 lookup_start_object,
                 node_type::kJSArray,
-                JS_ARRAY_TYPE,
-                JS_ARRAY_TYPE,
+                instance_types::JS_ARRAY_TYPE,
+                instance_types::JS_ARRAY_TYPE,
             )
             .base
             .IsDoneWithAbort()
@@ -23742,9 +23744,15 @@ impl MaglevGraphBuilder {
         }
         let mut result: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         if is_double {
-            if Self::BuildCheckInstanceType(this, result, node_type::kHeapNumber, HEAP_NUMBER_TYPE, HEAP_NUMBER_TYPE)
-                .base
-                .IsDoneWithAbort()
+            if Self::BuildCheckInstanceType(
+                this,
+                result,
+                node_type::kHeapNumber,
+                instance_types::HEAP_NUMBER_TYPE,
+                instance_types::HEAP_NUMBER_TYPE,
+            )
+            .base
+            .IsDoneWithAbort()
             {
                 return ReduceResult::DoneWithAbort().base;
             }
@@ -23779,8 +23787,8 @@ impl MaglevGraphBuilder {
                 this,
                 lookup_start_object,
                 node_type::kJSArray,
-                JS_ARRAY_TYPE,
-                JS_ARRAY_TYPE,
+                instance_types::JS_ARRAY_TYPE,
+                instance_types::JS_ARRAY_TYPE,
             )
             .base
             .IsDoneWithAbort()
@@ -23839,9 +23847,15 @@ impl MaglevGraphBuilder {
         }
         let mut result: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
         if is_double {
-            if Self::BuildCheckInstanceType(this, result, node_type::kHeapNumber, HEAP_NUMBER_TYPE, HEAP_NUMBER_TYPE)
-                .base
-                .IsDoneWithAbort()
+            if Self::BuildCheckInstanceType(
+                this,
+                result,
+                node_type::kHeapNumber,
+                instance_types::HEAP_NUMBER_TYPE,
+                instance_types::HEAP_NUMBER_TYPE,
+            )
+            .base
+            .IsDoneWithAbort()
             {
                 return ReduceResult::DoneWithAbort().base;
             }
@@ -34515,7 +34529,7 @@ impl MaglevGraphBuilder {
             let end_1 = ZoneCompactSet_MapRef::end(range_1);
             while begin_1.op_ne(end_1) {
                 let map: MapRef = begin_1.op_deref();
-                if MapRef::instance_type(&raw const map) != JS_GENERATOR_OBJECT_TYPE {
+                if MapRef::instance_type(&raw const map) != instance_types::JS_GENERATOR_OBJECT_TYPE {
                     can_use_static_maps = false;
                     break;
                 }
@@ -34552,8 +34566,8 @@ impl MaglevGraphBuilder {
                 this,
                 receiver,
                 node_type::kJSGeneratorObject,
-                JS_GENERATOR_OBJECT_TYPE,
-                JS_GENERATOR_OBJECT_TYPE,
+                instance_types::JS_GENERATOR_OBJECT_TYPE,
+                instance_types::JS_GENERATOR_OBJECT_TYPE,
             )
             .base
             .IsDoneWithAbort()
@@ -36031,7 +36045,7 @@ impl MaglevGraphBuilder {
         while begin_1.op_ne(end_1) {
             let map: MapRef = begin_1.op_deref();
             // TODO(v8:11111): Optimize for JS_RAB_GSAB_DATA_VIEW_TYPE too.
-            if MapRef::instance_type(&raw const map) != JS_DATA_VIEW_TYPE {
+            if MapRef::instance_type(&raw const map) != instance_types::JS_DATA_VIEW_TYPE {
                 return MaybeReduceResult::new();
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
@@ -36732,21 +36746,21 @@ impl MaglevGraphBuilder {
                         __begin_: {
                             t_2 = [
                                 pair_InstanceType_MapRef::new_InstanceType_MapRef_0(
-                                    JS_MAP_KEY_VALUE_ITERATOR_TYPE,
+                                    instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE,
                                     NativeContextRef::map_key_value_iterator_map(
                                         &raw const native_context,
                                         Self::broker(this),
                                     ),
                                 ),
                                 pair_InstanceType_MapRef::new_InstanceType_MapRef_0(
-                                    JS_MAP_KEY_ITERATOR_TYPE,
+                                    instance_types::JS_MAP_KEY_ITERATOR_TYPE,
                                     NativeContextRef::map_key_iterator_map(
                                         &raw const native_context,
                                         Self::broker(this),
                                     ),
                                 ),
                                 pair_InstanceType_MapRef::new_InstanceType_MapRef_0(
-                                    JS_MAP_VALUE_ITERATOR_TYPE,
+                                    instance_types::JS_MAP_VALUE_ITERATOR_TYPE,
                                     NativeContextRef::map_value_iterator_map(
                                         &raw const native_context,
                                         Self::broker(this),
@@ -36771,14 +36785,14 @@ impl MaglevGraphBuilder {
                         __begin_: {
                             t_4 = [
                                 pair_InstanceType_MapRef::new_InstanceType_MapRef_0(
-                                    JS_SET_VALUE_ITERATOR_TYPE,
+                                    instance_types::JS_SET_VALUE_ITERATOR_TYPE,
                                     NativeContextRef::set_value_iterator_map(
                                         &raw const native_context,
                                         Self::broker(this),
                                     ),
                                 ),
                                 pair_InstanceType_MapRef::new_InstanceType_MapRef_0(
-                                    JS_SET_KEY_VALUE_ITERATOR_TYPE,
+                                    instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE,
                                     NativeContextRef::set_key_value_iterator_map(
                                         &raw const native_context,
                                         Self::broker(this),
@@ -37354,15 +37368,15 @@ impl MaglevGraphBuilder {
         if static_instance_type.base.base.base.base.base.has_value() {
             let mut value = entry_key;
             match *optional_InstanceType::op_deref(&raw mut static_instance_type) {
-                JS_MAP_KEY_ITERATOR_TYPE | JS_SET_VALUE_ITERATOR_TYPE => {}
-                JS_SET_KEY_VALUE_ITERATOR_TYPE => {
+                instance_types::JS_MAP_KEY_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => {}
+                instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
                     let res = Self::BuildAndAllocateKeyValueArray(this, entry_key, entry_key).base;
                     if res.IsDoneWithAbort() {
                         return ReduceResult::DoneWithAbort().base;
                     }
                     value = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
                 }
-                JS_MAP_VALUE_ITERATOR_TYPE | JS_MAP_KEY_VALUE_ITERATOR_TYPE => {
+                instance_types::JS_MAP_VALUE_ITERATOR_TYPE | instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE => {
                     let res =
                         MaglevGraphBuilder_BuildCollectionIteratorStep_Lambda_9389::call(&raw const load_entry_value)
                             .base;
@@ -37371,7 +37385,8 @@ impl MaglevGraphBuilder {
                     }
                     let entry_value: *mut ValueNode = NodeBase::Cast_ValueNode(&raw mut (*res.value()).base.base);
                     value = entry_value;
-                    if *optional_InstanceType::op_deref(&raw mut static_instance_type) == JS_MAP_KEY_VALUE_ITERATOR_TYPE
+                    if *optional_InstanceType::op_deref(&raw mut static_instance_type)
+                        == instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE
                     {
                         let res = Self::BuildAndAllocateKeyValueArray(this, entry_key, entry_value).base;
                         if res.IsDoneWithAbort() {
@@ -37399,7 +37414,8 @@ impl MaglevGraphBuilder {
                 initializer_list_ValueNode_ptr {
                     __begin_: &[
                         kind,
-                        Self::GetInt32Constant(this, JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32) as *mut ValueNode,
+                        Self::GetInt32Constant(this, instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32)
+                            as *mut ValueNode,
                     ] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
                     __size_: 2,
                 },
@@ -37434,8 +37450,10 @@ impl MaglevGraphBuilder {
                 sub_builder,
                 &raw mut done,
                 initializer_list_ValueNode_ptr {
-                    __begin_: &[kind, Self::GetInt32Constant(this, JS_MAP_KEY_ITERATOR_TYPE as i32) as *mut ValueNode]
-                        as *const [*mut ValueNode; 2] as *const *mut ValueNode,
+                    __begin_: &[
+                        kind,
+                        Self::GetInt32Constant(this, instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32) as *mut ValueNode,
+                    ] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
                     __size_: 2,
                 },
                 &mut operation::kEqual,
@@ -37460,8 +37478,11 @@ impl MaglevGraphBuilder {
                 sub_builder,
                 &raw mut done,
                 initializer_list_ValueNode_ptr {
-                    __begin_: &[kind, Self::GetInt32Constant(this, JS_SET_VALUE_ITERATOR_TYPE as i32) as *mut ValueNode]
-                        as *const [*mut ValueNode; 2] as *const *mut ValueNode,
+                    __begin_: &[
+                        kind,
+                        Self::GetInt32Constant(this, instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32)
+                            as *mut ValueNode,
+                    ] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
                     __size_: 2,
                 },
                 &mut operation::kEqual,
@@ -37837,7 +37858,7 @@ impl MaglevGraphBuilder {
         }
         if !AllOfInstanceTypesAre(
             optional_ZoneCompactSet_MapRef::op_deref(&raw mut possible_receiver_maps),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
         ) {
             if Self::is_tracing(this) {
                 {
@@ -38040,7 +38061,7 @@ impl MaglevGraphBuilder {
         }
         if !AllOfInstanceTypesAre(
             optional_ZoneCompactSet_MapRef::op_deref(&raw mut possible_receiver_maps),
-            JS_WEAK_MAP_TYPE,
+            instance_types::JS_WEAK_MAP_TYPE,
         ) {
             if Self::is_tracing(this) {
                 {
@@ -38186,7 +38207,7 @@ impl MaglevGraphBuilder {
         }
         if !AllOfInstanceTypesAre(
             optional_ZoneCompactSet_MapRef::op_deref(&raw mut possible_receiver_maps),
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
         ) {
             if Self::is_tracing(this) {
                 {

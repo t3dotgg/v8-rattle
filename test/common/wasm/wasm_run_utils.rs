@@ -126,11 +126,11 @@ use crate::test_::common::copies::lib::__optional::optional::{
     optional_WasmCompilationResult,
 };
 use crate::test_::common::copies::lib::__vector::vector::vector_unique_ptr_WasmFunctionCompiler;
-use crate::test_::common::copies::src::base::logging::CmpNEImpl_MachineType_ref_MachineType_ref;
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f64_f64, CmpNEImpl_MachineType_ref_MachineType_ref};
 use crate::test_::common::copies::src::handles::handles::DirectHandleVector_JSFunction;
 use crate::test_::common::copies::src::objects::casting::{Cast_HeapObject_Null_Handle, Cast_HeapObject_WasmNull_Handle};
 #[cfg(feature = "tests")]
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f64_f64, CmpEQImpl_f64_i32};
+use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f64_i32;
 #[cfg(feature = "tests")]
 use crate::test_::shared::copies::src::base::vector::VectorOf_const_u8;
 #[cfg(feature = "unittests")]

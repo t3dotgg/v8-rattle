@@ -5,6 +5,7 @@
 //
 // From src/heap/factory-inl.h, src/heap/factory.cc, src/heap/factory.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_exception::exception_context;
@@ -58,14 +59,14 @@ use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::compiler::Compiler;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
-    AllocationAlignment, AllocationHint, AllocationType, ExtendedMapKind, ExternalArrayType, InterceptorKind,
-    NewJSObjectType, RelaxedStoreTag, ScriptEventType, StringTransitionStrategy, ToPrimitiveHint,
-    USE_DEFAULT_MINIMUM_CAPACITY, WasmCodePointer, allocation_type, concurrency_mode, garbage_collection_reason,
-    interceptor_kind, is_strict, kAcquireLoad, kAdapt, kContiguousReadOnlySpaceMask, kDontAdapt, kDontThrow,
-    kDoubleAligned, kDoubleUnaligned, kExternalBigInt64Array, kExternalBigUint64Array, kExternalFloat16Array,
-    kExternalFloat32Array, kExternalFloat64Array, kExternalInt16Array, kExternalInt32Array, kExternalInt8Array,
-    kExternalUint16Array, kExternalUint32Array, kExternalUint8Array, kExternalUint8ClampedArray, kMaxInt,
-    kMaxSafeInteger, kRelaxedStore, kReleaseStore, kTaggedAligned, kTaggedSize, kThrowOnError, language_mode,
+    AllocationAlignment, AllocationHint, AllocationType, EVAL_SCOPE, ExtendedMapKind, ExternalArrayType,
+    FUNCTION_SCOPE, InterceptorKind, NewJSObjectType, RelaxedStoreTag, ScriptEventType, StringTransitionStrategy,
+    ToPrimitiveHint, USE_DEFAULT_MINIMUM_CAPACITY, WasmCodePointer, allocation_type, concurrency_mode,
+    garbage_collection_reason, interceptor_kind, is_strict, kAcquireLoad, kAdapt, kContiguousReadOnlySpaceMask,
+    kDontAdapt, kDontThrow, kDoubleAligned, kDoubleUnaligned, kExternalBigInt64Array, kExternalBigUint64Array,
+    kExternalFloat16Array, kExternalFloat32Array, kExternalFloat64Array, kExternalInt16Array, kExternalInt32Array,
+    kExternalInt8Array, kExternalUint16Array, kExternalUint32Array, kExternalUint8Array, kExternalUint8ClampedArray,
+    kMaxInt, kMaxSafeInteger, kRelaxedStore, kReleaseStore, kTaggedAligned, kTaggedSize, kThrowOnError, language_mode,
     new_js_object_type, script_event_type, store_origin, string_transition_strategy, to_primitive_hint,
 };
 use crate::src::common::message_template::{MessageTemplate, message_template};
@@ -277,15 +278,9 @@ use crate::src::objects::heap_object::{
     IsString_Tagged_HeapObject, IsThinString_Tagged_HeapObject,
 };
 use crate::src::objects::instance_type::{
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, InstanceType, IsInternalizedString,
-    IsJSApiObject_InstanceType, IsJSObject_InstanceType, IsJSReceiver_InstanceType, IsOneByteString,
-    IsSharedString_InstanceType, JS_ARRAY_TYPE, JS_CLASS_CONSTRUCTOR_TYPE, JS_ERROR_TYPE, JS_FUNCTION_TYPE,
-    JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE, JS_GLOBAL_PROXY_TYPE, JS_OBJECT_TYPE, JS_REG_EXP_TYPE,
-    JS_SPECIAL_API_OBJECT_TYPE, MAP_TYPE, NATIVE_CONTEXT_TYPE, SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, WASM_GLOBAL_OBJECT_TYPE,
-    WASM_INSTANCE_OBJECT_TYPE, WASM_MEMORY_OBJECT_TYPE, WASM_MODULE_OBJECT_TYPE, WASM_TABLE_OBJECT_TYPE,
+    InstanceType, IsInternalizedString, IsJSApiObject_InstanceType, IsJSObject_InstanceType, IsJSReceiver_InstanceType,
+    IsOneByteString, IsSharedString_InstanceType,
 };
-use crate::src::objects::instance_type_checker::kNonJsReceiverMapLimit;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::{JSArray, TemplateLiteralObject};
@@ -5961,37 +5956,37 @@ impl Factory {
             return string_transition_strategy::kAlreadyTransitioned;
         }
         match instance_type {
-            SEQ_TWO_BYTE_STRING_TYPE => {
+            instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
                 *shared_map = MaybeDirectHandle_Map::new_Map(FactoryBase_Factory::shared_seq_two_byte_string_map(
                     this as *mut FactoryBase_Factory,
                 ));
                 string_transition_strategy::kInPlace
             }
-            SEQ_ONE_BYTE_STRING_TYPE => {
+            instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
                 *shared_map = MaybeDirectHandle_Map::new_Map(FactoryBase_Factory::shared_seq_one_byte_string_map(
                     this as *mut FactoryBase_Factory,
                 ));
                 string_transition_strategy::kInPlace
             }
-            EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 *shared_map = MaybeDirectHandle_Map::new_Map(FactoryBase_Factory::shared_external_two_byte_string_map(
                     this as *mut FactoryBase_Factory,
                 ));
                 string_transition_strategy::kInPlace
             }
-            EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 *shared_map = MaybeDirectHandle_Map::new_Map(FactoryBase_Factory::shared_external_one_byte_string_map(
                     this as *mut FactoryBase_Factory,
                 ));
                 string_transition_strategy::kInPlace
             }
-            UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 *shared_map = MaybeDirectHandle_Map::new_Map(
                     FactoryBase_Factory::shared_uncached_external_two_byte_string_map(this as *mut FactoryBase_Factory),
                 );
                 string_transition_strategy::kInPlace
             }
-            UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 *shared_map = MaybeDirectHandle_Map::new_Map(
                     FactoryBase_Factory::shared_uncached_external_one_byte_string_map(this as *mut FactoryBase_Factory),
                 );
@@ -6438,7 +6433,7 @@ impl Factory {
         // for now.
         let contextful_meta_map = DirectHandle_Map::new_Map(Self::NewContextlessMap(
             this,
-            MAP_TYPE,
+            instance_types::MAP_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -6452,7 +6447,7 @@ impl Factory {
         let context_map = Self::NewMapWithMetaMap(
             this,
             contextful_meta_map,
-            NATIVE_CONTEXT_TYPE,
+            instance_types::NATIVE_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -6597,11 +6592,11 @@ impl Factory {
         scope_info: DirectHandle_ScopeInfo,
     ) -> DirectHandle_Context {
         let mut map = DirectHandle_Map::new();
-        match ScopeInfo::scope_type(scope_info.op_arrow().op_arrow().op_arrow()) as i32 {
-            2 /* EVAL_SCOPE */ => {
+        match ScopeInfo::scope_type(scope_info.op_arrow().op_arrow().op_arrow()) {
+            EVAL_SCOPE => {
                 map = DirectHandle_Map::new_Map(Isolate::eval_context_map(Self::isolate(this)));
             }
-            5 /* FUNCTION_SCOPE */ => {
+            FUNCTION_SCOPE => {
                 map = DirectHandle_Map::new_Map(Isolate::function_context_map(Self::isolate(this)));
             }
             _ => {
@@ -8095,7 +8090,7 @@ impl Factory {
             Factory_NewMap_Lambda::call(meta_map_provider),
             UPDATE_WRITE_BARRIER,
         );
-        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
+        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::Increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
         handle_Map(
             Self::InitializeMap(
@@ -8138,7 +8133,7 @@ impl Factory {
             Factory_NewMapWithMetaMap_Lambda::call(meta_map_provider),
             UPDATE_WRITE_BARRIER,
         );
-        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
+        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::Increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
         handle_Map(
             Self::InitializeMap(
@@ -8181,7 +8176,7 @@ impl Factory {
             Factory_NewExtendedMapWithMetaMap_Lambda::call(meta_map_provider),
             UPDATE_WRITE_BARRIER,
         );
-        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
+        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::Increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
         handle_Map(
             Self::InitializeMap(
@@ -8224,7 +8219,7 @@ impl Factory {
             Factory_NewContextfulMap_Lambda_2758::call(meta_map_provider),
             UPDATE_WRITE_BARRIER,
         );
-        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
+        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::Increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
         handle_Map(
             Self::InitializeMap(
@@ -8267,7 +8262,7 @@ impl Factory {
             Factory_NewContextfulMap_Lambda_2781::call(meta_map_provider),
             UPDATE_WRITE_BARRIER,
         );
-        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
+        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::Increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
         handle_Map(
             Self::InitializeMap(
@@ -8310,7 +8305,7 @@ impl Factory {
             Factory_NewContextfulMapForCurrentContext_Lambda::call(meta_map_provider),
             UPDATE_WRITE_BARRIER,
         );
-        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
+        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::Increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
         handle_Map(
             Self::InitializeMap(
@@ -8353,7 +8348,7 @@ impl Factory {
             Tagged_Map::new_ReadOnly_Map(Factory_NewContextlessMap_Lambda::call(meta_map_provider)),
             UPDATE_WRITE_BARRIER,
         );
-        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
+        rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionScheme::CompressObject(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
         StatsCounter::Increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
         handle_Map(
             Self::InitializeMap(
@@ -8782,16 +8777,16 @@ pub unsafe fn IsCloneable(instance_type: InstanceType) -> bool {
         return true;
     }
     match instance_type {
-        JS_OBJECT_TYPE
-        | JS_ARRAY_TYPE
-        | JS_REG_EXP_TYPE
-        | JS_ERROR_TYPE
-        | JS_SPECIAL_API_OBJECT_TYPE
-        | WASM_GLOBAL_OBJECT_TYPE
-        | WASM_INSTANCE_OBJECT_TYPE
-        | WASM_MEMORY_OBJECT_TYPE
-        | WASM_MODULE_OBJECT_TYPE
-        | WASM_TABLE_OBJECT_TYPE => true,
+        instance_types::JS_OBJECT_TYPE
+        | instance_types::JS_ARRAY_TYPE
+        | instance_types::JS_REG_EXP_TYPE
+        | instance_types::JS_ERROR_TYPE
+        | instance_types::JS_SPECIAL_API_OBJECT_TYPE
+        | instance_types::WASM_GLOBAL_OBJECT_TYPE
+        | instance_types::WASM_INSTANCE_OBJECT_TYPE
+        | instance_types::WASM_MEMORY_OBJECT_TYPE
+        | instance_types::WASM_MODULE_OBJECT_TYPE
+        | instance_types::WASM_TABLE_OBJECT_TYPE => true,
         _ => false,
     }
 }
@@ -11726,7 +11721,7 @@ impl Factory {
         // via ReinitializeJSGlobalProxy later.
         let map = DirectHandle_Map::new_Map(Self::NewContextlessMap(
             this,
-            JS_GLOBAL_PROXY_TYPE,
+            instance_types::JS_GLOBAL_PROXY_TYPE,
             size,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -12636,10 +12631,10 @@ impl Factory {
         let mut instance_type: InstanceType = 0;
         let mut header_size: i32 = 0;
         if has_prototype {
-            instance_type = JS_FUNCTION_TYPE;
+            instance_type = instance_types::JS_FUNCTION_TYPE;
             header_size = JSFunctionWithPrototype::kHeaderSize;
         } else {
-            instance_type = JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE;
+            instance_type = instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE;
             header_size = JSFunctionWithoutPrototype::kHeaderSize;
         }
         let descriptors_count: i32 = if has_prototype { 3 } else { 2 };
@@ -12738,7 +12733,7 @@ impl Factory {
     pub unsafe fn CreateClassFunctionMap(this: *mut Self, empty_function: DirectHandle_JSFunction) -> DirectHandle_Map {
         let map = DirectHandle_Map::new_Map(Self::NewContextfulMapForCurrentContext(
             this,
-            JS_CLASS_CONSTRUCTOR_TYPE,
+            instance_types::JS_CLASS_CONSTRUCTOR_TYPE,
             JSFunctionWithPrototype::kMinSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,

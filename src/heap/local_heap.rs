@@ -715,7 +715,7 @@ impl LocalHeap {
     }
 
     #[inline(always)]
-    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_85a05(
+    pub unsafe fn internal_ParkAndExecuteCallback_Lambda_Lambda_59_a3349(
         this: *mut Self,
         callback: Isolate_Deinit_Lambda,
     ) {
@@ -1215,13 +1215,13 @@ impl LocalHeap {
     }
 
     #[inline(always)]
-    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_91df2(
+    pub unsafe fn internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_8dac9(
         this: *mut Self,
         callback: Isolate_Deinit_Lambda,
     ) {
-        Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_a17a2(
+        Stack::base_SetMarkerAndCallback_Lambda_Lambda_72_3c1bf(
             Heap::stack(Self::heap(this)),
-            internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cedb0 { this_: this, callback },
+            internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b83ff { this_: this, callback },
         );
     }
 
@@ -1271,7 +1271,7 @@ pub struct internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_71b9
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cedb0 {
+pub struct internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b83ff {
     pub this_: *mut LocalHeap,
     pub callback: Isolate_Deinit_Lambda,
 }
@@ -1283,10 +1283,10 @@ impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_71b94 {
     }
 }
 
-impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cedb0 {
+impl internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b83ff {
     #[inline]
     pub unsafe fn call(this: *mut Self) {
-        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_85a05((*this).this_, (*this).callback);
+        LocalHeap::internal_ParkAndExecuteCallback_Lambda_Lambda_59_a3349((*this).this_, (*this).callback);
     }
 }
 

@@ -10,10 +10,9 @@ use crate::src::common::globals::heap_object_reference_type;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{
     DirectHandle_Context, DirectHandle_HeapObject, DirectHandle_JSArray, DirectHandle_Number,
-    DirectHandle_SharedFunctionInfo, DirectHandle_TrustedByteArray, DirectHandle_TrustedObject,
-    DirectHandle_WasmExportedFunction, HandleBase, Handle_Context, Handle_FeedbackMetadata, Handle_HeapObject,
-    Handle_JSArray, Handle_JSCollator, Handle_Number, Handle_Script, Handle_TrustedObject, Handle_WasmExportedFunction,
-    direct_handle_Object, direct_handle_Smi,
+    DirectHandle_SharedFunctionInfo, DirectHandle_TrustedByteArray, DirectHandle_TrustedObject, HandleBase,
+    Handle_Context, Handle_FeedbackMetadata, Handle_HeapObject, Handle_JSArray, Handle_JSCollator, Handle_Number,
+    Handle_Script, Handle_TrustedObject, direct_handle_Object, direct_handle_Smi,
 };
 use crate::src::handles::maybe_handles::{
     MaybeDirectHandle_Context, MaybeDirectHandle_HeapObject, MaybeDirectHandle_JSArray, MaybeDirectHandle_JSObject,
@@ -23,9 +22,6 @@ use crate::src::handles::maybe_handles::{
     MaybeHandle_Script, MaybeHandle_TrustedByteArray, MaybeHandle_WasmModuleObject, MaybeObjectDirectHandle,
 };
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
-use crate::test_::common::copies::src::handles::maybe_handles::{
-    MaybeDirectHandle_WasmExportedFunction, MaybeHandle_WasmExportedFunction,
-};
 
 #[inline]
 pub unsafe fn UncheckedCast_TrustedByteArray_HeapObject(value: MaybeHandle_HeapObject) -> MaybeHandle_TrustedByteArray {
@@ -184,13 +180,6 @@ impl MaybeHandle_Number {
     }
 }
 
-impl MaybeHandle_WasmExportedFunction {
-    #[inline(always)]
-    pub unsafe fn Check(self) {
-        rt::check!(!self.base.is_null(), V8_Fatal, c"!is_null()");
-    }
-}
-
 impl MaybeHandle_Context {
     #[inline(always)]
     pub unsafe fn ToHandleChecked(self) -> Handle_Context {
@@ -236,14 +225,6 @@ impl MaybeHandle_Number {
     pub unsafe fn ToHandleChecked(self) -> Handle_Number {
         self.Check();
         Handle_Number::new_usize_ptr(self.base.location_)
-    }
-}
-
-impl MaybeHandle_WasmExportedFunction {
-    #[inline(always)]
-    pub unsafe fn ToHandleChecked(self) -> Handle_WasmExportedFunction {
-        self.Check();
-        Handle_WasmExportedFunction::new_usize_ptr(self.base.location_)
     }
 }
 
@@ -343,13 +324,6 @@ impl MaybeDirectHandle_Number {
     #[inline(always)]
     pub unsafe fn ToHandleChecked(self) -> DirectHandle_Number {
         DirectHandle_Number::new_Number(self.handle_.ToHandleChecked())
-    }
-}
-
-impl MaybeDirectHandle_WasmExportedFunction {
-    #[inline(always)]
-    pub unsafe fn ToHandleChecked(self) -> DirectHandle_WasmExportedFunction {
-        DirectHandle_WasmExportedFunction::new_WasmExportedFunction(self.handle_.ToHandleChecked())
     }
 }
 

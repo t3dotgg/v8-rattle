@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-microtask-queue-gen.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_promise::{PromiseHookType, promise_hook_type};
@@ -55,10 +56,6 @@ use crate::src::execution::microtask_queue::{
 };
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
 use crate::src::objects::contexts::NativeContext;
-use crate::src::objects::instance_type::{
-    ASYNC_RESUME_TASK_TYPE, CALLABLE_TASK_TYPE, CALLBACK_TASK_TYPE, PROMISE_FULFILL_REACTION_JOB_TASK_TYPE,
-    PROMISE_REJECT_REACTION_JOB_TASK_TYPE, PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE,
-};
 use crate::src::objects::js_generator::{JSAsyncGeneratorObject, JSGeneratorObject};
 use crate::src::objects::microtask::{AsyncResumeTask, CallableTask, CallbackTask, Microtask, ObjectTraits_AsyncResumeTask};
 use crate::src::objects::promise::{PromiseCapability, PromiseReactionJobTask, PromiseResolveThenableJobTask};
@@ -355,12 +352,12 @@ impl MicrotaskQueueBuiltinsAssembler {
         CodeAssemblerLabel::ctor(done, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kNonDeferred);
         let _done = rt::guard(done);
         let mut case_values: [i32; 6] = [
-            CALLABLE_TASK_TYPE as i32,
-            CALLBACK_TASK_TYPE as i32,
-            PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32,
-            PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32,
-            PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32,
-            ASYNC_RESUME_TASK_TYPE as i32,
+            instance_types::CALLABLE_TASK_TYPE as i32,
+            instance_types::CALLBACK_TASK_TYPE as i32,
+            instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE as i32,
+            instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE as i32,
+            instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE as i32,
+            instance_types::ASYNC_RESUME_TASK_TYPE as i32,
         ];
         let mut case_labels: [*mut CodeAssemblerLabel; 6] = [
             is_callable,

@@ -27,7 +27,7 @@ use crate::src::objects::casting::Cast_HeapNumber_HeapObject_Tagged;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::smi::Smi;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_Handle_HeapNumber_ptr, op_eq___wrap_iter_Handle_HeapNumber_ptr_ref,
 };

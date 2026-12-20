@@ -18,12 +18,13 @@ use crate::test_::common::copies::lib::__memory::allocator::{
     allocator_Global_Context, allocator_TestEventListener_ptr, allocator_TestInfo_ptr, allocator_TestPartResult,
     allocator_TestProperty, allocator_TestSuite_ptr, allocator_TraceInfo, allocator_const_ExpectationBase_ptr,
     allocator_pair_WasmValue_WasmValue, allocator_path, allocator_unique_ptr_SetupGlobalTask,
-    allocator_variant_WasmValue_PrintSymbol, allocator_vector_EditType, allocator_vector_f64,
+    allocator_variant_WasmValue_PrintSymbol, allocator_variant_i32_string, allocator_vector_EditType,
+    allocator_vector_f64,
 };
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
 use crate::test_::common::copies::lib::__vector::vector::vector_EditType;
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Environment, TestEventListener, TestInfo, TestProperty, TestSuite,
@@ -58,6 +59,13 @@ pub struct __allocation_result_pair_WasmValue_WasmValue_ptr {
 #[derive(Clone, Copy)]
 pub struct __allocation_result_unique_ptr_SetupGlobalTask_ptr {
     pub ptr: *mut unique_ptr_SetupGlobalTask,
+    pub count: usize,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __allocation_result_variant_i32_string_ptr {
+    pub ptr: *mut variant_i32_string,
     pub count: usize,
 }
 
@@ -192,6 +200,11 @@ impl __allocation_result_unique_ptr_SetupGlobalTask_ptr {
     }
 }
 
+impl __allocation_result_variant_i32_string_ptr {
+    #[inline]
+    pub unsafe fn new(__ptr: *mut variant_i32_string, __count: usize) -> Self { Self { ptr: __ptr, count: __count } }
+}
+
 impl __allocation_result_66c7 {
     #[inline]
     pub unsafe fn new(__ptr: *mut variant_WasmValue_PrintSymbol, __count: usize) -> Self {
@@ -312,6 +325,14 @@ pub unsafe fn __allocate_at_least_e08b(
         allocator_unique_ptr_SetupGlobalTask::allocate(__alloc, __n),
         __n,
     )
+}
+
+#[inline]
+pub unsafe fn __allocate_at_least_dd38(
+    __alloc: *mut allocator_variant_i32_string,
+    __n: usize,
+) -> __allocation_result_variant_i32_string_ptr {
+    __allocation_result_variant_i32_string_ptr::new(allocator_variant_i32_string::allocate(__alloc, __n), __n)
 }
 
 #[inline]

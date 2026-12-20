@@ -108,15 +108,14 @@ use crate::src::wasm::wasm_opcodes::{
     kExprS128StoreMem, kExprS128Xor, kExprV128AnyTrue, kSimdPrefix,
 };
 use crate::src::wasm::wasm_value::WasmValue;
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::flag_utils::FlagScope_bool;
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::common::wasm::wasm_macro_gen::{ExtractPrefixedOpcodeBytes, LoadStoreOpcodeOf};
 use crate::test_::common::wasm::wasm_run_utils::{
     TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
 };
-use crate::test_::shared::copies::src::base::logging::{
-    CmpEQImpl_f32_f32, CmpEQImpl_f32_f64, CmpEQImpl_f64_f64, CmpEQImpl_i32_i16, CmpEQImpl_i32_u8,
-};
+use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f64, CmpEQImpl_i32_i16, CmpEQImpl_i32_u8};
 use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::{
     CommonWasmRunner_i32, CommonWasmRunner_i32_i32_i32,
 };
@@ -130042,7 +130041,7 @@ impl RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsRevisited_Test {
         let _cmp = CmpEQImpl_i32_i16(
             RunWasmSimdTest_RunWasmTurbofan_ForcePackInputsRevisited_Test_TestBody_Lambda::call(
                 &raw const func,
-                (1i32 + 1) as i16,
+                1i32.wrapping_add(1) as i16,
             ),
             *memory.add(2),
         );

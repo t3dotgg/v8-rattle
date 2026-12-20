@@ -37,12 +37,12 @@ use crate::src::wasm::wasm_opcodes::{
     kExprI32x4Splat, kExprLocalGet, kExprLocalSet, kExprS128LoadMem, kExprS128StoreMem, kNumericPrefix, kSimdPrefix,
 };
 use crate::src::wasm::wasm_value::WasmValue;
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f32_f32;
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::common::wasm::wasm_macro_gen::ExtractPrefixedOpcodeBytes;
 use crate::test_::common::wasm::wasm_run_utils::{
     TestExecutionTier, TestingModuleBuilder, WasmRunnerBase, test_execution_tier,
 };
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f32_f32;
 use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_i32;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_0a69_712_00a69, __Cr_make_unique_1000_712_a1000, __Cr_make_unique_1ec3_712_61ec3,

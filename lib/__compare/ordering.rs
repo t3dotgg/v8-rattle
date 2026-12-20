@@ -8,6 +8,14 @@
 //
 // From third_party/libc++/src/include/__compare/ordering.h
 
+// exposition only
+pub type _OrdResult = i8;
+pub mod _ord_result {
+    pub const __less: i8 = -1;
+    pub const __equiv: i8 = 0;
+    pub const __greater: i8 = 1;
+}
+
 pub type _PartialOrdResult = i8;
 pub mod _partial_ord_result {
     pub const __less: i8 = -1;
@@ -90,11 +98,11 @@ pub unsafe fn __Cr_op_gt_weak_ordering__CmpUnspecifiedParam_49874(
 }
 
 impl weak_ordering {
-    pub const less: Self = Self { __value_: -1 };
+    pub const less: Self = Self { __value_: _ord_result::__less };
 
-    pub const equivalent: Self = Self { __value_: 0 };
+    pub const equivalent: Self = Self { __value_: _ord_result::__equiv };
 
-    pub const greater: Self = Self { __value_: 1 };
+    pub const greater: Self = Self { __value_: _ord_result::__greater };
 }
 
 #[repr(C)]
@@ -240,9 +248,9 @@ pub unsafe fn __Cr_op_cmp__CmpUnspecifiedParam_strong_ordering_170a7(
 }
 
 impl strong_ordering {
-    pub const less: Self = Self { __value_: -1 };
+    pub const less: Self = Self { __value_: _ord_result::__less };
 
-    pub const equal: Self = Self { __value_: 0 };
+    pub const equal: Self = Self { __value_: _ord_result::__equiv };
 
-    pub const greater: Self = Self { __value_: 1 };
+    pub const greater: Self = Self { __value_: _ord_result::__greater };
 }

@@ -717,9 +717,12 @@ pub unsafe fn start_RegisterThreadedTest_tests_() { rt::at_exit(RegisterThreaded
 pub unsafe fn IsValidUnwrapObject(object: *mut Object) -> bool {
     let addr = ValueHelper::ValueAsAddress_Object(object);
     let instance_type = Internals::GetInstanceType(addr);
-    IsInRange_i32_i32(instance_type, Internals::kFirstJSApiObjectType, Internals::kLastJSApiObjectType)
-        || instance_type == Internals::kJSObjectType
-        || instance_type == Internals::kJSSpecialApiObjectType
+    IsInRange_i32_i32(
+        instance_type,
+        crate::instance_types::api::kFirstJSApiObjectType,
+        crate::instance_types::api::kLastJSApiObjectType,
+    ) || instance_type == crate::instance_types::api::kJSObjectType
+        || instance_type == crate::instance_types::api::kJSSpecialApiObjectType
 }
 
 impl TestPlatform {

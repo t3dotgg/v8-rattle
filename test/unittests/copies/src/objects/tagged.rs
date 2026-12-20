@@ -11,11 +11,12 @@ use crate::src::objects::tagged::{
     Tagged_JSCallable, Tagged_JSFunction, Tagged_JSObject, Tagged_JSReceiver, Tagged_Map, Tagged_MaybeObject,
     Tagged_Object, Tagged_OrderedHashMap, Tagged_OrderedHashSet, Tagged_OrderedNameDictionary,
     Tagged_ReadOnly_ByteArray, Tagged_ReadOnly_FixedArray, Tagged_ReadOnly_InternalizedString,
-    Tagged_ReadOnly_OrderedHashMap, Tagged_ReadOnly_OrderedHashSet, Tagged_ReadOnly_OrderedNameDictionary,
-    Tagged_ReadOnly_PropertyArray, Tagged_Script, Tagged_Smi, Tagged_String_, Tagged_TrustedFixedArray,
-    Tagged_Union_Smi_TrustedObject, Tagged_Weak_HeapObject, Tagged_af7b,
+    Tagged_ReadOnly_OrderedHashMap, Tagged_ReadOnly_OrderedHashSet, Tagged_ReadOnly_PropertyArray, Tagged_Script,
+    Tagged_Smi, Tagged_String_, Tagged_TrustedFixedArray, Tagged_Union_Smi_TrustedObject, Tagged_Weak_HeapObject,
+    Tagged_af7b,
 };
 use crate::src::objects::tagged_impl::TaggedImpl_0_usize;
+use crate::test_::common::copies::src::objects::tagged::Tagged_ReadOnly_OrderedNameDictionary;
 use crate::test_::unittests::copies::src::objects::managed::{Managed_WithSharedManagedTag, TrustedManaged_DeleteCounter};
 
 impl Tagged_Weak_HeapObject {

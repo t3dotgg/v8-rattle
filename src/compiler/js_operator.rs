@@ -41,7 +41,7 @@ use crate::src::compiler::js_heap_broker::{JSHeapBroker, MakeRef_FeedbackCell};
 use crate::src::compiler::node::{Control, Effect, Node, NodeWrapper};
 use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher_Handle_HeapObject_25};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::{
     OpParameter_CallForwardVarargsParameters, OpParameter_CallParameters, OpParameter_CallRuntimeParameters,
     OpParameter_CloneObjectParameters, OpParameter_ConstructParameters, OpParameter_ContextAccess,
@@ -5924,20 +5924,20 @@ pub struct JSOperator {
 impl JSOperator {
     #[inline]
     pub unsafe fn IsBinaryWithFeedback(opcode: u16) -> bool {
-        match opcode {
-            925 /* kJSAdd */ => true,
-            926 /* kJSSubtract */ => true,
-            927 /* kJSMultiply */ => true,
-            928 /* kJSDivide */ => true,
-            929 /* kJSModulus */ => true,
-            930 /* kJSExponentiate */ => true,
-            919 /* kJSBitwiseOr */ => true,
-            920 /* kJSBitwiseXor */ => true,
-            921 /* kJSBitwiseAnd */ => true,
-            922 /* kJSShiftLeft */ => true,
-            923 /* kJSShiftRight */ => true,
-            924 /* kJSShiftRightLogical */ => true,
-            932 /* kJSInstanceOf */ => true,
+        match opcode as IrOpcode_Value {
+            IrOpcode::kJSAdd => true,
+            IrOpcode::kJSSubtract => true,
+            IrOpcode::kJSMultiply => true,
+            IrOpcode::kJSDivide => true,
+            IrOpcode::kJSModulus => true,
+            IrOpcode::kJSExponentiate => true,
+            IrOpcode::kJSBitwiseOr => true,
+            IrOpcode::kJSBitwiseXor => true,
+            IrOpcode::kJSBitwiseAnd => true,
+            IrOpcode::kJSShiftLeft => true,
+            IrOpcode::kJSShiftRight => true,
+            IrOpcode::kJSShiftRightLogical => true,
+            IrOpcode::kJSInstanceOf => true,
             _ => false,
         }
     }

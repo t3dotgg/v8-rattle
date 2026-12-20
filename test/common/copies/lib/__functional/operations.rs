@@ -9,7 +9,7 @@
 //
 // From third_party/libc++/src/include/__functional/operations.h
 
-use crate::lib::__functional::operations::{equal_to, equal_to_string, less};
+use crate::lib::__functional::operations::{equal_to, equal_to_string, less, not_equal_to};
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
 use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
@@ -33,6 +33,9 @@ impl equal_to_WasmOpcode {
 
 impl equal_to {
     #[inline]
+    pub unsafe fn call_i32_ref_i32_ref(self, __t: i32, __u: i32) -> bool { __t == __u }
+
+    #[inline]
     pub unsafe fn call_string_ref_string_ref(self, __t: *const string, __u: *const string) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8_string_ref(__t, __u)
     }
@@ -40,6 +43,16 @@ impl equal_to {
     #[inline]
     pub unsafe fn call_string_view_ref_string_ref(self, __t: string_view, __u: *const string) -> bool {
         op_eq_i8_char_traits_i8_1(__t, string::to_string_view(__u))
+    }
+}
+
+impl not_equal_to {
+    #[inline]
+    pub unsafe fn call_i32_ref_i32_ref(self, __t: i32, __u: i32) -> bool { __t != __u }
+
+    #[inline]
+    pub unsafe fn call_string_ref_string_ref(self, __t: *const string, __u: *const string) -> bool {
+        !op_eq_i8_char_traits_i8_allocator_i8_string_ref(__t, __u)
     }
 }
 

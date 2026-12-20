@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/concurrent-script-context-table-unittest.cc
 
+use crate::instance_types;
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::__atomic::atomic::{__atomic_base_i32_0, atomic_i32};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_release};
@@ -29,7 +30,6 @@ use crate::src::heap::local_heap::LocalHeap;
 use crate::src::heap::parked_scope::UnparkedScope;
 use crate::src::objects::contexts::{Context, NativeContext, ScriptContextTable};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::instance_type::SCRIPT_CONTEXT_TYPE;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, kVariableSizeSentinel};
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
@@ -373,7 +373,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
         let script_context_map = Factory::NewContextfulMap_DirectHandle_NativeContext_InstanceType_i32_Ele(
             factory,
             native_context,
-            SCRIPT_CONTEXT_TYPE,
+            instance_types::SCRIPT_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -575,7 +575,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
         let script_context_map = Factory::NewContextfulMap_DirectHandle_NativeContext_InstanceType_i32_Ele(
             factory,
             DirectHandle_NativeContext::new_NativeContext(native_context),
-            SCRIPT_CONTEXT_TYPE,
+            instance_types::SCRIPT_CONTEXT_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,

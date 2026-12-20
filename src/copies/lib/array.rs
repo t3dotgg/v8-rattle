@@ -57,8 +57,8 @@ use crate::src::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_const_DirectHandle_Name_ptr, __wrap_iter_const_Entry_ptr_ptr, __wrap_iter_const_ExternalPointerTag_ptr,
     __wrap_iter_const_FlagMetadata_ptr, __wrap_iter_const_OptionData_ptr, __wrap_iter_const_ValueAndType_ptr,
     __wrap_iter_const_ValueNode_ptr_ptr, __wrap_iter_const_XMMRegister_ptr, __wrap_iter_const_i32_ptr,
-    __wrap_iter_const_u32_ptr, __wrap_iter_const_u8_ptr, __wrap_iter_const_usize_ptr, __wrap_iter_f32_ptr,
-    __wrap_iter_f64_ptr, __wrap_iter_i32_ptr, __wrap_iter_isize_ptr, __wrap_iter_pair_ArchInstResource_i8_ptr,
+    __wrap_iter_const_u8_ptr, __wrap_iter_const_usize_ptr, __wrap_iter_f32_ptr, __wrap_iter_f64_ptr,
+    __wrap_iter_i32_ptr, __wrap_iter_isize_ptr, __wrap_iter_pair_ArchInstResource_i8_ptr,
     __wrap_iter_pair_Builtin_JSEntryStub_ptr_ptr, __wrap_iter_pair_MutablePage_ptr_usize_ptr, __wrap_iter_u8_ptr,
 };
 use crate::src::copies::lib::__optional::optional::optional_Value;
@@ -783,12 +783,6 @@ pub struct array_u8_4 {
 #[derive(Clone, Copy)]
 pub struct array_u8_8 {
     pub __elems_: [u8; 8],
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct array_u32_1032 {
-    pub __elems_: [u32; 1032],
 }
 
 #[repr(C)]
@@ -2000,13 +1994,6 @@ impl array_u8_8 {
     }
 }
 
-impl array_u32_1032 {
-    #[inline]
-    pub unsafe fn begin(this: *const Self) -> __wrap_iter_const_u32_ptr {
-        __wrap_iter_const_u32_ptr::new(Self::data(this))
-    }
-}
-
 impl array_usize_4 {
     #[inline]
     pub unsafe fn begin(this: *const Self) -> __wrap_iter_const_usize_ptr {
@@ -2223,13 +2210,6 @@ impl array_u8_32 {
     #[inline]
     pub unsafe fn end(this: *const Self) -> __wrap_iter_const_u8_ptr {
         __wrap_iter_const_u8_ptr::new(Self::data_const(this).add(32))
-    }
-}
-
-impl array_u32_1032 {
-    #[inline]
-    pub unsafe fn end(this: *const Self) -> __wrap_iter_const_u32_ptr {
-        __wrap_iter_const_u32_ptr::new(Self::data(this).add(1032))
     }
 }
 
@@ -3984,21 +3964,6 @@ impl array_u8_8 {
     }
 }
 
-impl array_u32_1032 {
-    #[inline]
-    pub unsafe fn op_index(this: *const Self, __n: usize) -> *const u32 {
-        rt::check!(
-            __n < 1032,
-            __libcpp_verbose_abort_87ddb(
-                c"%s".as_ptr(),
-                c"array:281: libc++ Hardening assertion __n < _Size failed: out-of-bounds access in std::array<T, N>\n"
-                    .as_ptr()
-            )
-        );
-        (&raw const (*this).__elems_ as *const u32).add(__n)
-    }
-}
-
 impl array_u32_9 {
     #[inline]
     pub unsafe fn op_index_const(this: *const Self, __n: usize) -> *const u32 {
@@ -4957,11 +4922,6 @@ impl array_u8_4 {
 impl array_u8_8 {
     #[inline]
     pub unsafe fn data_const(this: *const Self) -> *const u8 { &raw const (*this).__elems_ as *const u8 }
-}
-
-impl array_u32_1032 {
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u32 { &raw const (*this).__elems_ as *const u32 }
 }
 
 impl array_usize_4 {

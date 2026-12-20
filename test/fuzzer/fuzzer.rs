@@ -4,36 +4,108 @@
 //
 // From test/fuzzer/fuzzer.cc
 
+#[cfg(any(
+    feature = "cctest",
+    feature = "v8_unittests",
+    feature = "cppgc_basic_benchmarks",
+    feature = "cppgc_binary_trees_perf",
+    feature = "v8_heap_base_unittests",
+    feature = "inspector-test",
+    feature = "wasm_api_tests",
+    feature = "bigint_shell",
+    feature = "mkgrokdump",
+    feature = "generate-bytecode-expectations",
+    feature = "wami",
+    feature = "corruption_harness",
+    feature = "bindings_benchmark",
+    feature = "dtoa_benchmark",
+    feature = "empty_benchmark",
+    feature = "fast_api_benchmark"
+))]
+use crate::imports::LLVMFuzzerInitialize;
 #[cfg(feature = "v8_simple_inspector_fuzzer")]
 use crate::test_::fuzzer::inspector_fuzzer::LLVMFuzzerInitialize;
 #[cfg(feature = "v8_simple_json_fuzzer")]
 use crate::test_::fuzzer::json::LLVMFuzzerInitialize;
-#[cfg(not(any(
-    feature = "v8_simple_inspector_fuzzer",
-    feature = "v8_simple_json_fuzzer",
-    feature = "v8_simple_parser_fuzzer",
-    feature = "v8_simple_regexp_fuzzer"
-)))]
+#[cfg(feature = "v8_simple_multi_return_fuzzer")]
 use crate::test_::fuzzer::multi_return::LLVMFuzzerInitialize;
 #[cfg(feature = "v8_simple_parser_fuzzer")]
 use crate::test_::fuzzer::parser::LLVMFuzzerInitialize;
 #[cfg(feature = "v8_simple_regexp_fuzzer")]
 use crate::test_::fuzzer::regexp::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_async_fuzzer")]
+use crate::test_::fuzzer::wasm::async_::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_code_fuzzer")]
+use crate::test_::fuzzer::wasm::code::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_compile_fuzzer")]
+use crate::test_::fuzzer::wasm::compile::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_compile_all_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_all::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_compile_revec_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_revec::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_compile_simd_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_simd::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_compile_wasmgc_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_wasmgc::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_deopt_fuzzer")]
+use crate::test_::fuzzer::wasm::deopt::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_init_expr_fuzzer")]
+use crate::test_::fuzzer::wasm::init_expr::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_module_fuzzer")]
+use crate::test_::fuzzer::wasm::module::LLVMFuzzerInitialize;
+#[cfg(feature = "v8_simple_wasm_streaming_fuzzer")]
+use crate::test_::fuzzer::wasm::streaming::LLVMFuzzerInitialize;
+#[cfg(any(
+    feature = "cctest",
+    feature = "v8_unittests",
+    feature = "cppgc_basic_benchmarks",
+    feature = "cppgc_binary_trees_perf",
+    feature = "v8_heap_base_unittests",
+    feature = "inspector-test",
+    feature = "wasm_api_tests",
+    feature = "bigint_shell",
+    feature = "mkgrokdump",
+    feature = "generate-bytecode-expectations",
+    feature = "wami",
+    feature = "corruption_harness",
+    feature = "bindings_benchmark",
+    feature = "dtoa_benchmark",
+    feature = "empty_benchmark",
+    feature = "fast_api_benchmark"
+))]
+use crate::imports::LLVMFuzzerTestOneInput;
 #[cfg(feature = "v8_simple_inspector_fuzzer")]
 use crate::test_::fuzzer::inspector_fuzzer::LLVMFuzzerTestOneInput;
 #[cfg(feature = "v8_simple_json_fuzzer")]
 use crate::test_::fuzzer::json::LLVMFuzzerTestOneInput;
-#[cfg(not(any(
-    feature = "v8_simple_inspector_fuzzer",
-    feature = "v8_simple_json_fuzzer",
-    feature = "v8_simple_parser_fuzzer",
-    feature = "v8_simple_regexp_fuzzer"
-)))]
+#[cfg(feature = "v8_simple_multi_return_fuzzer")]
 use crate::test_::fuzzer::multi_return::LLVMFuzzerTestOneInput;
 #[cfg(feature = "v8_simple_parser_fuzzer")]
 use crate::test_::fuzzer::parser::LLVMFuzzerTestOneInput;
 #[cfg(feature = "v8_simple_regexp_fuzzer")]
 use crate::test_::fuzzer::regexp::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_async_fuzzer")]
+use crate::test_::fuzzer::wasm::async_::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_code_fuzzer")]
+use crate::test_::fuzzer::wasm::code::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_compile_fuzzer")]
+use crate::test_::fuzzer::wasm::compile::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_compile_all_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_all::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_compile_revec_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_revec::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_compile_simd_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_simd::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_compile_wasmgc_fuzzer")]
+use crate::test_::fuzzer::wasm::compile_wasmgc::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_deopt_fuzzer")]
+use crate::test_::fuzzer::wasm::deopt::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_init_expr_fuzzer")]
+use crate::test_::fuzzer::wasm::init_expr::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_module_fuzzer")]
+use crate::test_::fuzzer::wasm::module::LLVMFuzzerTestOneInput;
+#[cfg(feature = "v8_simple_wasm_streaming_fuzzer")]
+use crate::test_::fuzzer::wasm::streaming::LLVMFuzzerTestOneInput;
 use crate::imports::{fclose, fopen, fseek, ftell, stderr};
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::src::copies::lib::__vector::vector::vector_u8;

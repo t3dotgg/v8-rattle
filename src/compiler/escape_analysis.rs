@@ -28,7 +28,7 @@ use crate::src::compiler::node::{Edge, Node, Node_UseEdges_iterator, Node_Uses_c
 use crate::src::compiler::node_marker::compiler_NodeMarker_State_13705;
 use crate::src::compiler::node_matchers::{NumberMatcher, ValueMatcher_f64_23};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::persistent_map::{PersistentMap_Variable_Node_ptr, PersistentMap_Variable_Node_ptr_iterator};
@@ -980,8 +980,8 @@ pub unsafe fn CheckMapsHelper(
 }
 
 pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracker_Scope, jsgraph: *mut JSGraph) {
-    match Operator::opcode(op) {
-        275 /* kAllocate */ => 'switch: {
+    match Operator::opcode(op) as IrOpcode_Value {
+        IrOpcode::kAllocate => 'switch: {
             let size = NumberMatcher::new(EscapeAnalysisTracker_Scope::ValueInput(current, 0));
             if !ValueMatcher_f64_23::HasResolvedValue(&raw const size.base) {
                 break 'switch;
@@ -995,14 +995,18 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
                 // Initialize with dead nodes as a sentinel for uninitialized memory.
                 let range_1: *const VirtualObject = vobject;
                 for field in rt::values(VirtualObject::begin(range_1), VirtualObject::end(range_1)) {
-                    VariableTracker_Scope::Set(current as *mut VariableTracker_Scope, field, MachineGraph::Dead(jsgraph as *mut MachineGraph));
+                    VariableTracker_Scope::Set(
+                        current as *mut VariableTracker_Scope,
+                        field,
+                        MachineGraph::Dead(jsgraph as *mut MachineGraph),
+                    );
                 }
             }
         }
-        41 /* kFinishRegion */ => {
+        IrOpcode::kFinishRegion => {
             EscapeAnalysisTracker_Scope::SetVirtualObject(current, EscapeAnalysisTracker_Scope::ValueInput(current, 0));
         }
-        362 /* kStoreField */ => 'switch: {
+        IrOpcode::kStoreField => 'switch: {
             let object = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             let mut value = EscapeAnalysisTracker_Scope::ValueInput(current, 1);
             let vobject = EscapeAnalysisTracker_Scope::GetVirtualObject(current, object);
@@ -1019,7 +1023,11 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
             }
             // BoundedSize fields cannot currently be materialized by the deoptimizer,
             // so we must not dematerialze them.
-            if !vobject.is_null() && !VirtualObject::HasEscaped(vobject) && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, OffsetOfFieldAccess(op)), &raw mut var) && !(*FieldAccessOf(op)).is_bounded_size_access {
+            if !vobject.is_null()
+                && !VirtualObject::HasEscaped(vobject)
+                && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, OffsetOfFieldAccess(op)), &raw mut var)
+                && !(*FieldAccessOf(op)).is_bounded_size_access
+            {
                 VariableTracker_Scope::Set(current as *mut VariableTracker_Scope, var, value);
                 EscapeAnalysisTracker_Scope::MarkForDeletion(current);
             } else {
@@ -1027,14 +1035,18 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
                 EscapeAnalysisTracker_Scope::SetEscaped(current, value);
             }
         }
-        361 /* kStoreElement */ => {
+        IrOpcode::kStoreElement => {
             let object = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             let index = EscapeAnalysisTracker_Scope::ValueInput(current, 1);
             let mut value = EscapeAnalysisTracker_Scope::ValueInput(current, 2);
             let vobject = EscapeAnalysisTracker_Scope::GetVirtualObject(current, object);
             let mut offset: i32 = 0;
             let mut var = Variable::new();
-            if !vobject.is_null() && !VirtualObject::HasEscaped(vobject) && Maybe_i32::To(&OffsetOfElementsAccess(op, index), &raw mut offset) && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, offset), &raw mut var) {
+            if !vobject.is_null()
+                && !VirtualObject::HasEscaped(vobject)
+                && Maybe_i32::To(&OffsetOfElementsAccess(op, index), &raw mut offset)
+                && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, offset), &raw mut var)
+            {
                 VariableTracker_Scope::Set(current as *mut VariableTracker_Scope, var, value);
                 EscapeAnalysisTracker_Scope::MarkForDeletion(current);
             } else {
@@ -1042,43 +1054,89 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
                 EscapeAnalysisTracker_Scope::SetEscaped(current, object);
             }
         }
-        320 /* kLoadField */ => {
+        IrOpcode::kLoadField => {
             let object = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             let vobject = EscapeAnalysisTracker_Scope::GetVirtualObject(current, object);
             let mut var = Variable::new();
             let mut value = std::ptr::null_mut::<Node>();
-            if !vobject.is_null() && !VirtualObject::HasEscaped(vobject) && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, OffsetOfFieldAccess(op)), &raw mut var) && Maybe_Node_ptr::To(&VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var), &raw mut value) {
+            if !vobject.is_null()
+                && !VirtualObject::HasEscaped(vobject)
+                && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, OffsetOfFieldAccess(op)), &raw mut var)
+                && Maybe_Node_ptr::To(
+                    &VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var),
+                    &raw mut value,
+                )
+            {
                 EscapeAnalysisTracker_Scope::SetReplacement(current, value);
             } else {
                 EscapeAnalysisTracker_Scope::SetEscaped(current, object);
             }
         }
-        319 /* kLoadElement */ => 'switch: {
+        IrOpcode::kLoadElement => 'switch: {
             let object = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             let index = EscapeAnalysisTracker_Scope::ValueInput(current, 1);
             let vobject = EscapeAnalysisTracker_Scope::GetVirtualObject(current, object);
             let mut offset: i32 = 0;
             let mut var = Variable::new();
             let mut value = std::ptr::null_mut::<Node>();
-            if !vobject.is_null() && !VirtualObject::HasEscaped(vobject) && Maybe_i32::To(&OffsetOfElementsAccess(op, index), &raw mut offset) && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, offset), &raw mut var) && Maybe_Node_ptr::To(&VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var), &raw mut value) {
+            if !vobject.is_null()
+                && !VirtualObject::HasEscaped(vobject)
+                && Maybe_i32::To(&OffsetOfElementsAccess(op, index), &raw mut offset)
+                && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, offset), &raw mut var)
+                && Maybe_Node_ptr::To(
+                    &VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var),
+                    &raw mut value,
+                )
+            {
                 EscapeAnalysisTracker_Scope::SetReplacement(current, value);
                 break 'switch;
             } else if !vobject.is_null() && !VirtualObject::HasEscaped(vobject) {
                 // Compute the known length (aka the number of elements) of {object}
                 // based on the virtual object information.
                 let access: *const ElementAccess = ElementAccessOf(op);
-                let length: i32 = VirtualObject::size(vobject).wrapping_sub((*access).header_size).wrapping_shr(ElementSizeLog2Of((*access).machine_type.representation()) as u32);
+                let length: i32 = VirtualObject::size(vobject)
+                    .wrapping_sub((*access).header_size)
+                    .wrapping_shr(ElementSizeLog2Of((*access).machine_type.representation()) as u32);
                 let mut var0 = Variable::new();
                 let mut var1 = Variable::new();
                 let mut value0 = std::ptr::null_mut::<Node>();
                 let mut value1 = std::ptr::null_mut::<Node>();
-                if length == 1 && Maybe_Variable::To(&VirtualObject::FieldAt_Maybe_i32(vobject, OffsetOfElementAt(access, 0)), &raw mut var) && Maybe_Node_ptr::To(&VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var), &raw mut value) && (value.is_null() || Type::Is(&NodeProperties::GetType(value), (*access).type_)) {
+                if length == 1
+                    && Maybe_Variable::To(
+                        &VirtualObject::FieldAt_Maybe_i32(vobject, OffsetOfElementAt(access, 0)),
+                        &raw mut var,
+                    )
+                    && Maybe_Node_ptr::To(
+                        &VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var),
+                        &raw mut value,
+                    )
+                    && (value.is_null() || Type::Is(&NodeProperties::GetType(value), (*access).type_))
+                {
                     // The {object} has no elements, and we know that the LoadElement
                     // {index} must be within bounds, thus it must always yield this
                     // one element of {object}.
                     EscapeAnalysisTracker_Scope::SetReplacement(current, value);
                     break 'switch;
-                } else if length == 2 && Maybe_Variable::To(&VirtualObject::FieldAt_Maybe_i32(vobject, OffsetOfElementAt(access, 0)), &raw mut var0) && Maybe_Node_ptr::To(&VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var0), &raw mut value0) && (value0.is_null() || Type::Is(&NodeProperties::GetType(value0), (*access).type_)) && Maybe_Variable::To(&VirtualObject::FieldAt_Maybe_i32(vobject, OffsetOfElementAt(access, 1)), &raw mut var1) && Maybe_Node_ptr::To(&VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var1), &raw mut value1) && (value1.is_null() || Type::Is(&NodeProperties::GetType(value1), (*access).type_)) {
+                } else if length == 2
+                    && Maybe_Variable::To(
+                        &VirtualObject::FieldAt_Maybe_i32(vobject, OffsetOfElementAt(access, 0)),
+                        &raw mut var0,
+                    )
+                    && Maybe_Node_ptr::To(
+                        &VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var0),
+                        &raw mut value0,
+                    )
+                    && (value0.is_null() || Type::Is(&NodeProperties::GetType(value0), (*access).type_))
+                    && Maybe_Variable::To(
+                        &VirtualObject::FieldAt_Maybe_i32(vobject, OffsetOfElementAt(access, 1)),
+                        &raw mut var1,
+                    )
+                    && Maybe_Node_ptr::To(
+                        &VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, var1),
+                        &raw mut value1,
+                    )
+                    && (value1.is_null() || Type::Is(&NodeProperties::GetType(value1), (*access).type_))
+                {
                     if !value0.is_null() && !value1.is_null() {
                         // The {object} has exactly two elements, so the LoadElement
                         // must return one of them (i.e. either the element at index
@@ -1086,9 +1144,25 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
                         // into a Select operation instead (still allowing the {object}
                         // to be scalar replaced). We must however mark the elements
                         // of the {object} itself as escaping.
-                        let check = TFGraph::NewNode_Node_ptr_TNode_Number(MachineGraph::graph(jsgraph as *const MachineGraph), SimplifiedOperatorBuilder::NumberEqual(JSGraph::simplified(jsgraph)), index, JSGraph::ZeroConstant(jsgraph));
+                        let check = TFGraph::NewNode_Node_ptr_TNode_Number(
+                            MachineGraph::graph(jsgraph as *const MachineGraph),
+                            SimplifiedOperatorBuilder::NumberEqual(JSGraph::simplified(jsgraph)),
+                            index,
+                            JSGraph::ZeroConstant(jsgraph),
+                        );
                         NodeProperties::SetType(check, Type::Boolean());
-                        let select = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(MachineGraph::graph(jsgraph as *const MachineGraph), CommonOperatorBuilder::Select(MachineGraph::common(jsgraph as *const MachineGraph), (*access).machine_type.representation(), branch_hint::kNone, branch_semantics::kUnspecified), check, value0, value1);
+                        let select = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                            MachineGraph::graph(jsgraph as *const MachineGraph),
+                            CommonOperatorBuilder::Select(
+                                MachineGraph::common(jsgraph as *const MachineGraph),
+                                (*access).machine_type.representation(),
+                                branch_hint::kNone,
+                                branch_semantics::kUnspecified,
+                            ),
+                            check,
+                            value0,
+                            value1,
+                        );
                         NodeProperties::SetType(select, (*access).type_);
                         EscapeAnalysisTracker_Scope::SetReplacement(current, select);
                         EscapeAnalysisTracker_Scope::SetEscaped(current, value0);
@@ -1103,17 +1177,20 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
             }
             EscapeAnalysisTracker_Scope::SetEscaped(current, object);
         }
-        59 /* kTypeGuard */ => {
+        IrOpcode::kTypeGuard => {
             EscapeAnalysisTracker_Scope::SetVirtualObject(current, EscapeAnalysisTracker_Scope::ValueInput(current, 0));
         }
-        147 /* kReferenceEqual */ => 'switch: {
+        IrOpcode::kReferenceEqual => 'switch: {
             let left = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             let right = EscapeAnalysisTracker_Scope::ValueInput(current, 1);
             let left_object = EscapeAnalysisTracker_Scope::GetVirtualObject(current, left);
             let right_object = EscapeAnalysisTracker_Scope::GetVirtualObject(current, right);
             let mut replacement: *mut Node = std::ptr::null_mut::<Node>();
             if !left_object.is_null() && !VirtualObject::HasEscaped(left_object) {
-                if !right_object.is_null() && !VirtualObject::HasEscaped(right_object) && VirtualObject::id(left_object) == VirtualObject::id(right_object) {
+                if !right_object.is_null()
+                    && !VirtualObject::HasEscaped(right_object)
+                    && VirtualObject::id(left_object) == VirtualObject::id(right_object)
+                {
                     replacement = JSGraph::TrueConstant(jsgraph).to_Node_ptr();
                 } else {
                     replacement = JSGraph::FalseConstant(jsgraph).to_Node_ptr();
@@ -1127,14 +1204,17 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
             // types (which might confuse representation selection). We get
             // around this by refusing to constant-fold and escape-analyze
             // if the type is not inhabited.
-            if !replacement.is_null() && !NodeProperties::GetType(left).IsNone() && !NodeProperties::GetType(right).IsNone() {
+            if !replacement.is_null()
+                && !NodeProperties::GetType(left).IsNone()
+                && !NodeProperties::GetType(right).IsNone()
+            {
                 EscapeAnalysisTracker_Scope::SetReplacement(current, replacement);
                 break 'switch;
             }
             EscapeAnalysisTracker_Scope::SetEscaped(current, left);
             EscapeAnalysisTracker_Scope::SetEscaped(current, right);
         }
-        290 /* kCheckMaps */ => 'switch: {
+        IrOpcode::kCheckMaps => 'switch: {
             let params = *CheckMapsParametersOf(op);
             let checked = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             if CheckMapsHelper(current, checked, *CheckMapsParameters::maps(&raw const params)) {
@@ -1142,22 +1222,39 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
             }
             EscapeAnalysisTracker_Scope::SetEscaped(current, checked);
         }
-        386 /* kTransitionElementsKindOrCheckMap */ => 'switch: {
+        IrOpcode::kTransitionElementsKindOrCheckMap => 'switch: {
             let params = *ElementsTransitionWithMultipleSourcesOf(op);
             let checked = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
-            if CheckMapsHelper(current, checked, ZoneCompactSet_MapRef::new_MapRef(ElementsTransitionWithMultipleSources::target(&raw const params))) {
+            if CheckMapsHelper(
+                current,
+                checked,
+                ZoneCompactSet_MapRef::new_MapRef(ElementsTransitionWithMultipleSources::target(&raw const params)),
+            ) {
                 break 'switch;
             }
             EscapeAnalysisTracker_Scope::SetEscaped(current, checked);
         }
-        304 /* kCompareMaps */ => 'switch: {
+        IrOpcode::kCompareMaps => 'switch: {
             let object = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             let vobject = EscapeAnalysisTracker_Scope::GetVirtualObject(current, object);
             let mut map_field = Variable::new();
             let mut object_map = std::ptr::null_mut::<Node>();
-            if !vobject.is_null() && !VirtualObject::HasEscaped(vobject) && Maybe_Variable::To(&VirtualObject::FieldAt(vobject, offset_of!(HeapObject, map_) as i32), &raw mut map_field) && Maybe_Node_ptr::To(&VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, map_field), &raw mut object_map) {
+            if !vobject.is_null()
+                && !VirtualObject::HasEscaped(vobject)
+                && Maybe_Variable::To(
+                    &VirtualObject::FieldAt(vobject, offset_of!(HeapObject, map_) as i32),
+                    &raw mut map_field,
+                )
+                && Maybe_Node_ptr::To(
+                    &VariableTracker_Scope::Get(current as *mut VariableTracker_Scope, map_field),
+                    &raw mut object_map,
+                )
+            {
                 if !object_map.is_null() {
-                    EscapeAnalysisTracker_Scope::SetReplacement(current, LowerCompareMapsWithoutLoad(object_map, CompareMapsParametersOf(op), jsgraph));
+                    EscapeAnalysisTracker_Scope::SetReplacement(
+                        current,
+                        LowerCompareMapsWithoutLoad(object_map, CompareMapsParametersOf(op), jsgraph),
+                    );
                     break 'switch;
                 } else {
                     // If the variable has no value, we have not reached the fixed-point
@@ -1167,7 +1264,7 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
             }
             EscapeAnalysisTracker_Scope::SetEscaped(current, object);
         }
-        287 /* kCheckHeapObject */ => {
+        IrOpcode::kCheckHeapObject => {
             let checked = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             match Node::opcode(checked) {
                 IrOpcode::kAllocate | IrOpcode::kFinishRegion | IrOpcode::kHeapConstant => {
@@ -1178,29 +1275,35 @@ pub unsafe fn ReduceNode(op: *const Operator, current: *mut EscapeAnalysisTracke
                 }
             }
         }
-        58 /* kMapGuard */ => {
+        IrOpcode::kMapGuard => {
             let object = EscapeAnalysisTracker_Scope::ValueInput(current, 0);
             let vobject = EscapeAnalysisTracker_Scope::GetVirtualObject(current, object);
             if !vobject.is_null() && !VirtualObject::HasEscaped(vobject) {
                 EscapeAnalysisTracker_Scope::MarkForDeletion(current);
             }
         }
-        43 /* kStateValues */ => {
+        IrOpcode::kStateValues => {
             // We visit StateValue nodes through their correpsonding FrameState node,
             // so we need to make sure we revisit the FrameState.
             ReduceScope::SetValueChanged(current as *mut ReduceScope);
         }
-        42 /* kFrameState */ => 'switch: {
+        IrOpcode::kFrameState => 'switch: {
             // We mark the receiver and closure as escaping due to the non-standard
             // `.getThis` API.
             let frame_state = FrameState::new(EscapeAnalysisTracker_Scope::CurrentNode(current));
             let type_ = FrameStateInfo::type_(frame_state.frame_state_info());
             // This needs to be kept in sync with the frame types supported in
             // `OptimizedJSFrame::Summarize`.
-            if type_ != frame_state_type::kUnoptimizedFunction && type_ != frame_state_type::kJavaScriptBuiltinContinuation && type_ != frame_state_type::kJavaScriptBuiltinContinuationWithCatch {
+            if type_ != frame_state_type::kUnoptimizedFunction
+                && type_ != frame_state_type::kJavaScriptBuiltinContinuation
+                && type_ != frame_state_type::kJavaScriptBuiltinContinuationWithCatch
+            {
                 break 'switch;
             }
-            if !EscapeAnalysisTracker_Scope::FrameStateMightLazyDeopt(current, EscapeAnalysisTracker_Scope::CurrentNode(current)) {
+            if !EscapeAnalysisTracker_Scope::FrameStateMightLazyDeopt(
+                current,
+                EscapeAnalysisTracker_Scope::CurrentNode(current),
+            ) {
                 // Only lazy deopt frame states are used to generate stack traces.
                 break 'switch;
             }

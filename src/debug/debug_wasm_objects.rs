@@ -4,6 +4,7 @@
 //
 // From src/debug/debug-wasm-objects-inl.h, src/debug/debug-wasm-objects.cc, src/debug/debug-wasm-objects.h
 
+use crate::instance_types;
 use crate::include::v8_container::Array;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::{
@@ -89,7 +90,6 @@ use crate::src::objects::hash_table::HashTable_NameDictionary_bcd9;
 use crate::src::objects::heap_object::{
     HeapObject, IsJSFunction, IsString, IsWasmArray, IsWasmCustomMap, IsWasmFuncRef, IsWasmStruct,
 };
-use crate::src::objects::instance_type::WASM_VALUE_OBJECT_TYPE;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -109,7 +109,10 @@ use crate::src::wasm::module_instantiate::kPrecreateExternal;
 use crate::src::wasm::names_provider::{CanonicalTypeNamesProvider, NamesProvider, NamesProvider_FunctionNamesBehavior};
 use crate::src::wasm::string_builder::StringBuilder;
 use crate::src::wasm::struct_types::StructTypeBase;
-use crate::src::wasm::value_type::{CanonicalTypeIndex, CanonicalValueType, generic_kind};
+use crate::src::wasm::value_type::{
+    CanonicalTypeIndex, CanonicalValueType, generic_kind, kBottom, kF16, kF32, kF64, kI16, kI32, kI64, kI8, kRef,
+    kRefNull, kS128, kTop, kVoid,
+};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_debug::DebugInfo;
 use crate::src::wasm::wasm_engine::GetCanonicalTypeNamesProvider;
@@ -5190,7 +5193,7 @@ impl WasmValueObject {
         if FixedArray::is_the_hole(maps.op_arrow().op_arrow().op_arrow(), isolate, kWasmValueMapIndex as u32) {
             let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 Isolate::factory(isolate),
-                WASM_VALUE_OBJECT_TYPE,
+                instance_types::WASM_VALUE_OBJECT_TYPE,
                 Self::kSize as i32,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 2,
@@ -5447,80 +5450,188 @@ impl WasmValueObject {
     pub unsafe fn New(isolate: *mut Isolate, value: *const WasmValue) -> DirectHandle_WasmValueObject {
         let mut t = DirectHandle_String_::new();
         let mut v = DirectHandle_Object::new();
-        match WasmValue::type_(value).base.kind() as i32 {
-            6 /* kI8 */ => {
+        match WasmValue::type_(value).base.kind() {
+            kI8 => {
                 // This can't be reached for most "top-level" things, only via nested
                 // calls for struct/array fields.
-                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view { __data_: c"i8".as_ptr(), __size_: 2 }));
-                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, WasmValue::to_i8_unchecked(value) as f64));
+                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string_view { __data_: c"i8".as_ptr(), __size_: 2 },
+                ));
+                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    WasmValue::to_i8_unchecked(value) as f64,
+                ));
             }
-            7 /* kI16 */ => {
+            kI16 => {
                 // This can't be reached for most "top-level" things, only via nested
                 // calls for struct/array fields.
-                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view { __data_: c"i16".as_ptr(), __size_: 3 }));
-                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, WasmValue::to_i16_unchecked(value) as f64));
+                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string_view { __data_: c"i16".as_ptr(), __size_: 3 },
+                ));
+                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    WasmValue::to_i16_unchecked(value) as f64,
+                ));
             }
-            1 /* kI32 */ => {
-                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view { __data_: c"i32".as_ptr(), __size_: 3 }));
-                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromInt_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, WasmValue::to_i32_unchecked(value)));
+            kI32 => {
+                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string_view { __data_: c"i32".as_ptr(), __size_: 3 },
+                ));
+                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumberFromInt_0(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    WasmValue::to_i32_unchecked(value),
+                ));
             }
-            2 /* kI64 */ => {
-                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view { __data_: c"i64".as_ptr(), __size_: 3 }));
-                v = DirectHandle_Object::new_BigInt(BigInt::FromInt64_Isolate(isolate, WasmValue::to_i64_unchecked(value), allocation_type::kYoung));
+            kI64 => {
+                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string_view { __data_: c"i64".as_ptr(), __size_: 3 },
+                ));
+                v = DirectHandle_Object::new_BigInt(BigInt::FromInt64_Isolate(
+                    isolate,
+                    WasmValue::to_i64_unchecked(value),
+                    allocation_type::kYoung,
+                ));
             }
-            8 /* kF16 */ => {
+            kF16 => {
                 // This can't be reached for most "top-level" things, only via nested
                 // calls for struct/array fields.
-                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view { __data_: c"f16".as_ptr(), __size_: 3 }));
-                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, WasmValue::to_f16_unchecked(value) as f64));
+                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string_view { __data_: c"f16".as_ptr(), __size_: 3 },
+                ));
+                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    WasmValue::to_f16_unchecked(value) as f64,
+                ));
             }
-            3 /* kF32 */ => {
-                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view { __data_: c"f32".as_ptr(), __size_: 3 }));
-                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, WasmValue::to_f32_unchecked(value) as f64));
+            kF32 => {
+                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string_view { __data_: c"f32".as_ptr(), __size_: 3 },
+                ));
+                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    WasmValue::to_f32_unchecked(value) as f64,
+                ));
             }
-            4 /* kF64 */ => {
-                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view { __data_: c"f64".as_ptr(), __size_: 3 }));
-                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, WasmValue::to_f64_unchecked(value)));
+            kF64 => {
+                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string_view { __data_: c"f64".as_ptr(), __size_: 3 },
+                ));
+                v = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    WasmValue::to_f64_unchecked(value),
+                ));
             }
-            5 /* kS128 */ => {
-                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view { __data_: c"v128".as_ptr(), __size_: 4 }));
-                v = DirectHandle_Object::new_String__DirectHandle_String_(WasmSimd128ToString(isolate, WasmValue::to_s128_unchecked(value)));
+            kS128 => {
+                t = DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string_view { __data_: c"v128".as_ptr(), __size_: 4 },
+                ));
+                v = DirectHandle_Object::new_String__DirectHandle_String_(WasmSimd128ToString(
+                    isolate,
+                    WasmValue::to_s128_unchecked(value),
+                ));
             }
-            10 /* kRefNull */ | 9 /* kRef */ => 'switch: {
+            kRefNull | kRef => 'switch: {
                 let ref_ = WasmValue::to_ref(value);
                 if IsWasmNull(ref_.op_deref()) {
-                    v = DirectHandle_Object::new_Null(FactoryBase_Factory::null_value(Isolate::factory(isolate) as *mut FactoryBase_Factory));
+                    v = DirectHandle_Object::new_Null(FactoryBase_Factory::null_value(
+                        Isolate::factory(isolate) as *mut FactoryBase_Factory
+                    ));
                     t = GetRefTypeName(isolate, WasmValue::type_(value));
                     break 'switch;
                 }
                 if IsWasmStruct(ref_.op_deref()) {
-                    let type_info = Map::wasm_type_info(HeapObject::map(Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()).op_arrow());
+                    let type_info = Map::wasm_type_info(
+                        HeapObject::map(
+                            Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                        )
+                        .op_arrow(),
+                    );
                     t = GetRefTypeName(isolate, WasmTypeInfo::type_(type_info.op_arrow()));
-                    v = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(StructProxyImpl_StructProxy_7_WasmStruct::Create(isolate, Cast_WasmStruct_Object_DirectHandle(ref_, SourceLocation::CurrentIfDebug())));
+                    v = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(
+                        StructProxyImpl_StructProxy_7_WasmStruct::Create(
+                            isolate,
+                            Cast_WasmStruct_Object_DirectHandle(ref_, SourceLocation::CurrentIfDebug()),
+                        ),
+                    );
                 } else if IsWasmCustomMap(ref_.op_deref()) {
-                    let type_info = Map::wasm_type_info(HeapObject::map(Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()).op_arrow());
+                    let type_info = Map::wasm_type_info(
+                        HeapObject::map(
+                            Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                        )
+                        .op_arrow(),
+                    );
                     t = GetRefTypeName(isolate, WasmTypeInfo::type_(type_info.op_arrow()));
-                    v = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(StructProxyImpl_CustomMapProxy_8_WasmCustomMap::Create(isolate, Cast_WasmCustomMap_7917(ref_, SourceLocation::CurrentIfDebug())));
+                    v = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(
+                        StructProxyImpl_CustomMapProxy_8_WasmCustomMap::Create(
+                            isolate,
+                            Cast_WasmCustomMap_7917(ref_, SourceLocation::CurrentIfDebug()),
+                        ),
+                    );
                 } else if IsWasmArray(ref_.op_deref()) {
-                    let type_info = Map::wasm_type_info(HeapObject::map(Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()).op_arrow());
+                    let type_info = Map::wasm_type_info(
+                        HeapObject::map(
+                            Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                        )
+                        .op_arrow(),
+                    );
                     t = GetRefTypeName(isolate, WasmTypeInfo::type_(type_info.op_arrow()));
-                    v = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(ArrayProxy::Create(isolate, Cast_WasmArray_Object_DirectHandle(ref_, SourceLocation::CurrentIfDebug())));
+                    v = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(ArrayProxy::Create(
+                        isolate,
+                        Cast_WasmArray_Object_DirectHandle(ref_, SourceLocation::CurrentIfDebug()),
+                    ));
                 } else if IsWasmFuncRef(ref_.op_deref()) {
-                    let internal_fct = DirectHandle_WasmInternalFunction::new(WasmFuncRef::internal(Cast_WasmFuncRef_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(), IsolateForSandbox::new_Isolate(isolate)), isolate);
-                    v = DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(WasmInternalFunction::GetOrCreateExternal(internal_fct));
+                    let internal_fct = DirectHandle_WasmInternalFunction::new(
+                        WasmFuncRef::internal(
+                            Cast_WasmFuncRef_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug())
+                                .op_arrow(),
+                            IsolateForSandbox::new_Isolate(isolate),
+                        ),
+                        isolate,
+                    );
+                    v = DirectHandle_Object::new_JSFunction_DirectHandle_JSFunction(
+                        WasmInternalFunction::GetOrCreateExternal(internal_fct),
+                    );
                     t = GetRefTypeName(isolate, WasmValue::type_(value));
-                } else if IsJSFunction(ref_.op_deref()) || HeapObject::IsSmi_Object(ref_.op_deref()) || IsNull(ref_.op_deref()) || IsString(ref_.op_deref()) || WasmValue::type_(value).base.is_reference_to(generic_kind::kExtern) || WasmValue::type_(value).base.is_reference_to(generic_kind::kAny) || WasmValue::type_(value).base.is_reference_to(generic_kind::kExn) {
+                } else if IsJSFunction(ref_.op_deref())
+                    || HeapObject::IsSmi_Object(ref_.op_deref())
+                    || IsNull(ref_.op_deref())
+                    || IsString(ref_.op_deref())
+                    || WasmValue::type_(value).base.is_reference_to(generic_kind::kExtern)
+                    || WasmValue::type_(value).base.is_reference_to(generic_kind::kAny)
+                    || WasmValue::type_(value).base.is_reference_to(generic_kind::kExn)
+                {
                     t = GetRefTypeName(isolate, WasmValue::type_(value));
                     v = ref_;
                 } else {
                     // Fail gracefully.
                     rt::local!(error, array_i8_64);
-                    let len = SNPrintF(span_i8::new_i8_64(error), c"unimplemented object type: %d".as_ptr(), rt::va!(Map::instance_type(HeapObject::map(Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()).op_arrow()) as i32));
+                    let len = SNPrintF(
+                        span_i8::new_i8_64(error),
+                        c"unimplemented object type: %d".as_ptr(),
+                        rt::va!(Map::instance_type(
+                            HeapObject::map(
+                                Cast_HeapObject_Object_Tagged(ref_.op_deref(), SourceLocation::CurrentIfDebug())
+                                    .op_arrow()
+                            )
+                            .op_arrow()
+                        ) as i32),
+                    );
                     t = GetRefTypeName(isolate, WasmValue::type_(value));
-                    v = DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::InternalizeString(Isolate::factory(isolate) as *mut FactoryBase_Factory, string_view::new_i8_ptr_usize(array_i8_64::data(error), len as usize)));
+                    v = DirectHandle_Object::new_InternalizedString(FactoryBase_Factory::InternalizeString(
+                        Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                        string_view::new_i8_ptr_usize(array_i8_64::data(error), len as usize),
+                    ));
                 }
             }
-            0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ => {
+            kVoid | kTop | kBottom => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}

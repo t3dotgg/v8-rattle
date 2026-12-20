@@ -4,6 +4,7 @@
 //
 // From src/objects/js-function-inl.h, src/objects/js-function.cc, src/objects/js-function.h
 
+use crate::instance_types;
 use crate::builtin::__va_list_tag;
 use crate::builtin_definitions::builtin;
 use crate::imports::stdout;
@@ -108,10 +109,7 @@ use crate::src::objects::heap_object::{
     IsJSFunction_Tagged_HeapObject, IsJSReceiver, IsJSReceiver_Tagged_HeapObject,
     IsJSWrappedFunction_Tagged_HeapObject, IsString, IsTuple2,
 };
-use crate::src::objects::instance_type::{
-    InstanceType, IsJSFunctionWithoutPrototypeMap, IsJSFunction_InstanceType, JS_ASYNC_GENERATOR_OBJECT_TYPE,
-    JS_GENERATOR_OBJECT_TYPE, JS_OBJECT_TYPE, JS_RAB_GSAB_DATA_VIEW_TYPE,
-};
+use crate::src::objects::instance_type::{InstanceType, IsJSFunctionWithoutPrototypeMap, IsJSFunction_InstanceType};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::lookup::LookupIterator;
@@ -2076,7 +2074,7 @@ pub unsafe fn SetInstancePrototype(
     // function subclassing, while keeping lazy initial maps mode for regular
     // functions.
     if Bootstrapper::IsActive(Isolate::bootstrapper(isolate))
-        || Map::instance_type(old_initial_map.op_arrow().op_arrow().op_arrow()) != JS_OBJECT_TYPE
+        || Map::instance_type(old_initial_map.op_arrow().op_arrow().op_arrow()) != instance_types::JS_OBJECT_TYPE
     {
         let new_map = DirectHandle_Map::new_Map(Map::Copy_(
             isolate,
@@ -2298,12 +2296,12 @@ impl JSFunction {
             instance_type = if IsAsyncGeneratorFunction(SharedFunctionInfo::kind(
                 Self::shared(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
             )) {
-                JS_ASYNC_GENERATOR_OBJECT_TYPE
+                instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE
             } else {
-                JS_GENERATOR_OBJECT_TYPE
+                instance_types::JS_GENERATOR_OBJECT_TYPE
             };
         } else {
-            instance_type = JS_OBJECT_TYPE;
+            instance_type = instance_types::JS_OBJECT_TYPE;
         }
         let mut instance_size: i32 = 0;
         let mut inobject_properties: i32 = 0;
@@ -2642,7 +2640,10 @@ impl JSFunction {
         // reused -> every data view gets a unique map, making ICs slow.
         let rab_gsab_map =
             DirectHandle_Map::new_Map(Map::Copy_(isolate, map, c"RAB / GSAB".as_ptr(), SPECIAL_TRANSITION));
-        Map::set_instance_type(rab_gsab_map.op_arrow().op_arrow().op_arrow(), JS_RAB_GSAB_DATA_VIEW_TYPE);
+        Map::set_instance_type(
+            rab_gsab_map.op_arrow().op_arrow().op_arrow(),
+            instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE,
+        );
         MaybeDirectHandle_Map::new_Map_DirectHandle_Map(rab_gsab_map)
     }
 

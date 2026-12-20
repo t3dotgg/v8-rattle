@@ -409,207 +409,357 @@ pub unsafe fn __RT_impl_Runtime_TypedArraySortFast(args: RuntimeArguments, isola
     // The type is not necessarily consistent with the byte_length we read (a
     // sandbox attacker might have changed it). The code below must handle it
     // gracefully.
-    match JSTypedArray::type_(array.op_arrow().op_arrow().op_arrow()) as i32 {
-        2 /* kExternalUint8Array */ => {
-            let data: *mut u8 = if copy_data { data_copy_ptr as *mut u8 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u8 };
+    match JSTypedArray::type_(array.op_arrow().op_arrow().op_arrow()) {
+        kExternalUint8Array => {
+            let data: *mut u8 = if copy_data {
+                data_copy_ptr as *mut u8
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u8
+            };
             let length = byte_length;
             if kExternalUint8Array == kExternalFloat64Array || kExternalUint8Array == kExternalFloat32Array {
                 if align_of::<u8>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_u8_fn(UnalignedSlot_u8::new_u8_ptr(data), UnalignedSlot_u8::new_u8_ptr(data.add(length)), Some(CompareNum_u8));
+                    sort_UnalignedSlot_u8_fn(
+                        UnalignedSlot_u8::new_u8_ptr(data),
+                        UnalignedSlot_u8::new_u8_ptr(data.add(length)),
+                        Some(CompareNum_u8),
+                    );
                 } else {
                     __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_ab8da(data, data.add(length), Some(CompareNum_u8));
                 }
             } else if kExternalUint8Array == kExternalFloat16Array {
                 __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_f22d3(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u8>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u8(UnalignedSlot_u8::new_u8_ptr(data), UnalignedSlot_u8::new_u8_ptr(data.add(length)));
+                sort_UnalignedSlot_u8(
+                    UnalignedSlot_u8::new_u8_ptr(data),
+                    UnalignedSlot_u8::new_u8_ptr(data.add(length)),
+                );
             } else {
                 sort_u8_ptr(data, data.add(length));
             }
         }
-        1 /* kExternalInt8Array */ => {
-            let data: *mut i8 = if copy_data { data_copy_ptr as *mut i8 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i8 };
+        kExternalInt8Array => {
+            let data: *mut i8 = if copy_data {
+                data_copy_ptr as *mut i8
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i8
+            };
             let length = byte_length;
             if kExternalInt8Array == kExternalFloat64Array || kExternalInt8Array == kExternalFloat32Array {
                 if align_of::<i8>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_i8_fn(UnalignedSlot_i8::new_i8_ptr(data), UnalignedSlot_i8::new_i8_ptr(data.add(length)), Some(CompareNum_i8));
+                    sort_UnalignedSlot_i8_fn(
+                        UnalignedSlot_i8::new_i8_ptr(data),
+                        UnalignedSlot_i8::new_i8_ptr(data.add(length)),
+                        Some(CompareNum_i8),
+                    );
                 } else {
                     __Cr_sort_i8_ptr_fn_i8_ptr_i8_ptr_fn_946_3b68e(data, data.add(length), Some(CompareNum_i8));
                 }
             } else if kExternalInt8Array == kExternalFloat16Array {
                 __Cr_sort_i8_ptr_fn_i8_ptr_i8_ptr_fn_946_f4578(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<i8>() > kTaggedSize as usize {
-                sort_UnalignedSlot_i8(UnalignedSlot_i8::new_i8_ptr(data), UnalignedSlot_i8::new_i8_ptr(data.add(length)));
+                sort_UnalignedSlot_i8(
+                    UnalignedSlot_i8::new_i8_ptr(data),
+                    UnalignedSlot_i8::new_i8_ptr(data.add(length)),
+                );
             } else {
                 sort_i8_ptr(data, data.add(length));
             }
         }
-        4 /* kExternalUint16Array */ => {
-            let data: *mut u16 = if copy_data { data_copy_ptr as *mut u16 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u16 };
+        kExternalUint16Array => {
+            let data: *mut u16 = if copy_data {
+                data_copy_ptr as *mut u16
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u16
+            };
             let length: usize = byte_length / size_of::<u16>();
             if kExternalUint16Array == kExternalFloat64Array || kExternalUint16Array == kExternalFloat32Array {
                 if align_of::<u16>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_u16_fn(UnalignedSlot_u16::new_u16_ptr(data), UnalignedSlot_u16::new_u16_ptr(data.add(length)), Some(CompareNum_u16));
+                    sort_UnalignedSlot_u16_fn(
+                        UnalignedSlot_u16::new_u16_ptr(data),
+                        UnalignedSlot_u16::new_u16_ptr(data.add(length)),
+                        Some(CompareNum_u16),
+                    );
                 } else {
                     sort_u16_ptr_fn(data, data.add(length), Some(CompareNum_u16));
                 }
             } else if kExternalUint16Array == kExternalFloat16Array {
                 sort_u16_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u16>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u16(UnalignedSlot_u16::new_u16_ptr(data), UnalignedSlot_u16::new_u16_ptr(data.add(length)));
+                sort_UnalignedSlot_u16(
+                    UnalignedSlot_u16::new_u16_ptr(data),
+                    UnalignedSlot_u16::new_u16_ptr(data.add(length)),
+                );
             } else {
                 sort_u16_ptr(data, data.add(length));
             }
         }
-        3 /* kExternalInt16Array */ => {
-            let data: *mut i16 = if copy_data { data_copy_ptr as *mut i16 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i16 };
+        kExternalInt16Array => {
+            let data: *mut i16 = if copy_data {
+                data_copy_ptr as *mut i16
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i16
+            };
             let length: usize = byte_length / size_of::<i16>();
             if kExternalInt16Array == kExternalFloat64Array || kExternalInt16Array == kExternalFloat32Array {
                 if align_of::<i16>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_i16_fn(UnalignedSlot_i16::new_i16_ptr(data), UnalignedSlot_i16::new_i16_ptr(data.add(length)), Some(CompareNum_i16));
+                    sort_UnalignedSlot_i16_fn(
+                        UnalignedSlot_i16::new_i16_ptr(data),
+                        UnalignedSlot_i16::new_i16_ptr(data.add(length)),
+                        Some(CompareNum_i16),
+                    );
                 } else {
                     __Cr_sort_i16_ptr_fn_i16_ptr_i16_ptr_fn_946_ec186(data, data.add(length), Some(CompareNum_i16));
                 }
             } else if kExternalInt16Array == kExternalFloat16Array {
                 __Cr_sort_i16_ptr_fn_i16_ptr_i16_ptr_fn_946_28be2(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<i16>() > kTaggedSize as usize {
-                sort_UnalignedSlot_i16(UnalignedSlot_i16::new_i16_ptr(data), UnalignedSlot_i16::new_i16_ptr(data.add(length)));
+                sort_UnalignedSlot_i16(
+                    UnalignedSlot_i16::new_i16_ptr(data),
+                    UnalignedSlot_i16::new_i16_ptr(data.add(length)),
+                );
             } else {
                 sort_i16_ptr(data, data.add(length));
             }
         }
-        6 /* kExternalUint32Array */ => {
-            let data: *mut u32 = if copy_data { data_copy_ptr as *mut u32 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u32 };
+        kExternalUint32Array => {
+            let data: *mut u32 = if copy_data {
+                data_copy_ptr as *mut u32
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u32
+            };
             let length: usize = byte_length / size_of::<u32>();
             if kExternalUint32Array == kExternalFloat64Array || kExternalUint32Array == kExternalFloat32Array {
                 if align_of::<u32>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_u32_fn(UnalignedSlot_u32::new_u32_ptr(data), UnalignedSlot_u32::new_u32_ptr(data.add(length)), Some(CompareNum_u32));
+                    sort_UnalignedSlot_u32_fn(
+                        UnalignedSlot_u32::new_u32_ptr(data),
+                        UnalignedSlot_u32::new_u32_ptr(data.add(length)),
+                        Some(CompareNum_u32),
+                    );
                 } else {
                     __Cr_sort_u32_ptr_fn_u32_ptr_u32_ptr_fn_946_8ad64(data, data.add(length), Some(CompareNum_u32));
                 }
             } else if kExternalUint32Array == kExternalFloat16Array {
                 __Cr_sort_u32_ptr_fn_u32_ptr_u32_ptr_fn_946_bc259(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u32>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u32(UnalignedSlot_u32::new_u32_ptr(data), UnalignedSlot_u32::new_u32_ptr(data.add(length)));
+                sort_UnalignedSlot_u32(
+                    UnalignedSlot_u32::new_u32_ptr(data),
+                    UnalignedSlot_u32::new_u32_ptr(data.add(length)),
+                );
             } else {
                 sort_u32_ptr(data, data.add(length));
             }
         }
-        5 /* kExternalInt32Array */ => {
-            let data: *mut i32 = if copy_data { data_copy_ptr as *mut i32 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i32 };
+        kExternalInt32Array => {
+            let data: *mut i32 = if copy_data {
+                data_copy_ptr as *mut i32
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut i32
+            };
             let length: usize = byte_length / size_of::<i32>();
             if kExternalInt32Array == kExternalFloat64Array || kExternalInt32Array == kExternalFloat32Array {
                 if align_of::<i32>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_i32_fn(UnalignedSlot_i32::new_i32_ptr(data), UnalignedSlot_i32::new_i32_ptr(data.add(length)), Some(CompareNum_i32));
+                    sort_UnalignedSlot_i32_fn(
+                        UnalignedSlot_i32::new_i32_ptr(data),
+                        UnalignedSlot_i32::new_i32_ptr(data.add(length)),
+                        Some(CompareNum_i32),
+                    );
                 } else {
                     __Cr_sort_i32_ptr_fn_i32_ptr_i32_ptr_fn_946_d4749(data, data.add(length), Some(CompareNum_i32));
                 }
             } else if kExternalInt32Array == kExternalFloat16Array {
                 __Cr_sort_i32_ptr_fn_i32_ptr_i32_ptr_fn_946_b97b4(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<i32>() > kTaggedSize as usize {
-                sort_UnalignedSlot_i32(UnalignedSlot_i32::new_i32_ptr(data), UnalignedSlot_i32::new_i32_ptr(data.add(length)));
+                sort_UnalignedSlot_i32(
+                    UnalignedSlot_i32::new_i32_ptr(data),
+                    UnalignedSlot_i32::new_i32_ptr(data.add(length)),
+                );
             } else {
                 sort_i32_ptr(data, data.add(length));
             }
         }
-        12 /* kExternalBigUint64Array */ => {
-            let data: *mut usize = if copy_data { data_copy_ptr as *mut usize } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut usize };
+        kExternalBigUint64Array => {
+            let data: *mut usize = if copy_data {
+                data_copy_ptr as *mut usize
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut usize
+            };
             let length: usize = byte_length / size_of::<usize>();
             if kExternalBigUint64Array == kExternalFloat64Array || kExternalBigUint64Array == kExternalFloat32Array {
                 if align_of::<usize>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_usize_fn(UnalignedSlot_usize::new_usize_ptr(data), UnalignedSlot_usize::new_usize_ptr(data.add(length)), Some(CompareNum_usize));
+                    sort_UnalignedSlot_usize_fn(
+                        UnalignedSlot_usize::new_usize_ptr(data),
+                        UnalignedSlot_usize::new_usize_ptr(data.add(length)),
+                        Some(CompareNum_usize),
+                    );
                 } else {
-                    __Cr_sort_usize_ptr_fn_usize_ptr_usize_ptr_fn_946_ad9d6(data, data.add(length), Some(CompareNum_usize));
+                    __Cr_sort_usize_ptr_fn_usize_ptr_usize_ptr_fn_946_ad9d6(
+                        data,
+                        data.add(length),
+                        Some(CompareNum_usize),
+                    );
                 }
             } else if kExternalBigUint64Array == kExternalFloat16Array {
-                __Cr_sort_usize_ptr_fn_usize_ptr_usize_ptr_fn_946_84cb8(data, data.add(length), Some(LessThanFloat16RawBits));
+                __Cr_sort_usize_ptr_fn_usize_ptr_usize_ptr_fn_946_84cb8(
+                    data,
+                    data.add(length),
+                    Some(LessThanFloat16RawBits),
+                );
             } else if align_of::<usize>() > kTaggedSize as usize {
-                sort_UnalignedSlot_usize(UnalignedSlot_usize::new_usize_ptr(data), UnalignedSlot_usize::new_usize_ptr(data.add(length)));
+                sort_UnalignedSlot_usize(
+                    UnalignedSlot_usize::new_usize_ptr(data),
+                    UnalignedSlot_usize::new_usize_ptr(data.add(length)),
+                );
             } else {
                 sort_usize_ptr(data, data.add(length));
             }
         }
-        11 /* kExternalBigInt64Array */ => {
-            let data: *mut isize = if copy_data { data_copy_ptr as *mut isize } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut isize };
+        kExternalBigInt64Array => {
+            let data: *mut isize = if copy_data {
+                data_copy_ptr as *mut isize
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut isize
+            };
             let length: usize = byte_length / size_of::<isize>();
             if kExternalBigInt64Array == kExternalFloat64Array || kExternalBigInt64Array == kExternalFloat32Array {
                 if align_of::<isize>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_isize_fn(UnalignedSlot_isize::new_isize_ptr(data), UnalignedSlot_isize::new_isize_ptr(data.add(length)), Some(CompareNum_isize));
+                    sort_UnalignedSlot_isize_fn(
+                        UnalignedSlot_isize::new_isize_ptr(data),
+                        UnalignedSlot_isize::new_isize_ptr(data.add(length)),
+                        Some(CompareNum_isize),
+                    );
                 } else {
-                    __Cr_sort_isize_ptr_fn_isize_ptr_isize_ptr_fn_946_d3c7b(data, data.add(length), Some(CompareNum_isize));
+                    __Cr_sort_isize_ptr_fn_isize_ptr_isize_ptr_fn_946_d3c7b(
+                        data,
+                        data.add(length),
+                        Some(CompareNum_isize),
+                    );
                 }
             } else if kExternalBigInt64Array == kExternalFloat16Array {
-                __Cr_sort_isize_ptr_fn_isize_ptr_isize_ptr_fn_946_b7d79(data, data.add(length), Some(LessThanFloat16RawBits));
+                __Cr_sort_isize_ptr_fn_isize_ptr_isize_ptr_fn_946_b7d79(
+                    data,
+                    data.add(length),
+                    Some(LessThanFloat16RawBits),
+                );
             } else if align_of::<isize>() > kTaggedSize as usize {
-                sort_UnalignedSlot_isize(UnalignedSlot_isize::new_isize_ptr(data), UnalignedSlot_isize::new_isize_ptr(data.add(length)));
+                sort_UnalignedSlot_isize(
+                    UnalignedSlot_isize::new_isize_ptr(data),
+                    UnalignedSlot_isize::new_isize_ptr(data.add(length)),
+                );
             } else {
                 sort_isize_ptr(data, data.add(length));
             }
         }
-        10 /* kExternalUint8ClampedArray */ => {
-            let data: *mut u8 = if copy_data { data_copy_ptr as *mut u8 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u8 };
+        kExternalUint8ClampedArray => {
+            let data: *mut u8 = if copy_data {
+                data_copy_ptr as *mut u8
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u8
+            };
             let length = byte_length;
-            if kExternalUint8ClampedArray == kExternalFloat64Array || kExternalUint8ClampedArray == kExternalFloat32Array {
+            if kExternalUint8ClampedArray == kExternalFloat64Array
+                || kExternalUint8ClampedArray == kExternalFloat32Array
+            {
                 if align_of::<u8>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_u8_fn(UnalignedSlot_u8::new_u8_ptr(data), UnalignedSlot_u8::new_u8_ptr(data.add(length)), Some(CompareNum_u8));
+                    sort_UnalignedSlot_u8_fn(
+                        UnalignedSlot_u8::new_u8_ptr(data),
+                        UnalignedSlot_u8::new_u8_ptr(data.add(length)),
+                        Some(CompareNum_u8),
+                    );
                 } else {
                     __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_ab8da(data, data.add(length), Some(CompareNum_u8));
                 }
             } else if kExternalUint8ClampedArray == kExternalFloat16Array {
                 __Cr_sort_u8_ptr_fn_u8_ptr_u8_ptr_fn_946_f22d3(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u8>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u8(UnalignedSlot_u8::new_u8_ptr(data), UnalignedSlot_u8::new_u8_ptr(data.add(length)));
+                sort_UnalignedSlot_u8(
+                    UnalignedSlot_u8::new_u8_ptr(data),
+                    UnalignedSlot_u8::new_u8_ptr(data.add(length)),
+                );
             } else {
                 sort_u8_ptr(data, data.add(length));
             }
         }
-        8 /* kExternalFloat32Array */ => {
-            let data: *mut f32 = if copy_data { data_copy_ptr as *mut f32 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut f32 };
+        kExternalFloat32Array => {
+            let data: *mut f32 = if copy_data {
+                data_copy_ptr as *mut f32
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut f32
+            };
             let length: usize = byte_length / size_of::<f32>();
             if kExternalFloat32Array == kExternalFloat64Array || kExternalFloat32Array == kExternalFloat32Array {
                 if align_of::<f32>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_f32_fn(UnalignedSlot_f32::new_f32_ptr(data), UnalignedSlot_f32::new_f32_ptr(data.add(length)), Some(CompareNum_f32));
+                    sort_UnalignedSlot_f32_fn(
+                        UnalignedSlot_f32::new_f32_ptr(data),
+                        UnalignedSlot_f32::new_f32_ptr(data.add(length)),
+                        Some(CompareNum_f32),
+                    );
                 } else {
                     __Cr_sort_f32_ptr_fn_f32_ptr_f32_ptr_fn_946_b34cb(data, data.add(length), Some(CompareNum_f32));
                 }
             } else if kExternalFloat32Array == kExternalFloat16Array {
                 __Cr_sort_f32_ptr_fn_f32_ptr_f32_ptr_fn_946_4e824(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<f32>() > kTaggedSize as usize {
-                sort_UnalignedSlot_f32(UnalignedSlot_f32::new_f32_ptr(data), UnalignedSlot_f32::new_f32_ptr(data.add(length)));
+                sort_UnalignedSlot_f32(
+                    UnalignedSlot_f32::new_f32_ptr(data),
+                    UnalignedSlot_f32::new_f32_ptr(data.add(length)),
+                );
             } else {
                 sort_f32_ptr(data, data.add(length));
             }
         }
-        9 /* kExternalFloat64Array */ => {
-            let data: *mut f64 = if copy_data { data_copy_ptr as *mut f64 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut f64 };
+        kExternalFloat64Array => {
+            let data: *mut f64 = if copy_data {
+                data_copy_ptr as *mut f64
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut f64
+            };
             let length: usize = byte_length / size_of::<f64>();
             if kExternalFloat64Array == kExternalFloat64Array || kExternalFloat64Array == kExternalFloat32Array {
                 if align_of::<f64>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_f64_fn(UnalignedSlot_f64::new_f64_ptr(data), UnalignedSlot_f64::new_f64_ptr(data.add(length)), Some(CompareNum_f64));
+                    sort_UnalignedSlot_f64_fn(
+                        UnalignedSlot_f64::new_f64_ptr(data),
+                        UnalignedSlot_f64::new_f64_ptr(data.add(length)),
+                        Some(CompareNum_f64),
+                    );
                 } else {
                     __Cr_sort_f64_ptr_fn_f64_ptr_f64_ptr_fn_946_0bdb4(data, data.add(length), Some(CompareNum_f64));
                 }
             } else if kExternalFloat64Array == kExternalFloat16Array {
                 __Cr_sort_f64_ptr_fn_f64_ptr_f64_ptr_fn_946_e148b(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<f64>() > kTaggedSize as usize {
-                sort_UnalignedSlot_f64(UnalignedSlot_f64::new_f64_ptr(data), UnalignedSlot_f64::new_f64_ptr(data.add(length)));
+                sort_UnalignedSlot_f64(
+                    UnalignedSlot_f64::new_f64_ptr(data),
+                    UnalignedSlot_f64::new_f64_ptr(data.add(length)),
+                );
             } else {
                 sort_f64_ptr(data, data.add(length));
             }
         }
-        7 /* kExternalFloat16Array */ => {
-            let data: *mut u16 = if copy_data { data_copy_ptr as *mut u16 } else { JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u16 };
+        kExternalFloat16Array => {
+            let data: *mut u16 = if copy_data {
+                data_copy_ptr as *mut u16
+            } else {
+                JSTypedArray::DataPtr(array.op_arrow().op_arrow().op_arrow()) as *mut u16
+            };
             let length: usize = byte_length / size_of::<u16>();
             if kExternalFloat16Array == kExternalFloat64Array || kExternalFloat16Array == kExternalFloat32Array {
                 if align_of::<u16>() > kTaggedSize as usize {
-                    sort_UnalignedSlot_u16_fn(UnalignedSlot_u16::new_u16_ptr(data), UnalignedSlot_u16::new_u16_ptr(data.add(length)), Some(CompareNum_u16));
+                    sort_UnalignedSlot_u16_fn(
+                        UnalignedSlot_u16::new_u16_ptr(data),
+                        UnalignedSlot_u16::new_u16_ptr(data.add(length)),
+                        Some(CompareNum_u16),
+                    );
                 } else {
                     sort_u16_ptr_fn(data, data.add(length), Some(CompareNum_u16));
                 }
             } else if kExternalFloat16Array == kExternalFloat16Array {
                 sort_u16_ptr_fn(data, data.add(length), Some(LessThanFloat16RawBits));
             } else if align_of::<u16>() > kTaggedSize as usize {
-                sort_UnalignedSlot_u16(UnalignedSlot_u16::new_u16_ptr(data), UnalignedSlot_u16::new_u16_ptr(data.add(length)));
+                sort_UnalignedSlot_u16(
+                    UnalignedSlot_u16::new_u16_ptr(data),
+                    UnalignedSlot_u16::new_u16_ptr(data.add(length)),
+                );
             } else {
                 sort_u16_ptr(data, data.add(length));
             }

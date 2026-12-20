@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-async-iterator-gen.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::csa_types::TorqueStructIteratorRecord;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
@@ -52,7 +53,6 @@ use crate::src::copies::lib::__optional::optional::optional_TNode_Object;
 use crate::src::handles::handles::{Handle_Name, Handle_String_};
 use crate::src::heap::factory_base::FactoryBase_Factory;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::instance_type::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE;
 use crate::src::objects::js_objects::{JSAsyncFromSyncIterator, JSIteratorResult};
 use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::Runtime;
@@ -218,7 +218,7 @@ impl AsyncFromSyncBuiltinsAssembler {
                     iterator,
                     rt::EMPTY.as_ptr(),
                 )),
-                JS_ASYNC_FROM_SYNC_ITERATOR_TYPE,
+                instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE,
             ),
         );
         let async_iterator =

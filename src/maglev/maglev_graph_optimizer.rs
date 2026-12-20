@@ -5,6 +5,7 @@
 //
 // From src/maglev/maglev-graph-optimizer.cc, src/maglev/maglev-graph-optimizer.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::lib::__math::abs::abs_f64;
 use crate::lib::__math::traits::isnan_f64;
@@ -168,9 +169,6 @@ use crate::src::numbers::conversions::IsSmiDouble;
 use crate::src::objects::elements_kind::IsRabGsabTypedArrayElementsKind;
 use crate::src::objects::function_kind::IsClassConstructor;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{
-    FIRST_JS_FUNCTION_TYPE, FIRST_JS_RECEIVER_TYPE, LAST_JS_FUNCTION_TYPE, LAST_JS_RECEIVER_TYPE,
-};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::{PropertyConstness, property_constness};
@@ -3242,15 +3240,15 @@ impl MaglevGraphOptimizer {
     ) -> ProcessResult {
         let input = NodeBase::input_node(&raw mut (*node).base.base.base.base.base, 0);
         if NodeBase::Is_FastCreateClosure(&raw const (*input).base.base) {
-            if CheckInstanceType::first_instance_type(node) == FIRST_JS_FUNCTION_TYPE
-                && CheckInstanceType::last_instance_type(node) == LAST_JS_FUNCTION_TYPE
+            if CheckInstanceType::first_instance_type(node) == instance_types::FIRST_JS_FUNCTION_TYPE
+                && CheckInstanceType::last_instance_type(node) == instance_types::LAST_JS_FUNCTION_TYPE
             {
                 // Don't need to emit this check, we know it is a closure.
                 return Self::RemoveCurrentNode(this);
             }
         }
-        if CheckInstanceType::first_instance_type(node) == FIRST_JS_RECEIVER_TYPE
-            && CheckInstanceType::last_instance_type(node) == LAST_JS_RECEIVER_TYPE
+        if CheckInstanceType::first_instance_type(node) == instance_types::FIRST_JS_RECEIVER_TYPE
+            && CheckInstanceType::last_instance_type(node) == instance_types::LAST_JS_RECEIVER_TYPE
         {
             let res = MaglevReducer_MaglevGraphOptimizer::EnsureType(
                 &raw mut (*this).reducer_,

@@ -5,6 +5,7 @@
 //
 // From src/compiler/allocation-builder-inl.h, src/compiler/allocation-builder.h
 
+use crate::instance_types;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal};
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::codegen::machine_type::MachineType;
@@ -26,7 +27,6 @@ use crate::src::heap::heap::Heap;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_bd90};
 use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_FixedDoubleArray_f64;
-use crate::src::objects::instance_type::FIXED_ARRAY_TYPE;
 
 impl AllocationBuilder {
     #[inline]
@@ -66,7 +66,7 @@ impl AllocationBuilder {
 
     #[inline]
     pub unsafe fn CanAllocateArray(this: *mut Self, length: i32, map: MapRef, allocation: AllocationType) -> bool {
-        let size: i32 = if MapRef::instance_type(&raw const map) == FIXED_ARRAY_TYPE {
+        let size: i32 = if MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE {
             TaggedArrayBase_FixedArray_Object::SizeFor(length)
         } else {
             PrimitiveArrayBase_FixedDoubleArray_f64::SizeFor(length)
@@ -77,7 +77,7 @@ impl AllocationBuilder {
     // Compound allocation of a FixedArray.
     #[inline]
     pub unsafe fn AllocateArray(this: *mut Self, length: i32, map: MapRef, allocation: AllocationType) {
-        let size: i32 = if MapRef::instance_type(&raw const map) == FIXED_ARRAY_TYPE {
+        let size: i32 = if MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE {
             TaggedArrayBase_FixedArray_Object::SizeFor(length)
         } else {
             PrimitiveArrayBase_FixedDoubleArray_f64::SizeFor(length)

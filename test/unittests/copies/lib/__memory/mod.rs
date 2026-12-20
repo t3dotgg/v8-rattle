@@ -3,7 +3,6 @@ pub mod allocation_guard;
 pub mod allocator;
 pub mod allocator_destructor;
 pub mod allocator_traits;
-pub mod assume_aligned;
 pub mod construct_at;
 pub mod destroy;
 pub mod is_sufficiently_aligned;

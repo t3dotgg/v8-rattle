@@ -34,7 +34,7 @@ use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::machine_operator::{MachineOperatorBuilder, truncate_kind};
 use crate::src::compiler::node::Node;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::raw_machine_assembler::{RawMachineAssembler, RawMachineLabel};
 use crate::src::compiler::write_barrier_kind::kNoWriteBarrier;
@@ -64,8 +64,8 @@ use crate::test_::common::call_tester::{
     CallHelper_Tagged_Object, CallHelper_bool, CallHelper_f64, CallHelper_i32, CallHelper_i32_ptr, CallHelper_isize,
     CallHelper_u32, CallHelper_usize,
 };
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::unittests::compiler::codegen_tester::{
     BinopTester_f32_1, BinopTester_f64_1, BinopTester_i32_0, BinopTester_isize_0, BinopTester_u32_0,
     BufferedRawMachineAssemblerTester_f32, BufferedRawMachineAssemblerTester_f64,
@@ -10828,14 +10828,16 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
                                 let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n)) {
-                                    403 /* kWord32Sar */ => {
+                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                    as IrOpcode_Value
+                                {
+                                    IrOpcode::kWord32Sar => {
                                         right = j.wrapping_shr(shift);
                                     }
-                                    401 /* kWord32Shl */ => {
+                                    IrOpcode::kWord32Shl => {
                                         right = (j as u32).wrapping_shl(shift) as i32;
                                     }
-                                    402 /* kWord32Shr */ => {
+                                    IrOpcode::kWord32Shr => {
                                         right = (j as u32).wrapping_shr(shift) as i32;
                                     }
                                     _ => {
@@ -11130,14 +11132,16 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
                                 let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n)) {
-                                    403 /* kWord32Sar */ => {
+                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                    as IrOpcode_Value
+                                {
+                                    IrOpcode::kWord32Sar => {
                                         right = j.wrapping_shr(shift);
                                     }
-                                    401 /* kWord32Shl */ => {
+                                    IrOpcode::kWord32Shl => {
                                         right = (j as u32).wrapping_shl(shift) as i32;
                                     }
-                                    402 /* kWord32Shr */ => {
+                                    IrOpcode::kWord32Shr => {
                                         right = (j as u32).wrapping_shr(shift) as i32;
                                     }
                                     _ => {
@@ -12470,14 +12474,16 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
                                 let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n)) {
-                                    403 /* kWord32Sar */ => {
+                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                    as IrOpcode_Value
+                                {
+                                    IrOpcode::kWord32Sar => {
                                         right = j.wrapping_shr(shift);
                                     }
-                                    401 /* kWord32Shl */ => {
+                                    IrOpcode::kWord32Shl => {
                                         right = (j as u32).wrapping_shl(shift) as i32;
                                     }
-                                    402 /* kWord32Shr */ => {
+                                    IrOpcode::kWord32Shr => {
                                         right = (j as u32).wrapping_shr(shift) as i32;
                                     }
                                     _ => {
@@ -12772,14 +12778,16 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
                                 let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n)) {
-                                    403 /* kWord32Sar */ => {
+                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                    as IrOpcode_Value
+                                {
+                                    IrOpcode::kWord32Sar => {
                                         right = j.wrapping_shr(shift);
                                     }
-                                    401 /* kWord32Shl */ => {
+                                    IrOpcode::kWord32Shl => {
                                         right = (j as u32).wrapping_shl(shift) as i32;
                                     }
-                                    402 /* kWord32Shr */ => {
+                                    IrOpcode::kWord32Shr => {
                                         right = (j as u32).wrapping_shr(shift) as i32;
                                     }
                                     _ => {
@@ -15694,14 +15702,16 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
                                 let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n)) {
-                                    403 /* kWord32Sar */ => {
+                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                    as IrOpcode_Value
+                                {
+                                    IrOpcode::kWord32Sar => {
                                         right = j.wrapping_shr(shift);
                                     }
-                                    401 /* kWord32Shl */ => {
+                                    IrOpcode::kWord32Shl => {
                                         right = (j as u32).wrapping_shl(shift) as i32;
                                     }
-                                    402 /* kWord32Shr */ => {
+                                    IrOpcode::kWord32Shr => {
                                         right = (j as u32).wrapping_shr(shift) as i32;
                                     }
                                     _ => {
@@ -16679,14 +16689,16 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
                                 let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n)) {
-                                    403 /* kWord32Sar */ => {
+                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                    as IrOpcode_Value
+                                {
+                                    IrOpcode::kWord32Sar => {
                                         right = j.wrapping_shr(shift);
                                     }
-                                    401 /* kWord32Shl */ => {
+                                    IrOpcode::kWord32Shl => {
                                         right = (j as u32).wrapping_shl(shift) as i32;
                                     }
-                                    402 /* kWord32Shr */ => {
+                                    IrOpcode::kWord32Shr => {
                                         right = (j as u32).wrapping_shr(shift) as i32;
                                     }
                                     _ => {
@@ -17573,14 +17585,16 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                         for j in rt::values(range_10.begin(), range_10.end()) {
                             for shift in 0..32u32 {
                                 let mut right: i32 = 0;
-                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n)) {
-                                    403 /* kWord32Sar */ => {
+                                match Operator::opcode(*(&raw mut shops as *mut *const Operator).add(n))
+                                    as IrOpcode_Value
+                                {
+                                    IrOpcode::kWord32Sar => {
                                         right = j.wrapping_shr(shift);
                                     }
-                                    401 /* kWord32Shl */ => {
+                                    IrOpcode::kWord32Shl => {
                                         right = (j as u32).wrapping_shl(shift) as i32;
                                     }
-                                    402 /* kWord32Shr */ => {
+                                    IrOpcode::kWord32Shr => {
                                         right = (j as u32).wrapping_shr(shift) as i32;
                                     }
                                     _ => {

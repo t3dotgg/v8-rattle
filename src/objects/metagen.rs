@@ -350,6 +350,38 @@ pub unsafe fn HeapObjectInstanceTypes() -> *const i8 {
     for_cpp(to)
 }
 
+/// The numbers alone, as port/modules/instance_types_of_classes.rs has them.
+pub unsafe fn HeapObjectInstanceTypesInRust() -> *const i8 {
+    let to = core::cell::RefCell::new(StdString::from("\
+//! The instance types of the classes of heap objects, by inheritance. metagen gives them their numbers and writes this file. Its table is in
+//! `src/objects/metagen.rs`.
+
+"));
+    let write = |name: &str, value: i32| {
+        let mut to = to.borrow_mut();
+        for it in ["pub const ", name, ": u16 = ", &value.to_string(), ";\n"] {
+            to.push_str(it);
+        }
+    };
+    Tree::new().walk(
+        0,
+        0,
+        &mut |it, _| {
+            let name = type_name(it.name);
+            write(&(StdString::from("FIRST_") + &name), it.start);
+            if it.num_own_values == 1 {
+                write(&name, it.value);
+            }
+        },
+        &mut |it, _| {
+            if it.num_own_values <= 1 {
+                write(&(StdString::from("LAST_") + &type_name(it.name)), it.end);
+            }
+        },
+    );
+    for_cpp(to.into_inner())
+}
+
 pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
     if argc != 2 {
         op_shl_char_traits_i8_i8_ptr(
@@ -394,6 +426,23 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
             ios_base::out,
         );
         op_shl_ofstream_const_i8_ptr_0(t_3.live(), HeapObjectInstanceTypes())
+    };
+    {
+        rt::temp!(t_6, string);
+        rt::temp!(t_5, ofstream);
+        ofstream::ctor_string_ref(
+            t_5.p(),
+            {
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
+                    t_6.p(),
+                    folder,
+                    c"/instance_types_of_classes.rs".as_ptr(),
+                );
+                t_6.live()
+            },
+            ios_base::out,
+        );
+        op_shl_ofstream_const_i8_ptr_0(t_5.live(), HeapObjectInstanceTypesInRust())
     };
     0
 }

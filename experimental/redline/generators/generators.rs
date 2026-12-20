@@ -12289,59 +12289,209 @@ pub unsafe fn GenIntlOps(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut vecto
         );
         let mut args = vector_Expression_ptr::new();
         let _args = rt::guard(&raw mut args);
-        match (*method).second {
-            0 /* kNumberArg */ => {
-                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[if Random::Chance(r, 0.2) { CodeGen::BigInt(cg) } else { GenIntlOps_Lambda_4265::call(&raw const number) }] as *const [*mut Expression; 1] as *const *mut Expression, __size_: 1 });
+        match (*method).second as GenIntlOps_Enum {
+            kNumberArg => {
+                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                    &raw mut args,
+                    initializer_list_Expression_ptr {
+                        __begin_: &[if Random::Chance(r, 0.2) {
+                            CodeGen::BigInt(cg)
+                        } else {
+                            GenIntlOps_Lambda_4265::call(&raw const number)
+                        }] as *const [*mut Expression; 1] as *const *mut Expression,
+                        __size_: 1,
+                    },
+                );
             }
-            1 /* kStringArg */ => {
+            kStringArg => {
                 {
                     let mut t_12 = rt::room!([*const i8; 7]);
-                    vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[if Random::Chance(r, 0.5) {
-                            t_12 = [c"US".as_ptr(), c"de".as_ptr(), c"Latn".as_ptr(), c"EUR".as_ptr(), c"gregory".as_ptr(), c"era".as_ptr(), c"áb😀c d.".as_ptr()];
-                            GenIntlOps_Lambda_4224::call(&raw const str_, string_view::__Cr_new_i8_ptr_1bb49(Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(r, initializer_list_const_i8_ptr { __begin_: &raw const t_12 as *const *const i8, __size_: 7 })))
-                        } else { GenIntlOps_Lambda_4268::call(&raw const string) }] as *const [*mut Expression; 1] as *const *mut Expression, __size_: 1 })
+                    vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                        &raw mut args,
+                        initializer_list_Expression_ptr {
+                            __begin_: &[if Random::Chance(r, 0.5) {
+                                t_12 = [
+                                    c"US".as_ptr(),
+                                    c"de".as_ptr(),
+                                    c"Latn".as_ptr(),
+                                    c"EUR".as_ptr(),
+                                    c"gregory".as_ptr(),
+                                    c"era".as_ptr(),
+                                    c"áb😀c d.".as_ptr(),
+                                ];
+                                GenIntlOps_Lambda_4224::call(
+                                    &raw const str_,
+                                    string_view::__Cr_new_i8_ptr_1bb49(
+                                        Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
+                                            r,
+                                            initializer_list_const_i8_ptr {
+                                                __begin_: &raw const t_12 as *const *const i8,
+                                                __size_: 7,
+                                            },
+                                        ),
+                                    ),
+                                )
+                            } else {
+                                GenIntlOps_Lambda_4268::call(&raw const string)
+                            }] as *const [*mut Expression; 1]
+                                as *const *mut Expression,
+                            __size_: 1,
+                        },
+                    )
                 };
             }
-            2 /* kDateArg */ => {
-                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[GenIntlOps_Lambda_4271::call(&raw const date)] as *const [*mut Expression; 1] as *const *mut Expression, __size_: 1 });
+            kDateArg => {
+                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                    &raw mut args,
+                    initializer_list_Expression_ptr {
+                        __begin_: &[GenIntlOps_Lambda_4271::call(&raw const date)] as *const [*mut Expression; 1]
+                            as *const *mut Expression,
+                        __size_: 1,
+                    },
+                );
             }
-            3 /* kTwoNumbers */ => {
-                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[GenIntlOps_Lambda_4265::call(&raw const number), GenIntlOps_Lambda_4265::call(&raw const number)] as *const [*mut Expression; 2] as *const *mut Expression, __size_: 2 });
+            kTwoNumbers => {
+                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                    &raw mut args,
+                    initializer_list_Expression_ptr {
+                        __begin_: &[
+                            GenIntlOps_Lambda_4265::call(&raw const number),
+                            GenIntlOps_Lambda_4265::call(&raw const number),
+                        ] as *const [*mut Expression; 2] as *const *mut Expression,
+                        __size_: 2,
+                    },
+                );
             }
-            4 /* kTwoDates */ => {
-                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[GenIntlOps_Lambda_4271::call(&raw const date), GenIntlOps_Lambda_4271::call(&raw const date)] as *const [*mut Expression; 2] as *const *mut Expression, __size_: 2 });
+            kTwoDates => {
+                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                    &raw mut args,
+                    initializer_list_Expression_ptr {
+                        __begin_: &[
+                            GenIntlOps_Lambda_4271::call(&raw const date),
+                            GenIntlOps_Lambda_4271::call(&raw const date),
+                        ] as *const [*mut Expression; 2] as *const *mut Expression,
+                        __size_: 2,
+                    },
+                );
             }
-            5 /* kTwoStrings */ => {
-                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[GenIntlOps_Lambda_4268::call(&raw const string), GenIntlOps_Lambda_4268::call(&raw const string)] as *const [*mut Expression; 2] as *const *mut Expression, __size_: 2 });
+            kTwoStrings => {
+                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                    &raw mut args,
+                    initializer_list_Expression_ptr {
+                        __begin_: &[
+                            GenIntlOps_Lambda_4268::call(&raw const string),
+                            GenIntlOps_Lambda_4268::call(&raw const string),
+                        ] as *const [*mut Expression; 2] as *const *mut Expression,
+                        __size_: 2,
+                    },
+                );
             }
-            6 /* kStringList */ => {
+            kStringList => {
                 {
                     let mut t_14 = rt::room!([*mut Expression; 3]);
                     rt::temp!(t_13, vector_Expression_ptr);
-                    vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[Array(t, {
-                            vector_Expression_ptr::ctor_initializer_list_Expression_ptr(t_13.p(), initializer_list_Expression_ptr { __begin_: {
-                                t_14 = [GenIntlOps_Lambda_4268::call(&raw const string), GenIntlOps_Lambda_4268::call(&raw const string), GenIntlOps_Lambda_4224::call(&raw const str_, string_view { __data_: c"x".as_ptr(), __size_: 1 })];
-                                &raw const t_14
-                            } as *const *mut Expression, __size_: 3 });
-                            t_13.live()
-                        }) as *mut Expression] as *const [*mut Expression; 1] as *const *mut Expression, __size_: 1 })
+                    vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                        &raw mut args,
+                        initializer_list_Expression_ptr {
+                            __begin_: &[Array(t, {
+                                vector_Expression_ptr::ctor_initializer_list_Expression_ptr(
+                                    t_13.p(),
+                                    initializer_list_Expression_ptr {
+                                        __begin_: {
+                                            t_14 = [
+                                                GenIntlOps_Lambda_4268::call(&raw const string),
+                                                GenIntlOps_Lambda_4268::call(&raw const string),
+                                                GenIntlOps_Lambda_4224::call(
+                                                    &raw const str_,
+                                                    string_view { __data_: c"x".as_ptr(), __size_: 1 },
+                                                ),
+                                            ];
+                                            &raw const t_14
+                                        } as *const *mut Expression,
+                                        __size_: 3,
+                                    },
+                                );
+                                t_13.live()
+                            }) as *mut Expression] as *const [*mut Expression; 1]
+                                as *const *mut Expression,
+                            __size_: 1,
+                        },
+                    )
                 };
             }
-            8 /* kUnit */ => {
-                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[GenIntlOps_Lambda_4265::call(&raw const number), GenIntlOps_Lambda_4224::call(&raw const str_, string_view::__Cr_new_i8_ptr_1bb49(Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(r, initializer_list_const_i8_ptr { __begin_: &[c"second".as_ptr(), c"minutes".as_ptr(), c"day".as_ptr(), c"quarter".as_ptr(), c"years".as_ptr()] as *const [*const i8; 5] as *const *const i8, __size_: 5 })))] as *const [*mut Expression; 2] as *const *mut Expression, __size_: 2 });
+            kUnit => {
+                vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                    &raw mut args,
+                    initializer_list_Expression_ptr {
+                        __begin_: &[
+                            GenIntlOps_Lambda_4265::call(&raw const number),
+                            GenIntlOps_Lambda_4224::call(
+                                &raw const str_,
+                                string_view::__Cr_new_i8_ptr_1bb49(
+                                    Random::Pick_const_i8_ptr_initializer_list_const_i8_ptr(
+                                        r,
+                                        initializer_list_const_i8_ptr {
+                                            __begin_: &[
+                                                c"second".as_ptr(),
+                                                c"minutes".as_ptr(),
+                                                c"day".as_ptr(),
+                                                c"quarter".as_ptr(),
+                                                c"years".as_ptr(),
+                                            ]
+                                                as *const [*const i8; 5]
+                                                as *const *const i8,
+                                            __size_: 5,
+                                        },
+                                    ),
+                                ),
+                            ),
+                        ] as *const [*mut Expression; 2] as *const *mut Expression,
+                        __size_: 2,
+                    },
+                );
             }
             _ => {
-                if op_eq_i8_char_traits_i8_1(ctor, string_view { __data_: c"DurationFormat".as_ptr(), __size_: 14 }) && !op_eq_i8_char_traits_i8_1((*method).first, string_view { __data_: c"resolvedOptions".as_ptr(), __size_: 15 }) {
+                if op_eq_i8_char_traits_i8_1(ctor, string_view { __data_: c"DurationFormat".as_ptr(), __size_: 14 })
+                    && !op_eq_i8_char_traits_i8_1(
+                        (*method).first,
+                        string_view { __data_: c"resolvedOptions".as_ptr(), __size_: 15 },
+                    )
+                {
                     {
                         let mut t_16 = rt::room!([*mut Node; 2]);
                         rt::temp!(t_15, vector_Node_ptr);
-                        vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(&raw mut args, initializer_list_Expression_ptr { __begin_: &[Object(t, {
-                                vector_Node_ptr::ctor_initializer_list_Node_ptr(t_15.p(), initializer_list_Node_ptr { __begin_: {
-                                    t_16 = [Prop(t, string_view { __data_: c"hours".as_ptr(), __size_: 5 }, Num(t, Random::Index(r, 30) as f64) as *mut Expression) as *mut Node, Prop(t, string_view { __data_: c"minutes".as_ptr(), __size_: 7 }, GenIntlOps_Lambda_4265::call(&raw const number)) as *mut Node];
-                                    &raw const t_16
-                                } as *const *mut Node, __size_: 2 });
-                                t_15.live()
-                            }) as *mut Expression] as *const [*mut Expression; 1] as *const *mut Expression, __size_: 1 })
+                        vector_Expression_ptr::op_assign_initializer_list_Expression_ptr(
+                            &raw mut args,
+                            initializer_list_Expression_ptr {
+                                __begin_: &[Object(t, {
+                                    vector_Node_ptr::ctor_initializer_list_Node_ptr(
+                                        t_15.p(),
+                                        initializer_list_Node_ptr {
+                                            __begin_: {
+                                                t_16 = [
+                                                    Prop(
+                                                        t,
+                                                        string_view { __data_: c"hours".as_ptr(), __size_: 5 },
+                                                        Num(t, Random::Index(r, 30) as f64) as *mut Expression,
+                                                    ) as *mut Node,
+                                                    Prop(
+                                                        t,
+                                                        string_view { __data_: c"minutes".as_ptr(), __size_: 7 },
+                                                        GenIntlOps_Lambda_4265::call(&raw const number),
+                                                    ) as *mut Node,
+                                                ];
+                                                &raw const t_16
+                                            } as *const *mut Node,
+                                            __size_: 2,
+                                        },
+                                    );
+                                    t_15.live()
+                                }) as *mut Expression]
+                                    as *const [*mut Expression; 1]
+                                    as *const *mut Expression,
+                                __size_: 1,
+                            },
+                        )
                     };
                 }
             }

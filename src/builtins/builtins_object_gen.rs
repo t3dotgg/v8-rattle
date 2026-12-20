@@ -5,6 +5,7 @@
 //
 // From src/builtins/builtins-object-gen.cc, src/builtins/builtins-object-gen.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -134,11 +135,7 @@ use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
 use crate::src::objects::dictionary::NameDictionary;
 use crate::src::objects::elements_kind::{HOLEY_ELEMENTS, PACKED_ELEMENTS};
 use crate::src::objects::fixed_array::{FixedArray, WeakArrayList};
-use crate::src::objects::instance_type::{
-    InstanceType, JS_API_OBJECT_TYPE, JS_ARGUMENTS_OBJECT_TYPE, JS_ARRAY_TYPE, JS_ASYNC_GENERATOR_OBJECT_TYPE,
-    JS_DATE_TYPE, JS_ERROR_TYPE, JS_OBJECT_TYPE, JS_PRIMITIVE_WRAPPER_TYPE, JS_PROXY_TYPE, JS_REG_EXP_TYPE,
-    JS_SPECIAL_API_OBJECT_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::{JSAsyncGeneratorObject, JSGeneratorObject};
@@ -3011,23 +3008,44 @@ impl ObjectToStringAssembler {
             goto_hint::kNone,
         );
         let kJumpTable: [ObjectToStringAssembler_GenerateObjectToStringImpl_Struct; 10] = [
-            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct { value: JS_OBJECT_TYPE, label: if_object },
-            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct { value: JS_ARRAY_TYPE, label: if_array },
-            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct { value: JS_REG_EXP_TYPE, label: if_regexp },
             ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
-                value: JS_ARGUMENTS_OBJECT_TYPE,
-                label: if_arguments,
-            },
-            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct { value: JS_DATE_TYPE, label: if_date },
-            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct { value: JS_API_OBJECT_TYPE, label: if_object },
-            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
-                value: JS_SPECIAL_API_OBJECT_TYPE,
+                value: instance_types::JS_OBJECT_TYPE,
                 label: if_object,
             },
-            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct { value: JS_PROXY_TYPE, label: if_proxy },
-            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct { value: JS_ERROR_TYPE, label: if_error },
             ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
-                value: JS_PRIMITIVE_WRAPPER_TYPE,
+                value: instance_types::JS_ARRAY_TYPE,
+                label: if_array,
+            },
+            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
+                value: instance_types::JS_REG_EXP_TYPE,
+                label: if_regexp,
+            },
+            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
+                value: instance_types::JS_ARGUMENTS_OBJECT_TYPE,
+                label: if_arguments,
+            },
+            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
+                value: instance_types::JS_DATE_TYPE,
+                label: if_date,
+            },
+            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
+                value: instance_types::JS_API_OBJECT_TYPE,
+                label: if_object,
+            },
+            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
+                value: instance_types::JS_SPECIAL_API_OBJECT_TYPE,
+                label: if_object,
+            },
+            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
+                value: instance_types::JS_PROXY_TYPE,
+                label: if_proxy,
+            },
+            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
+                value: instance_types::JS_ERROR_TYPE,
+                label: if_error,
+            },
+            ObjectToStringAssembler_GenerateObjectToStringImpl_Struct {
+                value: instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
                 label: if_value,
             },
         ];
@@ -5098,7 +5116,7 @@ impl CreateGeneratorObjectAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base,
                 TNode_Int32T::new_Uint16T(CodeStubAssembler::LoadMapInstanceType(&raw mut (*this).base.base, map)),
-                JS_ASYNC_GENERATOR_OBJECT_TYPE as i32,
+                instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE as i32,
             )),
             done,
             goto_hint::kNone,

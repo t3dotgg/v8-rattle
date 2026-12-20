@@ -4,6 +4,7 @@
 //
 // From src/api/api-natives.cc, src/api/api-natives.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_fast_api_calls::CFunction;
 use crate::include::v8_function_callback::FunctionCallbackInfo_Value;
@@ -64,9 +65,7 @@ use crate::src::objects::heap_object::{
     HeapObject, IsArrayList, IsFunctionTemplateInfo, IsJSFunction_Tagged_HeapObject, IsObjectTemplateInfo,
     IsObjectTemplateInfo_Tagged_HeapObject, IsString_Tagged_HeapObject,
 };
-use crate::src::objects::instance_type::{
-    InstanceType, IsJSApiWrapperObjectMap, JS_API_OBJECT_TYPE, JS_SPECIAL_API_OBJECT_TYPE,
-};
+use crate::src::objects::instance_type::{InstanceType, IsJSApiWrapperObjectMap};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_interceptor_map::JSInterceptorMap;
 use crate::src::objects::js_objects::{JSObject, JSReceiver, JSSpecialObject};
@@ -1098,7 +1097,7 @@ pub unsafe fn InstantiateFunction_DirectHandle_NativeContext(
             );
         }
     }
-    let mut function_type: InstanceType = JS_SPECIAL_API_OBJECT_TYPE;
+    let mut function_type: InstanceType = instance_types::JS_SPECIAL_API_OBJECT_TYPE;
     if !FunctionTemplateInfo::needs_access_check(info.op_arrow().op_arrow().op_arrow())
         && IsUndefined_Tagged_HeapObject(
             FunctionTemplateInfo::GetNamedPropertyHandler(info.op_arrow().op_arrow().op_arrow()).base,
@@ -1107,7 +1106,7 @@ pub unsafe fn InstantiateFunction_DirectHandle_NativeContext(
             FunctionTemplateInfo::GetIndexedPropertyHandler(info.op_arrow().op_arrow().op_arrow()).base,
         )
     {
-        function_type = JS_API_OBJECT_TYPE;
+        function_type = instance_types::JS_API_OBJECT_TYPE;
     }
     let function = ApiNatives::CreateApiFunction(isolate, native_context, info, prototype, function_type, maybe_name);
     if should_cache {
@@ -1253,7 +1252,7 @@ impl ApiNatives {
         );
         let object_map = DirectHandle_Map::new_Map(Factory::NewContextlessMap(
             Isolate::factory(isolate),
-            JS_SPECIAL_API_OBJECT_TYPE,
+            instance_types::JS_SPECIAL_API_OBJECT_TYPE,
             JSSpecialObject::kHeaderSize.wrapping_add(
                 ObjectTemplateInfo::embedder_field_count(data.op_arrow().op_arrow().op_arrow())
                     .wrapping_mul(kEmbedderDataSlotSize),

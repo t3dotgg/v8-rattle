@@ -4,6 +4,7 @@
 //
 // From test/unittests/strings/shared-strings-unittest.cc
 
+use crate::instance_types;
 use crate::include::libplatform::libplatform::message_loop_behavior;
 use crate::include::v8_array_buffer::ArrayBuffer_Allocator;
 use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, Isolate_Scope};
@@ -55,7 +56,6 @@ use crate::src::objects::heap_object::{
     HeapObject, IsConsString, IsExternalString_Tagged_HeapObject, IsInternalizedString_Tagged_HeapObject,
     IsSlicedString_Tagged_HeapObject,
 };
-use crate::src::objects::instance_type::SHARED_SEQ_ONE_BYTE_STRING_TYPE;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::string::{StringShape, String_};
@@ -3443,7 +3443,7 @@ impl SharedStringsTest_LookupSharedWithoutSharedStringTable_Test {
                 HeapObject::map(&raw const (*(*shared_string).op_arrow().op_arrow().op_arrow()).base.base.base)
                     .op_arrow(),
             ),
-            SHARED_SEQ_ONE_BYTE_STRING_TYPE,
+            instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE,
         );
         rt::check!(
             _cmp,

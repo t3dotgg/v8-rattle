@@ -21,8 +21,8 @@ use crate::test_::common::copies::lib::__hash_table::{
 };
 use crate::test_::common::copies::lib::__memory::shared_ptr::{
     __shared_ptr_emplace_FuncData_allocator_FuncData, __shared_ptr_emplace_ManagedData_b81a,
-    __shared_ptr_emplace_TestResolver_7f9d, __shared_ptr_emplace_ddb2, __shared_ptr_pointer_Expectation_ptr_f419,
-    __shared_ptr_pointer_f09c, shared_ptr_ExpectationBase,
+    __shared_ptr_emplace_TestResolver_7f9d, __shared_ptr_emplace_ddb2, __shared_ptr_emplace_f0f1,
+    __shared_ptr_pointer_Expectation_ptr_f419, __shared_ptr_pointer_f09c, shared_ptr_ExpectationBase,
 };
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::test_::common::copies::lib::__tree::{
@@ -32,7 +32,7 @@ use crate::test_::common::copies::lib::__tree::{
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
 use crate::test_::common::copies::lib::__vector::vector::vector_EditType;
 use crate::test_::common::copies::lib::list::{__list_node_pair_i8_const_i8_ptr_void_ptr, __list_node_vector_u16_void_ptr};
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::test_::inspector::task_runner::TaskRunner;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -141,6 +141,15 @@ pub unsafe fn __libcpp_allocate_618a(__n: __element_count, __align: usize) -> *m
         return rt::operator_new_aligned(size, __align) as *mut __shared_ptr_emplace_ddb2;
     }
     rt::operator_new(size) as *mut __shared_ptr_emplace_ddb2
+}
+
+#[inline]
+pub unsafe fn __libcpp_allocate_1310(__n: __element_count, __align: usize) -> *mut __shared_ptr_emplace_f0f1 {
+    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_f0f1>());
+    if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
+        return rt::operator_new_aligned(size, __align) as *mut __shared_ptr_emplace_f0f1;
+    }
+    rt::operator_new(size) as *mut __shared_ptr_emplace_f0f1
 }
 
 #[inline]
@@ -297,6 +306,15 @@ pub unsafe fn __libcpp_allocate_unique_ptr_SetupGlobalTask(
         return rt::operator_new_aligned(size, __align) as *mut unique_ptr_SetupGlobalTask;
     }
     rt::operator_new(size) as *mut unique_ptr_SetupGlobalTask
+}
+
+#[inline]
+pub unsafe fn __libcpp_allocate_variant_i32_string(__n: __element_count, __align: usize) -> *mut variant_i32_string {
+    let size: usize = __n.wrapping_mul(size_of::<variant_i32_string>());
+    if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
+        return rt::operator_new_aligned(size, __align) as *mut variant_i32_string;
+    }
+    rt::operator_new(size) as *mut variant_i32_string
 }
 
 #[inline]
@@ -606,6 +624,16 @@ pub unsafe fn __libcpp_deallocate_6050(__ptr: *mut __shared_ptr_emplace_ddb2, __
 }
 
 #[inline]
+pub unsafe fn __libcpp_deallocate_0bde(__ptr: *mut __shared_ptr_emplace_f0f1, __n: __element_count, __align: usize) {
+    let size: usize = __n.wrapping_mul(size_of::<__shared_ptr_emplace_f0f1>());
+    if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
+        rt::operator_delete_aligned(__ptr as *mut rt::c_void);
+        return;
+    }
+    rt::operator_delete(__ptr as *mut rt::c_void);
+}
+
+#[inline]
 pub unsafe fn __libcpp_deallocate_08d6(
     __ptr: *mut __shared_ptr_emplace_TestResolver_7f9d,
     __n: __element_count,
@@ -814,6 +842,20 @@ pub unsafe fn __libcpp_deallocate_unique_ptr_SetupGlobalTask(
     __align: usize,
 ) {
     let size: usize = __n.wrapping_mul(size_of::<unique_ptr_SetupGlobalTask>());
+    if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
+        rt::operator_delete_aligned(__ptr as *mut rt::c_void);
+        return;
+    }
+    rt::operator_delete(__ptr as *mut rt::c_void);
+}
+
+#[inline]
+pub unsafe fn __libcpp_deallocate_variant_i32_string(
+    __ptr: *mut variant_i32_string,
+    __n: __element_count,
+    __align: usize,
+) {
+    let size: usize = __n.wrapping_mul(size_of::<variant_i32_string>());
     if __Cr___is_overaligned_for_new_usize_e19b5(__align) {
         rt::operator_delete_aligned(__ptr as *mut rt::c_void);
         return;

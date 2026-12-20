@@ -5,17 +5,17 @@
 // From src/sandbox/external-pointer-inl.h, src/sandbox/external-pointer.h
 
 use crate::include::v8_internal::{
-    ExternalPointerTag, kAccessorInfoGetterTag, kAccessorInfoSetterTag, kAnySharedManagedExternalPointerTagRange,
-    kApiAbortScriptExecutionCallbackTag, kApiAccessCheckCallbackTag, kApiIndexedPropertyDefinerCallbackTag,
-    kApiIndexedPropertyDeleterCallbackTag, kApiIndexedPropertyDescriptorCallbackTag,
-    kApiIndexedPropertyEnumeratorCallbackTag, kApiIndexedPropertyGetterCallbackTag,
-    kApiIndexedPropertyIndexOfCallbackTag, kApiIndexedPropertyQueryCallbackTag, kApiIndexedPropertySetterCallbackTag,
-    kApiNamedPropertyDefinerCallbackTag, kApiNamedPropertyDeleterCallbackTag, kApiNamedPropertyDescriptorCallbackTag,
-    kApiNamedPropertyEnumeratorCallbackTag, kApiNamedPropertyGetterCallbackTag, kApiNamedPropertySetterCallbackTag,
-    kApiTemporalHostSystemUTCEpochNanosecondsCallbackTag, kCFunctionTag, kIcuBreakIteratorTag, kIcuCollatorTag,
-    kIcuDateIntervalFormatTag, kIcuListFormatterTag, kIcuLocaleTag, kIcuLocalizedNumberFormatterTag,
-    kIcuRelativeDateTimeFormatterTag, kIcuSimpleDateFormatTag, kMessageListenerTag, kMicrotaskCallbackDataTag,
-    kMicrotaskCallbackTag, kNullAddress, kSyntheticModuleTag,
+    ExternalPointerTag, kAccessorInfoGetterTag, kAccessorInfoSetterTag, kApiAbortScriptExecutionCallbackTag,
+    kApiAccessCheckCallbackTag, kApiIndexedPropertyDefinerCallbackTag, kApiIndexedPropertyDeleterCallbackTag,
+    kApiIndexedPropertyDescriptorCallbackTag, kApiIndexedPropertyEnumeratorCallbackTag,
+    kApiIndexedPropertyGetterCallbackTag, kApiIndexedPropertyIndexOfCallbackTag, kApiIndexedPropertyQueryCallbackTag,
+    kApiIndexedPropertySetterCallbackTag, kApiNamedPropertyDefinerCallbackTag, kApiNamedPropertyDeleterCallbackTag,
+    kApiNamedPropertyDescriptorCallbackTag, kApiNamedPropertyEnumeratorCallbackTag, kApiNamedPropertyGetterCallbackTag,
+    kApiNamedPropertySetterCallbackTag, kApiTemporalHostSystemUTCEpochNanosecondsCallbackTag, kCFunctionTag,
+    kIcuBreakIteratorTag, kIcuCollatorTag, kIcuDateIntervalFormatTag, kIcuListFormatterTag, kIcuLocaleTag,
+    kIcuLocalizedNumberFormatterTag, kIcuRelativeDateTimeFormatterTag, kIcuSimpleDateFormatTag, kMessageListenerTag,
+    kMicrotaskCallbackDataTag, kMicrotaskCallbackTag, kNullAddress, kSyntheticModuleTag,
+    kWasmFutexManagedObjectWaitListTag,
 };
 use crate::src::base::atomic_utils::AsAtomic32;
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReference_Type};
@@ -1382,9 +1382,15 @@ pub unsafe fn ReadExternalPointerField_85_85(field_address: usize, mut isolate: 
 pub unsafe fn ReadExternalPointerField_87_87(field_address: usize, mut isolate: IsolateForSandbox) -> usize {
     let handle = Relaxed_ReadExternalPointerHandle(field_address);
     ExternalPointerTable::Get(
-        IsolateForSandbox::GetExternalPointerTableFor(&raw mut isolate, kAnySharedManagedExternalPointerTagRange),
+        IsolateForSandbox::GetExternalPointerTableFor(
+            &raw mut isolate,
+            ExternalPointerTagRange {
+                first: kWasmFutexManagedObjectWaitListTag,
+                last: kWasmFutexManagedObjectWaitListTag,
+            },
+        ),
         handle,
-        kAnySharedManagedExternalPointerTagRange,
+        ExternalPointerTagRange { first: kWasmFutexManagedObjectWaitListTag, last: kWasmFutexManagedObjectWaitListTag },
     )
 }
 

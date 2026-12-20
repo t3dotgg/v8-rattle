@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/heap-unittest.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::imports::{abort, strncpy};
 use crate::include::cppgc::heap::{heap_marking_type, heap_sweeping_type};
@@ -219,7 +220,7 @@ use crate::src::objects::heap_object::{
     IsFreeSpaceOrFiller, IsInstructionStream, IsInternalizedString_Tagged_HeapObject, IsMap_Tagged_HeapObject,
     IsNativeContext_Tagged_HeapObject, IsScript_Tagged_HeapObject, IsThinString, IsThinString_Tagged_HeapObject,
 };
-use crate::src::objects::instance_type::{IsJSObjectMap, JS_OBJECT_TYPE};
+use crate::src::objects::instance_type::IsJSObjectMap;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_collection::JSWeakCollection;
 use crate::src::objects::js_function::JSFunction;
@@ -12913,7 +12914,7 @@ impl HeapTest_JSInterceptorMap_Test {
                                 this as *const WithInternalIsolateMixin_091f,
                             ))),
                             extended_map_kind::kJSInterceptorMap,
-                            JS_OBJECT_TYPE,
+                            instance_types::JS_OBJECT_TYPE,
                             JSObject::kHeaderSize.wrapping_add(inobject_properties.wrapping_mul(kTaggedSize)),
                             TERMINAL_FAST_ELEMENTS_KIND,
                             inobject_properties,
@@ -23613,7 +23614,7 @@ impl HeapTest_RegressMissingWriteBarrierInAllocate_Test {
             )));
             map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,

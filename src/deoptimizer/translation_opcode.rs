@@ -55,58 +55,11 @@ pub mod translation_opcode {
     pub const MATCH_PREVIOUS_TRANSLATION: i32 = 46;
 }
 
-pub const kNumTranslationOpcodes: i32 = 0
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1
-    + 1;
+pub const kNumTranslationOpcodes: i32 = 47;
 
-pub const kNumTranslationJsFrameOpcodes: i32 = 0 + 1 + 1 + 1 + 1;
+pub const kNumTranslationJsFrameOpcodes: i32 = 4;
 
-pub const kNumTranslationFrameOpcodes: i32 = kNumTranslationJsFrameOpcodes + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+pub const kNumTranslationFrameOpcodes: i32 = kNumTranslationJsFrameOpcodes + 7;
 
 #[inline]
 pub unsafe fn TranslationOpcodeOperandCount(o: TranslationOpcode) -> i32 {

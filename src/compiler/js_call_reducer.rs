@@ -4,6 +4,7 @@
 //
 // From src/compiler/js-call-reducer.cc, src/compiler/js-call-reducer.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_fast_api_calls::{CFunctionInfo, c_type_info_type};
 use crate::include::v8_internal::Is64;
@@ -171,14 +172,7 @@ use crate::src::objects::elements_kind::{
     UnionElementsKindUptoPackedness, UnionElementsKindUptoSize,
 };
 use crate::src::objects::function_kind::IsClassConstructor;
-use crate::src::objects::instance_type::{
-    FIRST_JS_MAP_ITERATOR_TYPE, FIRST_JS_SET_ITERATOR_TYPE, InstanceType,
-    IsJSFunctionOrBoundFunctionOrWrappedFunction_InstanceType, JS_ARRAY_TYPE, JS_DATA_VIEW_TYPE, JS_DATE_TYPE,
-    JS_DETACHED_TYPED_ARRAY_TYPE, JS_GENERATOR_OBJECT_TYPE, JS_MAP_KEY_ITERATOR_TYPE, JS_MAP_KEY_VALUE_ITERATOR_TYPE,
-    JS_MAP_TYPE, JS_MAP_VALUE_ITERATOR_TYPE, JS_SET_KEY_VALUE_ITERATOR_TYPE, JS_SET_TYPE, JS_SET_VALUE_ITERATOR_TYPE,
-    JS_STRING_ITERATOR_TYPE, JS_TYPED_ARRAY_TYPE, JS_WEAK_MAP_TYPE, LAST_JS_MAP_ITERATOR_TYPE,
-    LAST_JS_SET_ITERATOR_TYPE, LAST_SPECIAL_RECEIVER_TYPE,
-};
+use crate::src::objects::instance_type::{InstanceType, IsJSFunctionOrBoundFunctionOrWrappedFunction_InstanceType};
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::intl_objects::{Intl, intl_compare_strings_options};
 use crate::src::objects::js_array::JSArray;
@@ -3789,7 +3783,7 @@ impl JSCallReducerAssembler {
         let check_instance_type = JSGraphAssembler::NumberEqual(
             this as *mut JSGraphAssembler,
             arguments_list_instance_type,
-            JSGraphAssembler::NumberConstant(this as *mut JSGraphAssembler, JS_ARRAY_TYPE as f64),
+            JSGraphAssembler::NumberConstant(this as *mut JSGraphAssembler, instance_types::JS_ARRAY_TYPE as f64),
         );
         GraphAssembler::GotoIfNot(this as *mut GraphAssembler, check_instance_type.to_Node_ptr(), call_builtin);
         // Check if {arguments_list} has PACKED_DOUBLE_ELEMENTS.
@@ -8283,7 +8277,7 @@ impl JSCallReducer {
                         let nof = MapRef::NumberOfOwnDescriptors(&raw const receiver_map);
                         // We set a heuristic value to limit the compare instructions number.
                         if nof > 4
-                            || instance_type <= LAST_SPECIAL_RECEIVER_TYPE
+                            || instance_type <= instance_types::LAST_SPECIAL_RECEIVER_TYPE
                             || MapRef::is_dictionary_map(&raw const receiver_map)
                         {
                             return MapInference::NoChange(inference);
@@ -10980,11 +10974,21 @@ impl JSCallReducer {
             builtin::ArrayBufferIsView => return Self::ReduceArrayBufferIsView(this, node),
             builtin::DataViewPrototypeGetByteLength => {
                 // TODO(v8:11111): Optimize for JS_RAB_GSAB_DATA_VIEW_TYPE too.
-                return Self::ReduceArrayBufferViewByteLengthAccessor(this, node, JS_DATA_VIEW_TYPE, builtin);
+                return Self::ReduceArrayBufferViewByteLengthAccessor(
+                    this,
+                    node,
+                    instance_types::JS_DATA_VIEW_TYPE,
+                    builtin,
+                );
             }
             builtin::DataViewPrototypeGetByteOffset => {
                 // TODO(v8:11111): Optimize for JS_RAB_GSAB_DATA_VIEW_TYPE too.
-                return Self::ReduceArrayBufferViewByteOffsetAccessor(this, node, JS_DATA_VIEW_TYPE, builtin);
+                return Self::ReduceArrayBufferViewByteOffsetAccessor(
+                    this,
+                    node,
+                    instance_types::JS_DATA_VIEW_TYPE,
+                    builtin,
+                );
             }
             builtin::DataViewPrototypeGetUint8 => {
                 return Self::ReduceDataViewAccess(
@@ -11170,10 +11174,20 @@ impl JSCallReducer {
             builtin::DatePrototypeGetMinutes => return Self::ReduceDatePrototypeGetField(this, node, JSDate::kMinute),
             builtin::DatePrototypeGetSeconds => return Self::ReduceDatePrototypeGetField(this, node, JSDate::kSecond),
             builtin::TypedArrayPrototypeByteLength => {
-                return Self::ReduceArrayBufferViewByteLengthAccessor(this, node, JS_TYPED_ARRAY_TYPE, builtin);
+                return Self::ReduceArrayBufferViewByteLengthAccessor(
+                    this,
+                    node,
+                    instance_types::JS_TYPED_ARRAY_TYPE,
+                    builtin,
+                );
             }
             builtin::TypedArrayPrototypeByteOffset => {
-                return Self::ReduceArrayBufferViewByteOffsetAccessor(this, node, JS_TYPED_ARRAY_TYPE, builtin);
+                return Self::ReduceArrayBufferViewByteOffsetAccessor(
+                    this,
+                    node,
+                    instance_types::JS_TYPED_ARRAY_TYPE,
+                    builtin,
+                );
             }
             builtin::TypedArrayPrototypeLength => return Self::ReduceTypedArrayPrototypeLength(this, node),
             builtin::TypedArrayPrototypeToStringTag => return Self::ReduceTypedArrayPrototypeToStringTag(this, node),
@@ -11420,8 +11434,8 @@ impl JSCallReducer {
                         this,
                     )
                         as *mut FactoryBase_Factory)),
-                    FIRST_JS_MAP_ITERATOR_TYPE,
-                    LAST_JS_MAP_ITERATOR_TYPE,
+                    instance_types::FIRST_JS_MAP_ITERATOR_TYPE,
+                    instance_types::LAST_JS_MAP_ITERATOR_TYPE,
                 );
             }
             builtin::SetPrototypeEntries => {
@@ -11442,8 +11456,8 @@ impl JSCallReducer {
                         this,
                     )
                         as *mut FactoryBase_Factory)),
-                    FIRST_JS_SET_ITERATOR_TYPE,
-                    LAST_JS_SET_ITERATOR_TYPE,
+                    instance_types::FIRST_JS_SET_ITERATOR_TYPE,
+                    instance_types::LAST_JS_SET_ITERATOR_TYPE,
                 );
             }
             builtin::DatePrototypeGetTime => return Self::ReduceDatePrototypeGetTime(this, node),
@@ -13727,7 +13741,7 @@ impl JSCallReducer {
         // TypedArray iteration is stricter: it throws if the receiver is not a typed
         // array. So don't bother optimizing in that case.
         if array_kind == js_call_reducer_array_iterator_kind::kTypedArray
-            && !MapInference::AllOfInstanceTypesAre(inference, JS_TYPED_ARRAY_TYPE)
+            && !MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_TYPED_ARRAY_TYPE)
         {
             return Reducer::NoChange();
         }
@@ -13839,7 +13853,8 @@ impl JSCallReducer {
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
         let mut can_use_static_maps: bool = false;
-        if MapInference::HaveMaps(inference) && MapInference::AllOfInstanceTypesAre(inference, JS_GENERATOR_OBJECT_TYPE)
+        if MapInference::HaveMaps(inference)
+            && MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_GENERATOR_OBJECT_TYPE)
         {
             can_use_static_maps = true;
             let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
@@ -13931,7 +13946,7 @@ impl JSCallReducer {
                 Self::graph(this),
                 SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
                 receiver_instance_type,
-                JSGraph::ConstantNoHole(Self::jsgraph(this), JS_GENERATOR_OBJECT_TYPE as f64),
+                JSGraph::ConstantNoHole(Self::jsgraph(this), instance_types::JS_GENERATOR_OBJECT_TYPE as f64),
             );
             Effect::op_assign(
                 &raw mut effect,
@@ -14365,7 +14380,8 @@ impl JSCallReducer {
             let end_1 = ZoneCompactSet_MapRef::end(iterated_object_maps);
             while begin_1.op_ne(end_1) {
                 let iterated_object_map: MapRef = begin_1.op_deref();
-                if MapRef::instance_type(&raw const iterated_object_map) == JS_DETACHED_TYPED_ARRAY_TYPE {
+                if MapRef::instance_type(&raw const iterated_object_map) == instance_types::JS_DETACHED_TYPED_ARRAY_TYPE
+                {
                     return MapInference::NoChange(inference);
                 }
                 if MapRef::elements_kind(&raw const iterated_object_map) != elements_kind {
@@ -15283,7 +15299,7 @@ impl JSCallReducer {
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
         if !MapInference::HaveMaps(inference)
-            || !MapInference::AllOfInstanceTypesAre(inference, JS_STRING_ITERATOR_TYPE)
+            || !MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_STRING_ITERATOR_TYPE)
         {
             return Reducer::NoChange();
         }
@@ -17167,7 +17183,7 @@ impl JSCallReducer {
         set_ElementsKind::ctor(elements_kinds);
         let _elements_kinds = rt::guard(elements_kinds);
         let mut maybe_rab_gsab: bool = false;
-        if instance_type == JS_TYPED_ARRAY_TYPE {
+        if instance_type == instance_types::JS_TYPED_ARRAY_TYPE {
             let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
             let mut begin_1 = ZoneCompactSet_MapRef::begin(range_1);
             let end_1 = ZoneCompactSet_MapRef::end(range_1);
@@ -17207,7 +17223,7 @@ impl JSCallReducer {
         );
         let depended_on_detaching_protector =
             CompilationDependencies::DependOnArrayBufferDetachingProtector(Self::dependencies(this));
-        if !depended_on_detaching_protector && instance_type == JS_DATA_VIEW_TYPE {
+        if !depended_on_detaching_protector && instance_type == instance_types::JS_DATA_VIEW_TYPE {
             // DataView prototype accessors throw on detached ArrayBuffers instead of
             // return 0, so skip the optimization.
             //
@@ -17317,7 +17333,7 @@ impl JSCallReducer {
         set_ElementsKind::ctor(elements_kinds);
         let _elements_kinds = rt::guard(elements_kinds);
         let mut maybe_rab_gsab: bool = false;
-        if instance_type == JS_TYPED_ARRAY_TYPE {
+        if instance_type == instance_types::JS_TYPED_ARRAY_TYPE {
             let range_1: *const ZoneCompactSet_MapRef = MapInference::GetMaps(inference);
             let mut begin_1 = ZoneCompactSet_MapRef::begin(range_1);
             let end_1 = ZoneCompactSet_MapRef::end(range_1);
@@ -17354,7 +17370,9 @@ impl JSCallReducer {
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
-        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_TYPED_ARRAY_TYPE) {
+        if !MapInference::HaveMaps(inference)
+            || !MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_TYPED_ARRAY_TYPE)
+        {
             return MapInference::NoChange(inference);
         }
         rt::local!(elements_kinds, set_ElementsKind);
@@ -17380,7 +17398,7 @@ impl JSCallReducer {
             return Self::ReduceArrayBufferViewAccessor(
                 this,
                 node,
-                JS_TYPED_ARRAY_TYPE,
+                instance_types::JS_TYPED_ARRAY_TYPE,
                 &AccessBuilder::ForJSTypedArrayByteLength(),
                 builtin::TypedArrayPrototypeLength,
             );
@@ -17600,7 +17618,9 @@ impl JSCallReducer {
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
-        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_WEAK_MAP_TYPE) {
+        if !MapInference::HaveMaps(inference)
+            || !MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_WEAK_MAP_TYPE)
+        {
             return Reducer::NoChange();
         }
         let value = Effect::op_assign(
@@ -17637,7 +17657,9 @@ impl JSCallReducer {
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
-        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_MAP_TYPE) {
+        if !MapInference::HaveMaps(inference)
+            || !MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_MAP_TYPE)
+        {
             return Reducer::NoChange();
         }
         let table = Effect::op_assign(
@@ -17736,8 +17758,8 @@ impl JSCallReducer {
 
 pub unsafe fn InstanceTypeForCollectionKind(kind: CollectionKind) -> InstanceType {
     match kind {
-        collection_kind::kMap => return JS_MAP_TYPE,
-        collection_kind::kSet => return JS_SET_TYPE,
+        collection_kind::kMap => return instance_types::JS_MAP_TYPE,
+        collection_kind::kSet => return instance_types::JS_SET_TYPE,
         _ => {}
     }
     rt::fatal!(V8_Fatal, c"unreachable code")
@@ -18367,8 +18389,8 @@ impl JSCallReducer {
         );
         // The actual {value} depends on the {receiver} iteration type.
         match receiver_instance_type {
-            JS_MAP_KEY_ITERATOR_TYPE | JS_SET_VALUE_ITERATOR_TYPE => {}
-            JS_SET_KEY_VALUE_ITERATOR_TYPE => {
+            instance_types::JS_MAP_KEY_ITERATOR_TYPE | instance_types::JS_SET_VALUE_ITERATOR_TYPE => {}
+            instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
                 value = Effect::op_assign(
                     &raw mut effect,
                     TFGraph::NewNode_Node_ptr_c514(
@@ -18381,7 +18403,7 @@ impl JSCallReducer {
                     ),
                 );
             }
-            JS_MAP_VALUE_ITERATOR_TYPE => {
+            instance_types::JS_MAP_VALUE_ITERATOR_TYPE => {
                 value = Effect::op_assign(
                     &raw mut effect,
                     TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
@@ -18402,7 +18424,7 @@ impl JSCallReducer {
                     ),
                 );
             }
-            JS_MAP_KEY_VALUE_ITERATOR_TYPE => {
+            instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE => {
                 value = Effect::op_assign(
                     &raw mut effect,
                     TFGraph::NewNode_Node_ptr_Node_ptr_Effect_Control(
@@ -18541,7 +18563,7 @@ impl JSCallReducer {
         }
         let depended_on_detaching_protector =
             CompilationDependencies::DependOnArrayBufferDetachingProtector(Self::dependencies(this));
-        if !depended_on_detaching_protector && instance_type == JS_DATA_VIEW_TYPE {
+        if !depended_on_detaching_protector && instance_type == instance_types::JS_DATA_VIEW_TYPE {
             // DataView prototype accessors throw on detached ArrayBuffers instead of
             // return 0, so skip the optimization.
             //
@@ -18646,7 +18668,9 @@ impl JSCallReducer {
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
-        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_DATA_VIEW_TYPE) {
+        if !MapInference::HaveMaps(inference)
+            || !MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_DATA_VIEW_TYPE)
+        {
             return Reducer::NoChange();
         }
         // Check that the {offset} is within range for the {receiver}.
@@ -19019,7 +19043,9 @@ impl JSCallReducer {
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
-        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_DATE_TYPE) {
+        if !MapInference::HaveMaps(inference)
+            || !MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_DATE_TYPE)
+        {
             return Reducer::NoChange();
         }
         let value = Effect::op_assign(
@@ -19059,7 +19085,9 @@ impl JSCallReducer {
         rt::local!(inference, MapInference);
         MapInference::ctor(inference, Self::broker(this), receiver, effect);
         let _inference = rt::guard(inference);
-        if !MapInference::HaveMaps(inference) || !MapInference::AllOfInstanceTypesAre(inference, JS_DATE_TYPE) {
+        if !MapInference::HaveMaps(inference)
+            || !MapInference::AllOfInstanceTypesAre(inference, instance_types::JS_DATE_TYPE)
+        {
             return Reducer::NoChange();
         }
         if !CompilationDependencies::DependOnNoDateTimeConfigurationChangeProtector(Self::dependencies(this)) {

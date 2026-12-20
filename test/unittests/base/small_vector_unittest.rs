@@ -179,52 +179,138 @@ pub unsafe fn make_int_list_impl_9_0_0_1_2_3_4_5_6_7_8(
 }
 
 pub static make_int_list_impl_10_1_0_1_2_3_4_5_6_7_8_9_result_value: rt::Const<[i32; 10]> =
-    rt::Const::new([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    rt::Const::new([1, 1 + 1, 1 + 2, 1 + 3, 1 + 4, 1 + 5, 1 + 6, 1 + 7, 1 + 8, 1 + 9]);
 
 pub static make_int_list_impl_14_0_0_1_2_3_4_5_1310_result_value: rt::Const<[i32; 14]> =
-    rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    rt::Const::new([0, 0 + 1, 0 + 2, 0 + 3, 0 + 4, 0 + 5, 0 + 6, 0 + 7, 0 + 8, 0 + 9, 0 + 10, 0 + 11, 0 + 12, 0 + 13]);
 
-pub static make_int_list_impl_15_0_0_1_2_3_4_5_28a9_result_value: rt::Const<[i32; 15]> =
-    rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
-
-pub static make_int_list_impl_17_0_0_1_2_3_4_5_80a5_result_value: rt::Const<[i32; 17]> =
-    rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
-
-pub static make_int_list_impl_17_1_0_1_2_3_4_5_3b68_result_value: rt::Const<[i32; 17]> =
-    rt::Const::new([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
-
-pub static make_int_list_impl_17_1000_0_1_2_3_2ddc_result_value: rt::Const<[i32; 17]> = rt::Const::new([
-    1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016,
+pub static make_int_list_impl_15_0_0_1_2_3_4_5_28a9_result_value: rt::Const<[i32; 15]> = rt::Const::new([
+    0,
+    0 + 1,
+    0 + 2,
+    0 + 3,
+    0 + 4,
+    0 + 5,
+    0 + 6,
+    0 + 7,
+    0 + 8,
+    0 + 9,
+    0 + 10,
+    0 + 11,
+    0 + 12,
+    0 + 13,
+    0 + 14,
 ]);
 
-pub static make_int_list_impl_19_0_0_1_2_3_4_5_424c_result_value: rt::Const<[i32; 19]> =
-    rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+pub static make_int_list_impl_17_0_0_1_2_3_4_5_80a5_result_value: rt::Const<[i32; 17]> = rt::Const::new([
+    0,
+    0 + 1,
+    0 + 2,
+    0 + 3,
+    0 + 4,
+    0 + 5,
+    0 + 6,
+    0 + 7,
+    0 + 8,
+    0 + 9,
+    0 + 10,
+    0 + 11,
+    0 + 12,
+    0 + 13,
+    0 + 14,
+    0 + 15,
+    0 + 16,
+]);
 
-pub static make_int_list_impl_2_1_0_1_result_value: rt::Const<[i32; 2]> = rt::Const::new([1, 2]);
+pub static make_int_list_impl_17_1_0_1_2_3_4_5_3b68_result_value: rt::Const<[i32; 17]> = rt::Const::new([
+    1,
+    1 + 1,
+    1 + 2,
+    1 + 3,
+    1 + 4,
+    1 + 5,
+    1 + 6,
+    1 + 7,
+    1 + 8,
+    1 + 9,
+    1 + 10,
+    1 + 11,
+    1 + 12,
+    1 + 13,
+    1 + 14,
+    1 + 15,
+    1 + 16,
+]);
 
-pub static make_int_list_impl_2_1000_0_1_result_value: rt::Const<[i32; 2]> = rt::Const::new([1000, 1001]);
+pub static make_int_list_impl_17_1000_0_1_2_3_2ddc_result_value: rt::Const<[i32; 17]> = rt::Const::new([
+    1000,
+    1000 + 1,
+    1000 + 2,
+    1000 + 3,
+    1000 + 4,
+    1000 + 5,
+    1000 + 6,
+    1000 + 7,
+    1000 + 8,
+    1000 + 9,
+    1000 + 10,
+    1000 + 11,
+    1000 + 12,
+    1000 + 13,
+    1000 + 14,
+    1000 + 15,
+    1000 + 16,
+]);
 
-pub static make_int_list_impl_3_1000_0_1_2_result_value: rt::Const<[i32; 3]> = rt::Const::new([1000, 1001, 1002]);
+pub static make_int_list_impl_19_0_0_1_2_3_4_5_424c_result_value: rt::Const<[i32; 19]> = rt::Const::new([
+    0,
+    0 + 1,
+    0 + 2,
+    0 + 3,
+    0 + 4,
+    0 + 5,
+    0 + 6,
+    0 + 7,
+    0 + 8,
+    0 + 9,
+    0 + 10,
+    0 + 11,
+    0 + 12,
+    0 + 13,
+    0 + 14,
+    0 + 15,
+    0 + 16,
+    0 + 17,
+    0 + 18,
+]);
+
+pub static make_int_list_impl_2_1_0_1_result_value: rt::Const<[i32; 2]> = rt::Const::new([1, 1 + 1]);
+
+pub static make_int_list_impl_2_1000_0_1_result_value: rt::Const<[i32; 2]> = rt::Const::new([1000, 1000 + 1]);
+
+pub static make_int_list_impl_3_1000_0_1_2_result_value: rt::Const<[i32; 3]> =
+    rt::Const::new([1000, 1000 + 1, 1000 + 2]);
 
 pub static make_int_list_impl_4_1000_0_1_2_3_result_value: rt::Const<[i32; 4]> =
-    rt::Const::new([1000, 1001, 1002, 1003]);
+    rt::Const::new([1000, 1000 + 1, 1000 + 2, 1000 + 3]);
 
-pub static make_int_list_impl_5_0_0_1_2_3_4_result_value: rt::Const<[i32; 5]> = rt::Const::new([0, 1, 2, 3, 4]);
+pub static make_int_list_impl_5_0_0_1_2_3_4_result_value: rt::Const<[i32; 5]> =
+    rt::Const::new([0, 0 + 1, 0 + 2, 0 + 3, 0 + 4]);
 
 pub static make_int_list_impl_5_1000_0_1_2_3_4_result_value: rt::Const<[i32; 5]> =
-    rt::Const::new([1000, 1001, 1002, 1003, 1004]);
+    rt::Const::new([1000, 1000 + 1, 1000 + 2, 1000 + 3, 1000 + 4]);
 
 pub static make_int_list_impl_7_0_0_1_2_3_4_5_6_result_value: rt::Const<[i32; 7]> =
-    rt::Const::new([0, 1, 2, 3, 4, 5, 6]);
+    rt::Const::new([0, 0 + 1, 0 + 2, 0 + 3, 0 + 4, 0 + 5, 0 + 6]);
 
 pub static make_int_list_impl_7_1_0_1_2_3_4_5_6_result_value: rt::Const<[i32; 7]> =
-    rt::Const::new([1, 2, 3, 4, 5, 6, 7]);
+    rt::Const::new([1, 1 + 1, 1 + 2, 1 + 3, 1 + 4, 1 + 5, 1 + 6]);
 
 pub static make_int_list_impl_7_1000_0_1_2_3_4_5_6_result_value: rt::Const<[i32; 7]> =
-    rt::Const::new([1000, 1001, 1002, 1003, 1004, 1005, 1006]);
+    rt::Const::new([1000, 1000 + 1, 1000 + 2, 1000 + 3, 1000 + 4, 1000 + 5, 1000 + 6]);
 
 pub static make_int_list_impl_9_0_0_1_2_3_4_5_6_7_8_result_value: rt::Const<[i32; 9]> =
-    rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    rt::Const::new([0, 0 + 1, 0 + 2, 0 + 3, 0 + 4, 0 + 5, 0 + 6, 0 + 7, 0 + 8]);
 
 pub static make_int_list_impl_2_1_0_1_result: rt::Global<initializer_list_i32> =
     rt::Global::new(initializer_list_i32 {
@@ -25240,7 +25326,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(0 + 1),
+            &1,
             &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -25267,7 +25353,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_0_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(0 + 1),
+            &1,
             &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -25390,7 +25476,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -25417,7 +25503,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -25540,7 +25626,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -25567,7 +25653,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -25690,7 +25776,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -25717,7 +25803,7 @@ pub unsafe fn TestInsertSimpleTrivial_0_7_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -25840,7 +25926,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -25867,7 +25953,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -25990,7 +26076,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -26017,7 +26103,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -26140,7 +26226,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -26167,7 +26253,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_10_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -26290,7 +26376,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -26317,7 +26403,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -26440,7 +26526,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_13() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -26467,7 +26553,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_13() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -26590,7 +26676,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_17() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -26617,7 +26703,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_17_17() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -26740,7 +26826,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_7_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -26767,7 +26853,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_7_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -26890,7 +26976,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_7_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -26917,7 +27003,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_7_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -27040,7 +27126,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_7_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -27067,7 +27153,7 @@ pub unsafe fn TestInsertSimpleTrivial_10_7_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -51024,7 +51110,7 @@ pub unsafe fn make_non_trivial_array_impl_10_1_0_1_2_3_4_5_6_7_8_9(
 ) {
     *ret = array_NonTrivial_i32_10 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(1 + 0),
+            NonTrivial_i32::new_i32_ref(1),
             NonTrivial_i32::new_i32_ref(1 + 1),
             NonTrivial_i32::new_i32_ref(1 + 2),
             NonTrivial_i32::new_i32_ref(1 + 3),
@@ -51044,7 +51130,7 @@ pub unsafe fn make_non_trivial_array_impl_14_0_0_1_2_3_4_5_149a(
 ) {
     *ret = array_NonTrivial_i32_14 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(0 + 0),
+            NonTrivial_i32::new_i32_ref(0),
             NonTrivial_i32::new_i32_ref(0 + 1),
             NonTrivial_i32::new_i32_ref(0 + 2),
             NonTrivial_i32::new_i32_ref(0 + 3),
@@ -51068,7 +51154,7 @@ pub unsafe fn make_non_trivial_array_impl_15_0_0_1_2_3_4_5_d42a(
 ) {
     *ret = array_NonTrivial_i32_15 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(0 + 0),
+            NonTrivial_i32::new_i32_ref(0),
             NonTrivial_i32::new_i32_ref(0 + 1),
             NonTrivial_i32::new_i32_ref(0 + 2),
             NonTrivial_i32::new_i32_ref(0 + 3),
@@ -51091,7 +51177,7 @@ pub unsafe fn make_non_trivial_array_impl_17_0_0_1_2_3_4_5_bc19(
     ret: *mut array_NonTrivial_i32_17,
     s: integer_sequence_i32_0_1_2_3_4_5_e77a,
 ) {
-    *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32) = NonTrivial_i32::new_i32_ref(0 + 0);
+    *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32) = NonTrivial_i32::new_i32_ref(0);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(1) = NonTrivial_i32::new_i32_ref(0 + 1);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(2) = NonTrivial_i32::new_i32_ref(0 + 2);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(3) = NonTrivial_i32::new_i32_ref(0 + 3);
@@ -51114,7 +51200,7 @@ pub unsafe fn make_non_trivial_array_impl_17_1_0_1_2_3_4_5_435f(
     ret: *mut array_NonTrivial_i32_17,
     s: integer_sequence_i32_0_1_2_3_4_5_e77a,
 ) {
-    *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32) = NonTrivial_i32::new_i32_ref(1 + 0);
+    *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32) = NonTrivial_i32::new_i32_ref(1);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(1) = NonTrivial_i32::new_i32_ref(1 + 1);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(2) = NonTrivial_i32::new_i32_ref(1 + 2);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(3) = NonTrivial_i32::new_i32_ref(1 + 3);
@@ -51137,7 +51223,7 @@ pub unsafe fn make_non_trivial_array_impl_17_1000_0_1_2_3_b779(
     ret: *mut array_NonTrivial_i32_17,
     s: integer_sequence_i32_0_1_2_3_4_5_e77a,
 ) {
-    *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32) = NonTrivial_i32::new_i32_ref(1000 + 0);
+    *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32) = NonTrivial_i32::new_i32_ref(1000);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(1) = NonTrivial_i32::new_i32_ref(1000 + 1);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(2) = NonTrivial_i32::new_i32_ref(1000 + 2);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(3) = NonTrivial_i32::new_i32_ref(1000 + 3);
@@ -51160,7 +51246,7 @@ pub unsafe fn make_non_trivial_array_impl_19_0_0_1_2_3_4_5_3978(
     ret: *mut array_NonTrivial_i32_19,
     s: integer_sequence_i32_0_1_2_3_4_5_aaff,
 ) {
-    *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32) = NonTrivial_i32::new_i32_ref(0 + 0);
+    *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32) = NonTrivial_i32::new_i32_ref(0);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(1) = NonTrivial_i32::new_i32_ref(0 + 1);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(2) = NonTrivial_i32::new_i32_ref(0 + 2);
     *(&raw mut (*ret).__elems_ as *mut NonTrivial_i32).add(3) = NonTrivial_i32::new_i32_ref(0 + 3);
@@ -51182,14 +51268,12 @@ pub unsafe fn make_non_trivial_array_impl_19_0_0_1_2_3_4_5_3978(
 }
 
 pub unsafe fn make_non_trivial_array_impl_2_1_0_1(ret: *mut array_NonTrivial_i32_2, s: integer_sequence_i32_0_1) {
-    *ret =
-        array_NonTrivial_i32_2 { __elems_: [NonTrivial_i32::new_i32_ref(1 + 0), NonTrivial_i32::new_i32_ref(1 + 1)] };
+    *ret = array_NonTrivial_i32_2 { __elems_: [NonTrivial_i32::new_i32_ref(1), NonTrivial_i32::new_i32_ref(1 + 1)] };
 }
 
 pub unsafe fn make_non_trivial_array_impl_2_1000_0_1(ret: *mut array_NonTrivial_i32_2, s: integer_sequence_i32_0_1) {
-    *ret = array_NonTrivial_i32_2 {
-        __elems_: [NonTrivial_i32::new_i32_ref(1000 + 0), NonTrivial_i32::new_i32_ref(1000 + 1)],
-    };
+    *ret =
+        array_NonTrivial_i32_2 { __elems_: [NonTrivial_i32::new_i32_ref(1000), NonTrivial_i32::new_i32_ref(1000 + 1)] };
 }
 
 pub unsafe fn make_non_trivial_array_impl_3_1000_0_1_2(
@@ -51198,7 +51282,7 @@ pub unsafe fn make_non_trivial_array_impl_3_1000_0_1_2(
 ) {
     *ret = array_NonTrivial_i32_3 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(1000 + 0),
+            NonTrivial_i32::new_i32_ref(1000),
             NonTrivial_i32::new_i32_ref(1000 + 1),
             NonTrivial_i32::new_i32_ref(1000 + 2),
         ],
@@ -51211,7 +51295,7 @@ pub unsafe fn make_non_trivial_array_impl_4_1000_0_1_2_3(
 ) {
     *ret = array_NonTrivial_i32_4 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(1000 + 0),
+            NonTrivial_i32::new_i32_ref(1000),
             NonTrivial_i32::new_i32_ref(1000 + 1),
             NonTrivial_i32::new_i32_ref(1000 + 2),
             NonTrivial_i32::new_i32_ref(1000 + 3),
@@ -51225,7 +51309,7 @@ pub unsafe fn make_non_trivial_array_impl_5_0_0_1_2_3_4(
 ) {
     *ret = array_NonTrivial_i32_5 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(0 + 0),
+            NonTrivial_i32::new_i32_ref(0),
             NonTrivial_i32::new_i32_ref(0 + 1),
             NonTrivial_i32::new_i32_ref(0 + 2),
             NonTrivial_i32::new_i32_ref(0 + 3),
@@ -51240,7 +51324,7 @@ pub unsafe fn make_non_trivial_array_impl_5_1000_0_1_2_3_4(
 ) {
     *ret = array_NonTrivial_i32_5 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(1000 + 0),
+            NonTrivial_i32::new_i32_ref(1000),
             NonTrivial_i32::new_i32_ref(1000 + 1),
             NonTrivial_i32::new_i32_ref(1000 + 2),
             NonTrivial_i32::new_i32_ref(1000 + 3),
@@ -51255,7 +51339,7 @@ pub unsafe fn make_non_trivial_array_impl_7_0_0_1_2_3_4_5_6(
 ) {
     *ret = array_NonTrivial_i32_7 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(0 + 0),
+            NonTrivial_i32::new_i32_ref(0),
             NonTrivial_i32::new_i32_ref(0 + 1),
             NonTrivial_i32::new_i32_ref(0 + 2),
             NonTrivial_i32::new_i32_ref(0 + 3),
@@ -51272,7 +51356,7 @@ pub unsafe fn make_non_trivial_array_impl_7_1_0_1_2_3_4_5_6(
 ) {
     *ret = array_NonTrivial_i32_7 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(1 + 0),
+            NonTrivial_i32::new_i32_ref(1),
             NonTrivial_i32::new_i32_ref(1 + 1),
             NonTrivial_i32::new_i32_ref(1 + 2),
             NonTrivial_i32::new_i32_ref(1 + 3),
@@ -51289,7 +51373,7 @@ pub unsafe fn make_non_trivial_array_impl_7_1000_0_1_2_3_4_5_6(
 ) {
     *ret = array_NonTrivial_i32_7 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(1000 + 0),
+            NonTrivial_i32::new_i32_ref(1000),
             NonTrivial_i32::new_i32_ref(1000 + 1),
             NonTrivial_i32::new_i32_ref(1000 + 2),
             NonTrivial_i32::new_i32_ref(1000 + 3),
@@ -51306,7 +51390,7 @@ pub unsafe fn make_non_trivial_array_impl_9_0_0_1_2_3_4_5_6_7_8(
 ) {
     *ret = array_NonTrivial_i32_9 {
         __elems_: [
-            NonTrivial_i32::new_i32_ref(0 + 0),
+            NonTrivial_i32::new_i32_ref(0),
             NonTrivial_i32::new_i32_ref(0 + 1),
             NonTrivial_i32::new_i32_ref(0 + 2),
             NonTrivial_i32::new_i32_ref(0 + 3),
@@ -83083,7 +83167,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(0 + 1),
+            &1,
             &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -83110,7 +83194,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_0_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(0 + 1),
+            &1,
             &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -83601,7 +83685,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -83628,7 +83712,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -84119,7 +84203,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -84146,7 +84230,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -84637,7 +84721,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_0::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -84664,7 +84748,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_0_7_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_0::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -85155,7 +85239,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -85182,7 +85266,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -85673,7 +85757,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -85700,7 +85784,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -86191,7 +86275,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -86218,7 +86302,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_10_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(10 + 1),
+            &10usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -86709,7 +86793,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -86736,7 +86820,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -87227,7 +87311,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_13() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -87254,7 +87338,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_13() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -87745,7 +87829,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_17() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -87772,7 +87856,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_17_17() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(17 + 1),
+            &17usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -88263,7 +88347,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_7_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -88290,7 +88374,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_7_0() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -88781,7 +88865,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_7_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -88808,7 +88892,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_7_4() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -89299,7 +89383,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_7_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.size()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::size(v),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -89326,7 +89410,7 @@ pub unsafe fn TestInsertSimpleNonTrivial_10_7_7() {
             &raw mut gtest_ar,
             c"size + 1".as_ptr(),
             c"v.capacity()".as_ptr(),
-            &(7 + 1),
+            &7usize.wrapping_add(1),
             &SmallVector_NonTrivial_i32_10::capacity(v),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);

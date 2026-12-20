@@ -976,7 +976,7 @@ pub unsafe fn ReservationSizeForWrappers(mut needed_size: usize, total_reserved_
 
 // Sentinel value to be used for {AllocateForCodeInRegion} for specifying no
 // restriction on the region to allocate in.
-pub const kUnrestrictedRegion: AddressRegion = AddressRegion { address_: 0, size_: usize::MAX };
+pub const kUnrestrictedRegion: AddressRegion = AddressRegion { address_: kNullAddress, size_: usize::MAX };
 
 impl WasmCodeAllocator {
     pub unsafe fn InitializeCodeRange(this: *mut Self, native_module: *mut NativeModule, region: AddressRegion) {}

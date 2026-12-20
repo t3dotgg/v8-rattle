@@ -1,5 +1,3 @@
-pub mod __functional;
-pub mod __hash_table;
 pub mod __iterator;
 pub mod __memory;
 pub mod __new;
@@ -10,5 +8,3 @@ pub mod __utility;
 pub mod __vector;
 pub mod list;
 pub mod map;
-pub mod tuple;
-pub mod unordered_map;

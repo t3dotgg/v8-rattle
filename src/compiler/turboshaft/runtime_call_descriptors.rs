@@ -1528,7 +1528,7 @@ impl runtime_StackGuard {
     pub const kCanTriggerLazyDeopt: bool = false;
 
     // TODO(nicohartmann@): Verify this.
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -1574,7 +1574,7 @@ impl runtime_StackGuardWithGap {
     pub const kCanTriggerLazyDeopt: bool = true;
 
     // TODO(nicohartmann@): Verify this.
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -1588,7 +1588,7 @@ impl runtime_HandleNoHeapWritesInterrupts {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 16 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoWrite };
 }
 
 #[repr(C)]
@@ -1602,7 +1602,7 @@ impl runtime_PropagateException {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -1637,7 +1637,7 @@ impl runtime_ReThrow_Arguments {
 impl runtime_ReThrow {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 32 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoThrow };
 }
 
 #[repr(C)]
@@ -1795,7 +1795,7 @@ impl runtime_SymbolDescriptiveString_Arguments {
 impl runtime_SymbolDescriptiveString {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 }
 
 #[repr(C)]
@@ -1811,7 +1811,7 @@ impl runtime_TerminateExecution {
     // to construct a message for termination exceptions.
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 }
 
 #[repr(C)]
@@ -2014,7 +2014,7 @@ impl runtime_ThrowAccessedUninitializedVariable_Arguments {
 impl runtime_ThrowAccessedUninitializedVariable {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2028,7 +2028,7 @@ impl runtime_ThrowConstructorReturnedNonObject {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2096,7 +2096,7 @@ impl runtime_ThrowNotSuperConstructor_Arguments {
 impl runtime_ThrowNotSuperConstructor {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2110,7 +2110,7 @@ impl runtime_ThrowSuperAlreadyCalledError {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2124,7 +2124,7 @@ impl runtime_ThrowSuperNotCalled {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2169,7 +2169,7 @@ impl runtime_ThrowCalledNonCallable_Arguments {
 impl runtime_ThrowCalledNonCallable {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2183,7 +2183,7 @@ impl runtime_ThrowInvalidStringLength {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2252,7 +2252,7 @@ impl runtime_ThrowTypeError_Arguments {
 impl runtime_ThrowTypeError {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2320,7 +2320,7 @@ impl runtime_NewClosure_Arguments {
 impl runtime_NewClosure {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 32 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoThrow };
 }
 
 #[repr(C)]
@@ -2388,7 +2388,7 @@ impl runtime_HasInPrototypeChain_Arguments {
 impl runtime_HasInPrototypeChain {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2404,7 +2404,7 @@ impl runtime_MajorGCForCompilerTesting {
     // frame.
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 24 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kFoldable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
@@ -2457,7 +2457,7 @@ impl runtime_ArrayIsArray {
     // TODO(dmercadier): check if this can really lazy deopt.
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2502,7 +2502,7 @@ impl runtime_WasmExternConvertAny_Arguments {
 impl runtime_WasmExternConvertAny {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 21 },

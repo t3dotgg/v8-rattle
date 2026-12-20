@@ -54,7 +54,7 @@ use crate::src::compiler::node_matchers::{
 use crate::src::compiler::node_observer::ObserveNodeManager;
 use crate::src::compiler::node_origin_table::{NodeOriginTable, NodeOriginTable_Scope};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operation_typer::OperationTyper;
 use crate::src::compiler::operator::{OpParameter_UseInfo, OpParameter_f64, OpParameter_isize, Operator, op_shl};
 use crate::src::compiler::representation_change::RepresentationChanger;
@@ -274,9 +274,15 @@ pub unsafe fn CanOverflowSigned32(
     if left.IsNone() || right.IsNone() {
         return false;
     }
-    match Operator::opcode(op) {
-        201 /* kSpeculativeSmallIntegerAdd */ => Type::Max(&raw const left) + Type::Max(&raw const right) > kMaxInt as f64 || Type::Min(&raw const left) + Type::Min(&raw const right) < kMinInt as f64,
-        202 /* kSpeculativeSmallIntegerSubtract */ => Type::Max(&raw const left) - Type::Min(&raw const right) > kMaxInt as f64 || Type::Min(&raw const left) - Type::Max(&raw const right) < kMinInt as f64,
+    match Operator::opcode(op) as IrOpcode_Value {
+        IrOpcode::kSpeculativeSmallIntegerAdd => {
+            Type::Max(&raw const left) + Type::Max(&raw const right) > kMaxInt as f64
+                || Type::Min(&raw const left) + Type::Min(&raw const right) < kMinInt as f64
+        }
+        IrOpcode::kSpeculativeSmallIntegerSubtract => {
+            Type::Max(&raw const left) - Type::Min(&raw const right) > kMaxInt as f64
+                || Type::Min(&raw const left) - Type::Max(&raw const right) < kMinInt as f64
+        }
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }

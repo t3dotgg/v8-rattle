@@ -10,6 +10,7 @@
 
 use crate::src::wasm::wasm_tracing::{GlobalTraceEntry, MemoryTraceEntry};
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
+use crate::test_::common::copies::lib::variant::variant_i32_string;
 use crate::test_::common::copies::src::heap::base::worklist::Worklist_SomeObject_ptr_64_Segment;
 
 #[inline(always)]
@@ -29,6 +30,16 @@ pub unsafe fn __exchange_1827(
 ) -> *mut unique_ptr_SetupGlobalTask {
     let old_value = *__obj;
     *__obj = std::ptr::null_mut::<unique_ptr_SetupGlobalTask>();
+    old_value
+}
+
+#[inline(always)]
+pub unsafe fn __exchange_5a10(
+    __obj: *mut *mut variant_i32_string,
+    __new_value: *mut *mut rt::c_void,
+) -> *mut variant_i32_string {
+    let old_value = *__obj;
+    *__obj = std::ptr::null_mut::<variant_i32_string>();
     old_value
 }
 

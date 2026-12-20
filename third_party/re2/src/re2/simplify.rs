@@ -13,7 +13,7 @@ use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::test_::unittests::copies::lib::__algorithm::all_of::all_of_Regexp_ptr_ptr_fn;
 use crate::third_party::re2::src::re2::pod_array::PODArray_Regexp_ptr;
 use crate::third_party::re2::src::re2::regexp::{
-    CharClass, CharClassBuilder, Regexp, RegexpStatus, Regexp_ParseFlags, kRegexpAlternate, kRegexpAnyByte,
+    CharClass, CharClassBuilder, Regexp, RegexpOp, RegexpStatus, Regexp_ParseFlags, kRegexpAlternate, kRegexpAnyByte,
     kRegexpAnyChar, kRegexpBeginLine, kRegexpBeginText, kRegexpCapture, kRegexpCharClass, kRegexpConcat,
     kRegexpEmptyMatch, kRegexpEndLine, kRegexpEndText, kRegexpHaveMatch, kRegexpInternalError, kRegexpLiteral,
     kRegexpLiteralString, kRegexpNoMatch, kRegexpNoWordBoundary, kRegexpPlus, kRegexpQuest, kRegexpRepeat, kRegexpStar,
@@ -57,9 +57,21 @@ impl Regexp {
     // is this Regexp* simple?
     pub unsafe fn ComputeSimple(this: *mut Self) -> bool {
         let mut subs = std::ptr::null_mut::<*mut Self>();
-        match (*this).op_ {
-            1 /* kRegexpNoMatch */ | 2 /* kRegexpEmptyMatch */ | 3 /* kRegexpLiteral */ | 4 /* kRegexpLiteralString */ | 14 /* kRegexpBeginLine */ | 15 /* kRegexpEndLine */ | 18 /* kRegexpBeginText */ | 16 /* kRegexpWordBoundary */ | 17 /* kRegexpNoWordBoundary */ | 19 /* kRegexpEndText */ | 12 /* kRegexpAnyChar */ | 13 /* kRegexpAnyByte */ | 21 /* kRegexpHaveMatch */ => return true,
-            5 /* kRegexpConcat */ | 6 /* kRegexpAlternate */ => {
+        match (*this).op_ as RegexpOp {
+            kRegexpNoMatch
+            | kRegexpEmptyMatch
+            | kRegexpLiteral
+            | kRegexpLiteralString
+            | kRegexpBeginLine
+            | kRegexpEndLine
+            | kRegexpBeginText
+            | kRegexpWordBoundary
+            | kRegexpNoWordBoundary
+            | kRegexpEndText
+            | kRegexpAnyChar
+            | kRegexpAnyByte
+            | kRegexpHaveMatch => return true,
+            kRegexpConcat | kRegexpAlternate => {
                 // These are simple as long as the subpieces are simple.
                 subs = Self::sub(this);
                 for i in 0..(*this).nsub_ as i32 {
@@ -69,29 +81,29 @@ impl Regexp {
                 }
                 return true;
             }
-            20 /* kRegexpCharClass */ => {
+            kRegexpCharClass => {
                 // Simple as long as the char class is not empty, not full.
                 if !(*this).ccb_.is_null() {
                     return !CharClassBuilder::empty((*this).ccb_) && !CharClassBuilder::full((*this).ccb_);
                 }
                 return !CharClass::empty((*this).cc_) && !CharClass::full((*this).cc_);
             }
-            11 /* kRegexpCapture */ => {
+            kRegexpCapture => {
                 subs = Self::sub(this);
                 return Self::simple(*subs.add(0));
             }
-            7 /* kRegexpStar */ | 8 /* kRegexpPlus */ | 9 /* kRegexpQuest */ => {
+            kRegexpStar | kRegexpPlus | kRegexpQuest => {
                 subs = Self::sub(this);
                 if !Self::simple(*subs.add(0)) {
                     return false;
                 }
-                match (**subs.add(0)).op_ {
-                    7 /* kRegexpStar */ | 8 /* kRegexpPlus */ | 9 /* kRegexpQuest */ | 2 /* kRegexpEmptyMatch */ | 1 /* kRegexpNoMatch */ => return false,
+                match (**subs.add(0)).op_ as RegexpOp {
+                    kRegexpStar | kRegexpPlus | kRegexpQuest | kRegexpEmptyMatch | kRegexpNoMatch => return false,
                     _ => {}
                 }
                 return true;
             }
-            10 /* kRegexpRepeat */ => return false,
+            kRegexpRepeat => return false,
             _ => {}
         }
         {

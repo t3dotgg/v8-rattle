@@ -55,7 +55,7 @@ use crate::include::v8_snapshot::StartupData;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::{IDLE, IDLE_EXTERNAL, MemoryRange, StateTag};
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo_void, weak_callback_type};
-use crate::lib::__algorithm::merge::merge_af03;
+use crate::lib::__algorithm::merge::merge_e808;
 use crate::lib::__atomic::atomic::{
     __atomic_base_bool_0, __atomic_base_i32_0, __atomic_base_i32_1, __atomic_base_u32_0, __atomic_base_u32_1,
     atomic_bool, atomic_i32, atomic_u32,
@@ -77,7 +77,7 @@ use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::{dec, hex, ios_base};
 use crate::lib::source_location::{
-    __Cr_source_location___impl_value_056df, __Cr_source_location___impl_value_8046c, source_location,
+    __Cr_source_location___impl_value_0c669, __Cr_source_location___impl_value_a961f, source_location,
 };
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
@@ -151,7 +151,7 @@ use crate::src::copies::base::platform::mutex::RecursiveMutexGuard;
 use crate::src::copies::include::v8_internal::WrappedIterator_a9e6;
 use crate::src::copies::lib::__algorithm::copy::copy_const_usize_ptr_usize_ptr;
 use crate::src::copies::lib::__algorithm::find::find___wrap_iter_fn_ptr_fn;
-use crate::src::copies::lib::__algorithm::remove_if::remove_if_5896;
+use crate::src::copies::lib::__algorithm::remove_if::remove_if_a984;
 use crate::src::copies::lib::__atomic::atomic::{
     __atomic_base_CoverageMode_0, __atomic_base_EntryStackItem_ptr_0, __atomic_base_Priority_0,
     __atomic_base_ThreadId_0, __atomic_base_const_u8_ptr_0, __atomic_base_vector_MemoryRange_ptr_0,
@@ -193,7 +193,6 @@ use crate::src::copies::lib::__vector::vector::{
     vector_Handle_HeapObject, vector_Handle_SharedFunctionInfo, vector_MemoryRange, vector_Tagged_Object, vector_fc75,
     vector_fn, vector_i32, vector_unique_ptr_StackMemory,
 };
-use crate::src::copies::lib::array::array_u32_1032;
 use crate::src::copies::lib::initializer_list::{initializer_list_UseCounterFeature, initializer_list_void_ptr};
 use crate::src::copies::lib::map::{
     __map_const_iterator_5659, map_string_pair_usize_usize, op_ne___map_const_iterator_5659_ref,
@@ -248,7 +247,6 @@ use crate::src::execution::tiering_manager::TieringManager;
 use crate::src::execution::v8threads::{ThreadManager, ThreadState, ThreadVisitor, ThreadVisitor_vtable};
 use crate::src::execution::vm_state::{ExternalCallbackScope, VMState_6};
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::gen_::intl_wasm::static_roots::{StaticReadOnlyRoot, StaticReadOnlyRootsPointerTable};
 use crate::src::handles::global_handles::{EternalHandles, GlobalHandles};
 use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
 use crate::src::handles::handles::{
@@ -548,7 +546,6 @@ use crate::src::objects::instance_type::{
     IsWeakFixedArray, IsWeakFixedArray_InstanceType, IsWeakHomomorphicFixedArray,
     IsWeakHomomorphicFixedArray_InstanceType, IsWithContext, IsWithContext_InstanceType,
 };
-use crate::src::objects::instance_type_checker::kNonJsReceiverMapLimit;
 use crate::src::objects::intl_objects::Intl;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::{
@@ -1770,11 +1767,8 @@ impl Isolate {
         hash = hash_combine_usize_bool(hash, &true);
         hash = hash_combine_usize_i32(hash, &(root_index::kReadOnlyRootsCount as i32));
         let mut i: RootIndex = root_index::kFirstReadOnlyRoot;
-        for ptr in rt::values(
-            array_u32_1032::begin(StaticReadOnlyRootsPointerTable.p()).__i_,
-            array_u32_1032::end(StaticReadOnlyRootsPointerTable.p()).__i_,
-        ) {
-            hash = hash_combine_u32_usize(ptr, &raw const hash);
+        while i <= root_index::kLastReadOnlyRoot {
+            hash = hash_combine_u32_usize(crate::static_roots::AddressOf(i), &raw const hash);
             op_inc(&raw mut i);
         }
         // Hash data sections of builtin code objects.
@@ -8151,7 +8145,7 @@ impl Isolate {
         (*this).string_stream_current_security_token_ = Tagged_Object::new();
         (*this).default_microtask_queue_ =
             BasicPersistent_MicrotaskQueue_8722::new(SourceLocation::Current(source_location {
-                __ptr_: __Cr_source_location___impl_value_8046c.p(),
+                __ptr_: __Cr_source_location___impl_value_a961f.p(),
             }));
         (*this).microtask_queues_ = vector_fc75::new();
         (*this).detailed_source_positions_for_profiling_ = (*v8_flags.p()).detailed_line_info.to_bool();
@@ -8194,7 +8188,7 @@ impl Isolate {
         (*this).cancelable_task_manager_ = p_5;
         (*this).console_delegate_ =
             BasicPersistent_ConsoleDelegate_0828::new(SourceLocation::Current(source_location {
-                __ptr_: __Cr_source_location___impl_value_8046c.p(),
+                __ptr_: __Cr_source_location___impl_value_a961f.p(),
             }));
         (*this).async_event_delegate_ = std::ptr::null_mut::<AsyncEventDelegate>();
         (*this).promise_hook_flags_ = 0;
@@ -8361,7 +8355,7 @@ impl Isolate {
     pub unsafe fn CompactMicrotaskQueues(this: *mut Self) {
         vector_fc75::erase(
             &raw mut (*this).microtask_queues_,
-            __wrap_iter_0ecf::new_23b6(remove_if_5896(
+            __wrap_iter_0ecf::new_23b6(remove_if_a984(
                 vector_fc75::begin(&raw mut (*this).microtask_queues_),
                 vector_fc75::end(&raw mut (*this).microtask_queues_),
                 Isolate_CompactMicrotaskQueues_Lambda { _empty: 0 },
@@ -8379,7 +8373,7 @@ pub struct Isolate_CompactMicrotaskQueues_Lambda {
 
 impl Isolate_CompactMicrotaskQueues_Lambda {
     #[inline]
-    pub unsafe fn call_5312(this: *const Self, weak_ptr: *const BasicPersistent_MicrotaskQueue_1c92) -> bool {
+    pub unsafe fn call_6832(this: *const Self, weak_ptr: *const BasicPersistent_MicrotaskQueue_1c92) -> bool {
         !BasicPersistent_MicrotaskQueue_1c92::to_bool(weak_ptr)
     }
 }
@@ -8392,7 +8386,7 @@ impl Isolate {
             BasicPersistent_MicrotaskQueue_1c92::ctor(
                 t_1.p(),
                 queue,
-                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_056df.p() }),
+                SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_0c669.p() }),
             );
             vector_fc75::push_back(&raw mut (*this).microtask_queues_, t_1.live());
         }
@@ -8407,7 +8401,7 @@ impl Isolate {
         let safepoint = Self::global_safepoint(this);
         if !safepoint.is_null() && this != GlobalSafepoint::shared_space_isolate(safepoint) {
             let _ignore_gc_requests = rt::scoped(IgnoreLocalGCRequests::new(Self::heap(this)));
-            LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_91df2(
+            LocalHeap::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_94_8dac9(
                 Self::main_thread_local_heap(this),
                 Isolate_Deinit_Lambda { safepoint },
             );
@@ -9403,45 +9397,45 @@ impl Isolate {
         let _guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(
             Isolate_AddCrashKeysForIsolateAndHeapPointers_crash_key_mutex.p(),
         )));
-        if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6032.begin() {
-            *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6032.p() =
+        if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6031.begin() {
+            *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6031.p() =
                 V8::AllocateCrashKey(c"v8_isolate_address".as_ptr(), crash_key_size::Size32);
-            Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6032.end();
+            Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6031.end();
         }
         {
             rt::temp!(t_1, string);
             V8::SetCrashKey(
-                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6032.p(),
+                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6031.p(),
                 string::to_string_view({
                     ToHexString(t_1.p(), this as usize);
                     t_1.live()
                 }),
             );
         }
-        if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6033.begin() {
-            *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6033.p() =
+        if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6032.begin() {
+            *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6032.p() =
                 V8::AllocateCrashKey(c"v8_ro_space_firstpage_address".as_ptr(), crash_key_size::Size32);
-            Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6033.end();
+            Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6032.end();
         }
         {
             rt::temp!(t_2, string);
             V8::SetCrashKey(
-                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6033.p(),
+                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6032.p(),
                 string::to_string_view({
                     ToHexString(t_2.p(), ReadOnlySpace::FirstPageAddress(Heap::read_only_space(Self::heap(this))));
                     t_2.live()
                 }),
             );
         }
-        if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6035.begin() {
-            *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6035.p() =
+        if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6034.begin() {
+            *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6034.p() =
                 V8::AllocateCrashKey(c"v8_old_space_firstpage_address".as_ptr(), crash_key_size::Size32);
-            Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6035.end();
+            Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6034.end();
         }
         {
             rt::temp!(t_3, string);
             V8::SetCrashKey(
-                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6035.p(),
+                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6034.p(),
                 string::to_string_view({
                     ToHexString(t_3.p(), Space::FirstPageAddress(Heap::old_space(Self::heap(this)) as *const Space));
                     t_3.live()
@@ -9449,15 +9443,15 @@ impl Isolate {
             );
         }
         if Heap::code_range_base(Self::heap(this)) != 0 {
-            if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6039.begin() {
-                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6039.p() =
+            if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6038.begin() {
+                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6038.p() =
                     V8::AllocateCrashKey(c"v8_code_range_base_address".as_ptr(), crash_key_size::Size32);
-                Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6039.end();
+                Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6038.end();
             }
             {
                 rt::temp!(t_4, string);
                 V8::SetCrashKey(
-                    *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6039.p(),
+                    *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6038.p(),
                     string::to_string_view({
                         ToHexString(t_4.p(), Heap::code_range_base(Self::heap(this)));
                         t_4.live()
@@ -9466,15 +9460,15 @@ impl Isolate {
             }
         }
         if !PagedSpaceBase::first_page(Heap::code_space(Self::heap(this)) as *mut PagedSpaceBase).is_null() {
-            if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6043.begin() {
-                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6043.p() =
+            if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6042.begin() {
+                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6042.p() =
                     V8::AllocateCrashKey(c"v8_code_space_firstpage_address".as_ptr(), crash_key_size::Size32);
-                Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6043.end();
+                Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6042.end();
             }
             {
                 rt::temp!(t_5, string);
                 V8::SetCrashKey(
-                    *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6043.p(),
+                    *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6042.p(),
                     string::to_string_view({
                         ToHexString(
                             t_5.p(),
@@ -9488,15 +9482,15 @@ impl Isolate {
         if Self::snapshot_available(this) {
             // TODO(cbruni): Implement strategy to infrequently collect this.
             let v8_snapshot_checksum_calculated: u32 = 0;
-            if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6050.begin() {
-                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6050.p() =
+            if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6049.begin() {
+                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6049.p() =
                     V8::AllocateCrashKey(c"v8_snapshot_checksum_calculated".as_ptr(), crash_key_size::Size32);
-                Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6050.end();
+                Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6049.end();
             }
             {
                 rt::temp!(t_6, string);
                 V8::SetCrashKey(
-                    *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6050.p(),
+                    *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6049.p(),
                     string::to_string_view({
                         ToHexString(t_6.p(), v8_snapshot_checksum_calculated as usize);
                         t_6.live()
@@ -9504,15 +9498,15 @@ impl Isolate {
                 );
             }
             let v8_snapshot_checksum_expected = Snapshot::GetExpectedChecksum(Self::snapshot_blob(this));
-            if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6054.begin() {
-                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6054.p() =
+            if Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6053.begin() {
+                *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6053.p() =
                     V8::AllocateCrashKey(c"v8_snapshot_checksum_expected".as_ptr(), crash_key_size::Size32);
-                Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6054.end();
+                Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6053.end();
             }
             {
                 rt::temp!(t_7, string);
                 V8::SetCrashKey(
-                    *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6054.p(),
+                    *Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6053.p(),
                     string::to_string_view({
                         ToHexString(t_7.p(), v8_snapshot_checksum_expected as usize);
                         t_7.live()
@@ -9525,33 +9519,33 @@ impl Isolate {
 
 pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_crash_key_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
 
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6031: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
+
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6031: rt::StaticGuard = rt::StaticGuard::new();
+
 pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6032: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
 
 pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6032: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6033: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6034: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6033: rt::StaticGuard = rt::StaticGuard::new();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6034: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6035: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6038: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6035: rt::StaticGuard = rt::StaticGuard::new();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6038: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6039: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6042: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6039: rt::StaticGuard = rt::StaticGuard::new();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6042: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6043: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6049: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6043: rt::StaticGuard = rt::StaticGuard::new();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6049: rt::StaticGuard = rt::StaticGuard::new();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6050: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6053: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
 
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6050: rt::StaticGuard = rt::StaticGuard::new();
-
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_6054: rt::Global<*mut rt::c_void> = rt::Global::zeroed();
-
-pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6054: rt::StaticGuard = rt::StaticGuard::new();
+pub static Isolate_AddCrashKeysForIsolateAndHeapPointers_key_guard_6053: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Isolate {
     pub unsafe fn InitializeCodeRanges(this: *mut Self) {
@@ -9644,1447 +9638,16 @@ impl Isolate {
     pub unsafe fn VerifyStaticRoots(this: *mut Self) {
         let roots: *mut RootsTable = Self::roots_table(this);
         let mut idx: RootIndex = root_index::kFirstReadOnlyRoot;
-        for cmp_ptr in rt::values(
-            array_u32_1032::begin(StaticReadOnlyRootsPointerTable.p()).__i_,
-            array_u32_1032::end(StaticReadOnlyRootsPointerTable.p()).__i_,
-        ) {
-            let the_root = *RootsTable::op_index(roots, idx);
-            let ptr = V8HeapCompressionScheme::DecompressTagged(cmp_ptr);
+        while idx <= root_index::kLastReadOnlyRoot {
             rt::check!(
-                the_root == ptr,
+                V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx))
+                    == crate::static_roots::AddressOf(idx),
                 V8_Fatal,
-                c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
+                c"Read-only heap layout changed. The first lines of static_roots.rs say how to make it anew."
             );
             op_inc(&raw mut idx);
         }
-        idx = root_index::kFirstReadOnlyRoot;
-        rt::check!(
-            StaticReadOnlyRoot::kUndefinedValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTheHoleValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNullValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTrueValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kFalseValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kempty_string
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kprototype_string
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kname_string
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::klength_string
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kByteArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kFixedArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kFixedCOWArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kFixedDoubleArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kHashTableMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSymbolMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSeqOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kInternalizedOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSharedFunctionInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kCellMap == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kGlobalPropertyCellMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kHeapNumberMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTransitionArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kPropertyArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWeakFixedArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyEnumCache
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyScopeInfo
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyPropertyArray
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyFixedArray
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyDescriptorArray
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyWeakArrayList
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kInvalidPrototypeValidityCell
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kManyClosuresCell
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kArgumentsMarker
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kException
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kHashTableHoleValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kOptimizedOut
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kPromiseHoleValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kPropertyCellHoleValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kStaleRegister
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTerminationException
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTdzHoleValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUninitializedValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kMetaMap == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWeakHomomorphicFixedArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kFreeSpaceMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kOnePointerFillerMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTwoPointerFillerMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kAccessorInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kArrayListMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kBigIntMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kClosureFeedbackCellArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kContextCellMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kCoverageInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kDictionaryTemplateInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kDoubleStringCacheMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kFeedbackMetadataArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kFeedbackVectorMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kForeignMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kHashSeedWrapperMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kFunctionTemplateInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kGlobalDictionaryMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kInterceptorInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kManyClosuresCellMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kMegaDomHandlerMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kModuleInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNameDictionaryMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNameToIndexHashTableMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNoClosuresCellMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNumberDictionaryMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kObjectBoilerplateDescriptionMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kObjectTemplateInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kOneClosureCellMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kOrderedHashMapMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kOrderedHashSetMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kOrderedNameDictionaryMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kPreparseDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kRegExpMatchInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kRegisteredSymbolTableMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kScopeInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kScriptContextTableMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSloppyArgumentsElementsMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSimpleNameDictionaryMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSimpleNumberDictionaryMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSmallOrderedHashMapMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSmallOrderedHashSetMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSmallOrderedNameDictionaryMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSourceTextModuleMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSwissNameDictionaryMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSyntheticModuleMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmFuncRefMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmNullMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmResumeDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmContinuationObjectMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmStackObjectMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmTypeInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWeakArrayListMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEphemeronHashTableMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmbedderDataArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWeakCellMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUninitializedHeapNumberMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kAtomRegExpDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kCodeMap == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kDebugInfoMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kInstructionStreamMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kInterpreterDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kIrRegExpDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kProtectedFixedArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kProtectedWeakFixedArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kRegExpDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSharedFunctionInfoWrapperMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTrustedForeignMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTrustedWeakFixedArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmCapiFunctionDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmDispatchTableMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmDispatchTableForImportsMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmExportedFunctionDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmImportDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmInternalFunctionMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmSuspenderObjectMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmTrustedInstanceDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kBytecodeArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTrustedByteArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTrustedFixedArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUncompiledDataWithoutPreparseDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUncompiledDataWithPreparseDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUncompiledDataWithoutPreparseDataWithJobMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUncompiledDataWithPreparseDataAndJobMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSeqTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kConsTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kConsOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kThinTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kThinOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSlicedTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSlicedOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kExternalTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kExternalOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kInternalizedTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kExternalInternalizedTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kExternalInternalizedOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUncachedExternalInternalizedTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUncachedExternalInternalizedOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUncachedExternalTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUncachedExternalOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSharedSeqOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSharedSeqTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSharedExternalOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSharedExternalTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSharedUncachedExternalOneByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSharedUncachedExternalTwoByteStringMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUndefinedMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNullMap == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kBooleanMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kHoleMap == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kDescriptorArrayMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kOnHeapBasicBlockProfilerDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurbofanBitsetTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurbofanUnionTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurbofanRangeTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurbofanHeapConstantTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurbofanOtherNumberConstantTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurboshaftWord32RangeTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurboshaftWord32SetTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurboshaftWord64RangeTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurboshaftWord64SetTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurboshaftFloat64RangeTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kTurboshaftFloat64SetTypeMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSortStateMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmFastApiCallDataMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmStringViewIterMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyByteArray
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyObjectBoilerplateDescription
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyArrayBoilerplateDescription
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyClosureFeedbackCellArray
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptySlowElementDictionary
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyOrderedHashMap
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyOrderedHashSet
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyFeedbackMetadata
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyPropertyDictionary
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyOrderedPropertyDictionary
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptySwissPropertyDictionary
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNoOpNamedInterceptorInfo
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNoOpIndexedInterceptorInfo
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyArrayList
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyWeakFixedArray
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNanValue == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUndefinedNanValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kHoleNanValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kInfinityValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kMinusZeroValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kMinusInfinityValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kMaxSafeInteger
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kMaxUInt32
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSmiMinValue
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSmiMaxValuePlusOne
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kSelfReferenceMarker
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kBasicBlockCountersMarker
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kGlobalThisBindingScopeInfo
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptyFunctionScopeInfo
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kNativeScopeInfo
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kShadowRealmScopeInfo
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kEmptySymbolTable
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kUndefinedContextCell
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kHashSeed == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kPreallocatedNumberStringTable
-                == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
-        rt::check!(
-            StaticReadOnlyRoot::kWasmNull == V8HeapCompressionScheme::CompressObject(*RootsTable::op_index(roots, idx)),
-            V8_Fatal,
-            c"Read-only heap layout changed. Run `tools/dev/gen-static-roots.py` to update static-roots.h."
-        );
-        op_inc(&raw mut idx);
+        rt::check!(!crate::static_roots::AreOutOfDate(), V8_Fatal, c"mksnapshot has written static_roots.rs. Put it in the place of the source file with that name, and build again.");
         // Check if instance types to map range mappings are still valid.
         //
         // Is##type(map) may be computed by checking if the map pointer lies in a
@@ -12848,10 +11411,10 @@ impl Isolate {
                     IsCallableJSFunction_InstanceType(Map::instance_type(map.op_arrow())),
                 );
                 rt::check!(_cmp, V8_Fatal, c"InstanceTypeChecker::IsCallableJSFunction(map) == InstanceTypeChecker::IsCallableJSFunction(map->instance_type())");
-                rt::check!(!IsPrimitiveHeapObject_InstanceType(Map::instance_type(map.op_arrow())) || V8HeapCompressionScheme::CompressObject(map.base.base.ptr()) < kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsPrimitiveHeapObject(map->instance_type()) implies V8HeapCompressionScheme::CompressObject(map.ptr()) < InstanceTypeChecker::kNonJsReceiverMapLimit");
-                rt::check!(!IsJSReceiver_InstanceType(Map::instance_type(map.op_arrow())) || V8HeapCompressionScheme::CompressObject(map.base.base.ptr()) >= kNonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(map->instance_type()) implies V8HeapCompressionScheme::CompressObject(map.ptr()) >= InstanceTypeChecker::kNonJsReceiverMapLimit");
+                rt::check!(!IsPrimitiveHeapObject_InstanceType(Map::instance_type(map.op_arrow())) || V8HeapCompressionScheme::CompressObject(map.base.base.ptr()) < crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsPrimitiveHeapObject(map->instance_type()) implies V8HeapCompressionScheme::CompressObject(map.ptr()) < InstanceTypeChecker::kNonJsReceiverMapLimit");
+                rt::check!(!IsJSReceiver_InstanceType(Map::instance_type(map.op_arrow())) || V8HeapCompressionScheme::CompressObject(map.base.base.ptr()) >= crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(map->instance_type()) implies V8HeapCompressionScheme::CompressObject(map.ptr()) >= InstanceTypeChecker::kNonJsReceiverMapLimit");
                 rt::check!(
-                    (kNonJsReceiverMapLimit as usize)
+                    (crate::static_roots::NonJsReceiverMapLimit as usize)
                         < ReadOnlySpace::Capacity(ReadOnlyHeap::read_only_space(Self::read_only_heap(this))),
                     V8_Fatal,
                     c"InstanceTypeChecker::kNonJsReceiverMapLimit < read_only_heap()->read_only_space()->Capacity()"
@@ -15583,7 +14146,7 @@ impl Isolate {
         // new page.
         vector_MemoryRange::clear(new_code_pages);
         vector_MemoryRange::reserve(new_code_pages, vector_MemoryRange::size(old_code_pages).wrapping_add(1));
-        merge_af03(
+        merge_e808(
             vector_MemoryRange::begin(old_code_pages),
             vector_MemoryRange::end(old_code_pages),
             &raw mut range,

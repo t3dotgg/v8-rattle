@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-generator-gen.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -47,7 +48,6 @@ use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, ScopedExceptionHandler, TypedCodeAssemblerVariable_Object,
 };
 use crate::src::interpreter::bytecode_register::Register;
-use crate::src::objects::instance_type::{JS_ASYNC_FUNCTION_OBJECT_TYPE, JS_GENERATOR_OBJECT_TYPE};
 use crate::src::objects::js_generator::{JSGeneratorObject, JSGeneratorObject_ResumeMode};
 use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER};
 use crate::src::runtime::runtime::Runtime;
@@ -289,7 +289,7 @@ impl GeneratorBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             receiver,
-            JS_GENERATOR_OBJECT_TYPE,
+            instance_types::JS_GENERATOR_OBJECT_TYPE,
             method_name,
         );
         let generator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject_JSGeneratorObject(
@@ -338,7 +338,7 @@ impl AsyncModuleEvaluateAssembler {
             &raw mut (*this).base.base,
             context,
             receiver,
-            JS_ASYNC_FUNCTION_OBJECT_TYPE,
+            instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE,
             method_name,
         );
         let async_function = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncFunctionObject_JSAsyncFunctionObject(

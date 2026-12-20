@@ -55,44 +55,48 @@ use crate::test_::common::copies::lib::__hash_table::{
 };
 use crate::test_::common::copies::lib::__memory::allocator::{
     allocator_14c0, allocator_1d31, allocator_1f49, allocator_3366, allocator_357c, allocator_467f, allocator_5014,
-    allocator_628b, allocator_634c, allocator_6714, allocator_7bf0, allocator_8e76, allocator_9645, allocator_EditType,
-    allocator_Entry, allocator_Environment_ptr, allocator_ExpectationBase_ptr, allocator_FrontendChannelImpl,
-    allocator_FuncData, allocator_Global_Context, allocator_ManagedData, allocator_TaskRunner_ptr,
-    allocator_TestEventListener_ptr, allocator_TestInfo_ptr, allocator_TestPartResult, allocator_TestProperty,
-    allocator_TestResolver, allocator_TestSuite_ptr, allocator_TraceInfo, allocator___list_node_vector_u16_void_ptr,
-    allocator___tree_node_Expectation_void_ptr, allocator_a1d9, allocator_a564, allocator_a902, allocator_c02a,
-    allocator_ce09, allocator_const_ExpectationBase_ptr, allocator_const_void_ptr, allocator_dd98, allocator_eb02,
+    allocator_628b, allocator_634c, allocator_6714, allocator_7bf0, allocator_8e76, allocator_9645,
+    allocator_AsyncFuzzerResolver, allocator_EditType, allocator_Entry, allocator_Environment_ptr,
+    allocator_ExpectationBase_ptr, allocator_FrontendChannelImpl, allocator_FuncData, allocator_Global_Context,
+    allocator_ManagedData, allocator_TaskRunner_ptr, allocator_TestEventListener_ptr, allocator_TestInfo_ptr,
+    allocator_TestPartResult, allocator_TestProperty, allocator_TestResolver, allocator_TestSuite_ptr,
+    allocator_TraceInfo, allocator___list_node_vector_u16_void_ptr, allocator___tree_node_Expectation_void_ptr,
+    allocator_a1d9, allocator_a564, allocator_a902, allocator_c02a, allocator_ce09,
+    allocator_const_ExpectationBase_ptr, allocator_const_void_ptr, allocator_dd98, allocator_eb02, allocator_f4e8,
     allocator_pair_WasmValue_WasmValue, allocator_path, allocator_shared_ptr_ExpectationBase,
-    allocator_unique_ptr_SetupGlobalTask, allocator_variant_WasmValue_PrintSymbol, allocator_vector_EditType,
-    allocator_vector_f64,
+    allocator_unique_ptr_SetupGlobalTask, allocator_variant_WasmValue_PrintSymbol, allocator_variant_i32_string,
+    allocator_vector_EditType, allocator_vector_f64,
 };
 use crate::test_::common::copies::lib::__memory::construct_at::{
-    __construct_at_0141, __construct_at_2236, __construct_at_22b8, __construct_at_24c1, __construct_at_2d12,
-    __construct_at_35d2, __construct_at_3662, __construct_at_3a37, __construct_at_3d11, __construct_at_42b5,
-    __construct_at_4400, __construct_at_47b9, __construct_at_48a7, __construct_at_5016, __construct_at_5573,
-    __construct_at_599b, __construct_at_5ae6, __construct_at_60f1, __construct_at_6ffc, __construct_at_7c05,
-    __construct_at_83c1, __construct_at_936a, __construct_at_EditType_621e, __construct_at_EditType_EditType_ptr,
-    __construct_at_Entry_Entry_ref_Entry_ptr, __construct_at_Environment_ptr_a9e1, __construct_at_Expectation_cad3,
-    __construct_at_FuncData_823f, __construct_at_Global_Context_5af8, __construct_at_Global_Context_6721,
-    __construct_at_LabelInfo_usize_9715, __construct_at_ManagedData_3668, __construct_at_TestInfo_ptr_95b7,
-    __construct_at_TestPartResult_0f31, __construct_at_TestPartResult_c6e1, __construct_at_TestProperty_241f,
-    __construct_at_TestProperty_fc1f, __construct_at_TestResolver_b075, __construct_at_TestSuite_ptr_2b24,
-    __construct_at_TestSuite_ptr_4231, __construct_at_TraceInfo_14a5, __construct_at_TraceInfo_1fc8,
-    __construct_at_TypeDefinition_c3cb, __construct_at_V8URLBreakpoint_92b3, __construct_at_WasmDataSegment_f848,
-    __construct_at_WasmTag_cf7d, __construct_at_a273, __construct_at_a42b, __construct_at_afa4, __construct_at_b665,
-    __construct_at_c3b4, __construct_at_f64_f64_ptr, __construct_at_f72d, __construct_at_fd26,
-    __construct_at_pair_u32_u32_87ee, __construct_at_path_path_path_ptr, __construct_at_path_path_ref_path_ptr,
+    __construct_at_0141, __construct_at_10e6, __construct_at_2236, __construct_at_22b8, __construct_at_24c1,
+    __construct_at_2d12, __construct_at_35d2, __construct_at_3662, __construct_at_3a37, __construct_at_3d11,
+    __construct_at_42b5, __construct_at_4400, __construct_at_47a5, __construct_at_47b9, __construct_at_48a7,
+    __construct_at_4f16, __construct_at_5016, __construct_at_5573, __construct_at_599b, __construct_at_5ae6,
+    __construct_at_60f1, __construct_at_6ffc, __construct_at_7c05, __construct_at_83c1, __construct_at_936a,
+    __construct_at_EditType_621e, __construct_at_EditType_EditType_ptr, __construct_at_Entry_Entry_ref_Entry_ptr,
+    __construct_at_Environment_ptr_a9e1, __construct_at_Expectation_cad3, __construct_at_FuncData_823f,
+    __construct_at_Global_Context_5af8, __construct_at_Global_Context_6721, __construct_at_LabelInfo_usize_9715,
+    __construct_at_ManagedData_3668, __construct_at_TestInfo_ptr_95b7, __construct_at_TestPartResult_0f31,
+    __construct_at_TestPartResult_c6e1, __construct_at_TestProperty_241f, __construct_at_TestProperty_fc1f,
+    __construct_at_TestResolver_b075, __construct_at_TestSuite_ptr_2b24, __construct_at_TestSuite_ptr_4231,
+    __construct_at_TraceInfo_14a5, __construct_at_TraceInfo_1fc8, __construct_at_TypeDefinition_c3cb,
+    __construct_at_V8URLBreakpoint_92b3, __construct_at_WasmDataSegment_f848, __construct_at_WasmTag_cf7d,
+    __construct_at_a273, __construct_at_a42b, __construct_at_afa4, __construct_at_b665, __construct_at_c3b4,
+    __construct_at_f64_f64_ptr, __construct_at_f72d, __construct_at_fd26, __construct_at_pair_u32_u32_87ee,
+    __construct_at_path_path_path_ptr, __construct_at_path_path_ref_path_ptr,
     __construct_at_string_i8_ptr_ref_string_ptr, __construct_at_u8_i8_u8_ptr, __construct_at_vector_EditType_cd0e,
     __construct_at_vector_f64_591e, __construct_at_vector_u16_a8dc, __destroy_at_18e0, __destroy_at_234b,
-    __destroy_at_35c5, __destroy_at_59ea, __destroy_at_7c1d, __destroy_at_95b4, __destroy_at_Expectation,
-    __destroy_at_FrontendChannelImpl, __destroy_at_FuncData, __destroy_at_Global_Context, __destroy_at_ManagedData,
-    __destroy_at_TestPartResult, __destroy_at_TestProperty, __destroy_at_TestResolver, __destroy_at_TraceInfo,
-    __destroy_at_pair_const_string_TestSuite_ptr, __destroy_at_path, __destroy_at_shared_ptr_ExpectationBase,
-    __destroy_at_unique_ptr_SetupGlobalTask, __destroy_at_vector_EditType, __destroy_at_vector_f64,
+    __destroy_at_35c5, __destroy_at_59ea, __destroy_at_7c1d, __destroy_at_95b4, __destroy_at_AsyncFuzzerResolver,
+    __destroy_at_Expectation, __destroy_at_FrontendChannelImpl, __destroy_at_FuncData, __destroy_at_Global_Context,
+    __destroy_at_ManagedData, __destroy_at_TestPartResult, __destroy_at_TestProperty, __destroy_at_TestResolver,
+    __destroy_at_TraceInfo, __destroy_at_pair_const_string_TestSuite_ptr, __destroy_at_path,
+    __destroy_at_shared_ptr_ExpectationBase, __destroy_at_unique_ptr_SetupGlobalTask, __destroy_at_variant_i32_string,
+    __destroy_at_vector_EditType, __destroy_at_vector_f64,
 };
 use crate::test_::common::copies::lib::__memory::shared_ptr::{
     __shared_ptr_emplace_FuncData_allocator_FuncData, __shared_ptr_emplace_ManagedData_b81a,
-    __shared_ptr_emplace_TestResolver_7f9d, __shared_ptr_emplace_ddb2, shared_ptr_ExpectationBase,
+    __shared_ptr_emplace_TestResolver_7f9d, __shared_ptr_emplace_ddb2, __shared_ptr_emplace_f0f1,
+    shared_ptr_ExpectationBase,
 };
 use crate::test_::common::copies::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::test_::common::copies::lib::__tree::{
@@ -110,7 +114,8 @@ use crate::test_::common::copies::lib::list::{__list_node_pair_i8_const_i8_ptr_v
 use crate::test_::common::copies::lib::tuple::{
     __Cr_tuple_vector_u16_ref_0ae57, __Cr_tuple_vector_u16_ref_1bb5f, tuple_WasmOpcode_ref, tuple_void_ptr_ref,
 };
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
+use crate::test_::fuzzer::wasm::async_::AsyncFuzzerResolver;
 use crate::test_::fuzzer::wasm::streaming::TestResolver;
 use crate::test_::inspector::frontend_channel::FrontendChannelImpl;
 use crate::test_::inspector::inspector_test::{
@@ -196,6 +201,12 @@ pub struct allocator_traits_7cab {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct allocator_traits_a4d0 {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct allocator_traits_e0e0 {
     pub _empty: u8,
 }
 
@@ -292,6 +303,12 @@ pub struct allocator_traits_d4f3 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct allocator_traits_5655 {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct allocator_traits_allocator_variant_i32_string {
     pub _empty: u8,
 }
 
@@ -399,6 +416,12 @@ pub struct allocator_traits_allocator_Entry {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct allocator_traits_allocator_AsyncFuzzerResolver {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct allocator_traits_allocator_TestResolver {
     pub _empty: u8,
 }
@@ -478,6 +501,13 @@ impl allocator_traits_a4d0 {
     #[inline]
     pub unsafe fn allocate(__a: *mut allocator_a1d9, __n: usize) -> *mut __shared_ptr_emplace_ddb2 {
         allocator_a1d9::allocate(__a, __n)
+    }
+}
+
+impl allocator_traits_e0e0 {
+    #[inline]
+    pub unsafe fn allocate(__a: *mut allocator_f4e8, __n: usize) -> *mut __shared_ptr_emplace_f0f1 {
+        allocator_f4e8::allocate(__a, __n)
     }
 }
 
@@ -695,6 +725,13 @@ impl allocator_traits_a4d0 {
     }
 }
 
+impl allocator_traits_e0e0 {
+    #[inline]
+    pub unsafe fn deallocate(__a: *mut allocator_f4e8, __p: *mut __shared_ptr_emplace_f0f1, __n: usize) {
+        allocator_f4e8::deallocate(__a, __p, __n);
+    }
+}
+
 impl allocator_traits_f9c6 {
     #[inline]
     pub unsafe fn deallocate(__a: *mut allocator_1f49, __p: *mut __shared_ptr_emplace_TestResolver_7f9d, __n: usize) {
@@ -828,6 +865,13 @@ impl allocator_traits_5655 {
         __n: usize,
     ) {
         allocator_unique_ptr_SetupGlobalTask::deallocate(__a, __p, __n);
+    }
+}
+
+impl allocator_traits_allocator_variant_i32_string {
+    #[inline]
+    pub unsafe fn deallocate(__a: *mut allocator_variant_i32_string, __p: *mut variant_i32_string, __n: usize) {
+        allocator_variant_i32_string::deallocate(__a, __p, __n);
     }
 }
 
@@ -1284,6 +1328,22 @@ impl allocator_traits_5655 {
     }
 }
 
+impl allocator_traits_allocator_variant_i32_string {
+    #[inline]
+    pub unsafe fn construct_8124(p1: allocator_variant_i32_string, __p: *mut variant_i32_string, __args: *const i8) {
+        __construct_at_10e6(__p, __args);
+    }
+
+    #[inline]
+    pub unsafe fn construct_variant_i32_string_i32_ref_0(
+        p1: allocator_variant_i32_string,
+        __p: *mut variant_i32_string,
+        __args: i32,
+    ) {
+        __construct_at_4f16(__p, __args);
+    }
+}
+
 impl allocator_traits_49ff {
     #[inline]
     pub unsafe fn construct_56a2(
@@ -1553,6 +1613,18 @@ impl allocator_traits_allocator_WasmTag {
     }
 }
 
+impl allocator_traits_allocator_AsyncFuzzerResolver {
+    #[inline]
+    pub unsafe fn construct_51a3(
+        p1: allocator_AsyncFuzzerResolver,
+        __p: *mut AsyncFuzzerResolver,
+        __args: *mut crate::src::execution::isolate::Isolate,
+        __args_4: *mut bool,
+    ) {
+        __construct_at_47a5(__p, __args, __args_4);
+    }
+}
+
 impl allocator_traits_allocator_TestResolver {
     #[inline]
     pub unsafe fn construct_TestResolver_Isolate_ptr_ref_0(
@@ -1704,6 +1776,13 @@ impl allocator_traits_5655 {
     }
 }
 
+impl allocator_traits_allocator_variant_i32_string {
+    #[inline]
+    pub unsafe fn destroy_variant_i32_string_0(p1: allocator_variant_i32_string, __p: *mut variant_i32_string) {
+        __destroy_at_variant_i32_string(__p);
+    }
+}
+
 impl allocator_traits_allocator_vector_f64 {
     #[inline]
     pub unsafe fn destroy_vector_f64_0(p1: allocator_vector_f64, __p: *mut vector_f64) { __destroy_at_vector_f64(__p); }
@@ -1746,6 +1825,13 @@ impl allocator_traits_allocator_FrontendChannelImpl {
     #[inline]
     pub unsafe fn destroy_FrontendChannelImpl_0(p1: allocator_FrontendChannelImpl, __p: *mut FrontendChannelImpl) {
         __destroy_at_FrontendChannelImpl(__p);
+    }
+}
+
+impl allocator_traits_allocator_AsyncFuzzerResolver {
+    #[inline]
+    pub unsafe fn destroy_AsyncFuzzerResolver_0(p1: allocator_AsyncFuzzerResolver, __p: *mut AsyncFuzzerResolver) {
+        __destroy_at_AsyncFuzzerResolver(__p);
     }
 }
 
@@ -1822,6 +1908,11 @@ impl allocator_traits_7cab {
 impl allocator_traits_a4d0 {
     #[inline]
     pub unsafe fn max_size_7b77(p1: allocator_a1d9) -> usize { usize::MAX / size_of::<__shared_ptr_emplace_ddb2>() }
+}
+
+impl allocator_traits_e0e0 {
+    #[inline]
+    pub unsafe fn max_size_06d2(p1: allocator_f4e8) -> usize { usize::MAX / size_of::<__shared_ptr_emplace_f0f1>() }
 }
 
 impl allocator_traits_f9c6 {
@@ -1910,6 +2001,13 @@ impl allocator_traits_5655 {
     #[inline]
     pub unsafe fn max_size_82b1(p1: allocator_unique_ptr_SetupGlobalTask) -> usize {
         usize::MAX / size_of::<unique_ptr_SetupGlobalTask>()
+    }
+}
+
+impl allocator_traits_allocator_variant_i32_string {
+    #[inline]
+    pub unsafe fn max_size_allocator_variant_i32_string_0(p1: allocator_variant_i32_string) -> usize {
+        usize::MAX / size_of::<variant_i32_string>()
     }
 }
 

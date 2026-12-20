@@ -4,6 +4,7 @@
 //
 // From src/builtins/accessors.cc, src/builtins/accessors.h
 
+use crate::instance_types;
 use crate::include::v8_data::Data;
 use crate::include::v8_function_callback::{
     FunctionCallbackInfo_Value, PropertyCallbackInfo_Boolean, PropertyCallbackInfo_Value, ReturnValue_Boolean,
@@ -131,12 +132,22 @@ impl Accessors {
             // There are not descriptors in a dictionary mode map.
             return false;
         }
-        match Map::instance_type(map.op_arrow().op_arrow().op_arrow()) as i32 {
-            2120 /* JS_ARRAY_TYPE */ => {
+        match Map::instance_type(map.op_arrow().op_arrow().op_arrow()) {
+            instance_types::JS_ARRAY_TYPE => {
                 if !fake_descriptor_index.is_null() {
                     *fake_descriptor_index = InternalIndex::new(LoadHandler::kArrayLengthFieldDescriptorIndex as usize);
                 }
-                CheckForName(isolate, name, DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::length_string(Isolate::factory(isolate) as *mut FactoryBase_Factory)), offset_of!(JSArray, length_) as i32, FieldIndex::kTagged, index)
+                CheckForName(
+                    isolate,
+                    name,
+                    DirectHandle_String_::new_InternalizedString(FactoryBase_Factory::length_string(Isolate::factory(
+                        isolate,
+                    )
+                        as *mut FactoryBase_Factory)),
+                    offset_of!(JSArray, length_) as i32,
+                    FieldIndex::kTagged,
+                    index,
+                )
             }
             _ => false,
         }
@@ -1368,11 +1379,11 @@ impl Accessors {
         Self::ReconfigureToDataProperty(rt::same_bytes(p0), rt::same_bytes(p1), p2)
     }
 
-    pub const kAccessorInfoCount: i32 = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+    pub const kAccessorInfoCount: i32 = 13;
 
     pub const kAccessorGetterCount: i32 = 0;
 
-    pub const kAccessorSetterCount: i32 = 0 + 1 + 1 + 1 + 1 + 1;
+    pub const kAccessorSetterCount: i32 = 5;
 
-    pub const kAccessorCallbackCount: i32 = 1 + 1;
+    pub const kAccessorCallbackCount: i32 = 2;
 }

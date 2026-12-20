@@ -26,21 +26,23 @@ use crate::src::wasm::c_api::{FuncData, FuncData_Kind, ManagedData};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_engine::CompilationResultResolver;
 use crate::test_::common::copies::lib::__memory::allocation_guard::{
-    __allocation_guard_8f39, __allocation_guard_92ce, __allocation_guard_abbc, __allocation_guard_edcf,
+    __allocation_guard_8f39, __allocation_guard_92ce, __allocation_guard_a78a, __allocation_guard_abbc,
+    __allocation_guard_edcf,
 };
 use crate::test_::common::copies::lib::__memory::allocator::{
-    allocator_1f49, allocator_5014, allocator_7bf0, allocator_8cef, allocator_CardinalityInterface,
-    allocator_Expectation, allocator_FrontendChannelImpl, allocator_FuncData, allocator_ManagedData,
-    allocator_TestResolver, allocator_a1d9, allocator_cb97,
+    allocator_1f49, allocator_5014, allocator_7bf0, allocator_8cef, allocator_AsyncFuzzerResolver,
+    allocator_CardinalityInterface, allocator_Expectation, allocator_FrontendChannelImpl, allocator_FuncData,
+    allocator_ManagedData, allocator_TestResolver, allocator_a1d9, allocator_cb97, allocator_f4e8,
 };
 use crate::test_::common::copies::lib::__memory::allocator_traits::{
-    allocator_traits_a4d0, allocator_traits_allocator_FrontendChannelImpl, allocator_traits_allocator_FuncData,
+    allocator_traits_a4d0, allocator_traits_allocator_AsyncFuzzerResolver,
+    allocator_traits_allocator_FrontendChannelImpl, allocator_traits_allocator_FuncData,
     allocator_traits_allocator_ManagedData, allocator_traits_allocator_TestResolver, allocator_traits_cea6,
-    allocator_traits_db7a, allocator_traits_f9c6,
+    allocator_traits_db7a, allocator_traits_e0e0, allocator_traits_f9c6,
 };
 use crate::test_::common::copies::lib::__memory::pointer_traits::{
     pointer_traits_3537, pointer_traits_45c8, pointer_traits_9e68, pointer_traits_af34, pointer_traits_c78a,
-    pointer_traits_f2c8,
+    pointer_traits_f2c8, pointer_traits_f2e3,
 };
 use crate::test_::common::copies::lib::__memory::unique_ptr::{
     default_delete_Expectation, default_delete_const_CardinalityInterface, unique_ptr_Expectation,
@@ -50,6 +52,7 @@ use crate::test_::common::copies::lib::__utility::swap::{
     swap_ExpectationBase_ptr, swap_FrontendChannelImpl_ptr, swap_V8InspectorSession_ptr,
     swap_const_CardinalityInterface_ptr,
 };
+use crate::test_::fuzzer::wasm::async_::AsyncFuzzerResolver;
 use crate::test_::fuzzer::wasm::streaming::TestResolver;
 use crate::test_::inspector::frontend_channel::FrontendChannelImpl;
 use crate::test_::inspector::task_runner::TaskRunner;
@@ -287,6 +290,60 @@ impl __shared_ptr_emplace_ddb2 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct __shared_ptr_emplace_f0f1 {
+    pub base: __shared_weak_count,
+    pub __buffer_: [i8; 32],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __shared_ptr_emplace_f0f1_vtable {
+    pub destroy: unsafe extern "C" fn(*mut __shared_ptr_emplace_f0f1),
+    pub delete: unsafe extern "C" fn(*mut __shared_ptr_emplace_f0f1),
+    pub __on_zero_shared: unsafe extern "C" fn(*mut __shared_ptr_emplace_f0f1),
+    pub __get_deleter: unsafe extern "C" fn(*const __shared_ptr_emplace_f0f1, *const type_info) -> *const rt::c_void,
+    pub __on_zero_shared_weak: unsafe extern "C" fn(*mut __shared_ptr_emplace_f0f1),
+}
+
+unsafe extern "C" fn __shared_ptr_emplace_f0f1_VTABLE_0(p0: *mut __shared_ptr_emplace_f0f1) {
+    __shared_ptr_emplace_f0f1::dtor(p0)
+}
+unsafe extern "C" fn __shared_ptr_emplace_f0f1_VTABLE_1(p0: *mut __shared_ptr_emplace_f0f1) {
+    __shared_ptr_emplace_f0f1::dtor(p0);
+    rt::operator_delete(p0 as *mut rt::c_void);
+}
+unsafe extern "C" fn __shared_ptr_emplace_f0f1_VTABLE_2(p0: *mut __shared_ptr_emplace_f0f1) {
+    __shared_ptr_emplace_f0f1::__on_zero_shared(p0)
+}
+unsafe extern "C" fn __shared_ptr_emplace_f0f1_VTABLE_3(
+    p0: *const __shared_ptr_emplace_f0f1,
+    p1: *const type_info,
+) -> *const rt::c_void {
+    __get_deleter(p0 as *const __shared_weak_count, p1)
+}
+unsafe extern "C" fn __shared_ptr_emplace_f0f1_VTABLE_4(p0: *mut __shared_ptr_emplace_f0f1) {
+    __shared_ptr_emplace_f0f1::__on_zero_shared_weak(p0)
+}
+pub static __shared_ptr_emplace_f0f1_VTABLE: rt::Const<(rt::VTable<__shared_ptr_emplace_f0f1_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: __shared_ptr_emplace_f0f1_vtable {
+            destroy: __shared_ptr_emplace_f0f1_VTABLE_0,
+            delete: __shared_ptr_emplace_f0f1_VTABLE_1,
+            __on_zero_shared: __shared_ptr_emplace_f0f1_VTABLE_2,
+            __get_deleter: __shared_ptr_emplace_f0f1_VTABLE_3,
+            __on_zero_shared_weak: __shared_ptr_emplace_f0f1_VTABLE_4,
+        },
+    },));
+
+impl __shared_ptr_emplace_f0f1 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { __Cr_dtor_ae4bc(this as *mut __shared_weak_count); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct __shared_ptr_emplace_TestResolver_7f9d {
     pub base: __shared_weak_count,
     pub __buffer_: [i8; 64],
@@ -486,6 +543,25 @@ impl __shared_ptr_emplace_ddb2 {
     }
 }
 
+impl __shared_ptr_emplace_f0f1 {
+    #[inline]
+    pub unsafe fn ctor_Isolate_ptr_ref_bool_ptr(
+        this: *mut Self,
+        __a: allocator_AsyncFuzzerResolver,
+        __args: *mut crate::src::execution::isolate::Isolate,
+        __args_3: *mut bool,
+    ) {
+        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
+        (*this).base.base.vptr = &raw const __shared_ptr_emplace_f0f1_VTABLE.0.0.slots as *const rt::Table;
+        allocator_traits_allocator_AsyncFuzzerResolver::construct_51a3(
+            *(this as *mut allocator_AsyncFuzzerResolver),
+            Self::__get_elem(this),
+            __args,
+            __args_3,
+        );
+    }
+}
+
 impl __shared_ptr_emplace_TestResolver_7f9d {
     #[inline]
     pub unsafe fn ctor_Isolate_ptr_ref(
@@ -551,6 +627,13 @@ impl __shared_ptr_emplace_ddb2 {
     }
 }
 
+impl __shared_ptr_emplace_f0f1 {
+    #[inline]
+    pub unsafe fn __get_elem(this: *mut Self) -> *mut AsyncFuzzerResolver {
+        &raw mut (*this).__buffer_ as *mut AsyncFuzzerResolver
+    }
+}
+
 impl __shared_ptr_emplace_TestResolver_7f9d {
     #[inline]
     pub unsafe fn __get_elem(this: *mut Self) -> *mut TestResolver { &raw mut (*this).__buffer_ as *mut TestResolver }
@@ -571,6 +654,16 @@ impl __shared_ptr_emplace_ddb2 {
     pub unsafe fn __on_zero_shared(this: *mut Self) {
         allocator_traits_allocator_FrontendChannelImpl::destroy_FrontendChannelImpl_0(
             *(this as *mut allocator_FrontendChannelImpl),
+            Self::__get_elem(this),
+        );
+    }
+}
+
+impl __shared_ptr_emplace_f0f1 {
+    #[inline]
+    pub unsafe fn __on_zero_shared(this: *mut Self) {
+        allocator_traits_allocator_AsyncFuzzerResolver::destroy_AsyncFuzzerResolver_0(
+            *(this as *mut allocator_AsyncFuzzerResolver),
             Self::__get_elem(this),
         );
     }
@@ -611,6 +704,14 @@ impl __shared_ptr_emplace_ddb2 {
     pub unsafe fn __on_zero_shared_weak(this: *mut Self) {
         let mut tmp = allocator_a1d9::new_FrontendChannelImpl(*(this as *mut allocator_FrontendChannelImpl));
         allocator_traits_a4d0::deallocate(&raw mut tmp, pointer_traits_af34::pointer_to(this), 1);
+    }
+}
+
+impl __shared_ptr_emplace_f0f1 {
+    #[inline]
+    pub unsafe fn __on_zero_shared_weak(this: *mut Self) {
+        let mut tmp = allocator_f4e8::new_AsyncFuzzerResolver(*(this as *mut allocator_AsyncFuzzerResolver));
+        allocator_traits_e0e0::deallocate(&raw mut tmp, pointer_traits_f2e3::pointer_to(this), 1);
     }
 }
 
@@ -692,6 +793,18 @@ impl rt::Destroy for shared_ptr_FrontendChannelImpl {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct shared_ptr_AsyncFuzzerResolver {
+    pub __ptr_: *mut AsyncFuzzerResolver,
+    pub __cntrl_: *mut __shared_weak_count,
+}
+
+impl rt::Destroy for shared_ptr_AsyncFuzzerResolver {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut shared_ptr_AsyncFuzzerResolver) { shared_ptr_AsyncFuzzerResolver::dtor(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct shared_ptr_TestResolver {
     pub __ptr_: *mut TestResolver,
     pub __cntrl_: *mut __shared_weak_count,
@@ -762,6 +875,16 @@ impl shared_ptr_FrontendChannelImpl {
     pub unsafe fn new() -> Self {
         Self {
             __ptr_: std::ptr::null_mut::<FrontendChannelImpl>(),
+            __cntrl_: std::ptr::null_mut::<__shared_weak_count>(),
+        }
+    }
+}
+
+impl shared_ptr_AsyncFuzzerResolver {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            __ptr_: std::ptr::null_mut::<AsyncFuzzerResolver>(),
             __cntrl_: std::ptr::null_mut::<__shared_weak_count>(),
         }
     }
@@ -897,6 +1020,15 @@ impl shared_ptr_FuncData {
 }
 
 impl shared_ptr_CompilationResultResolver {
+    #[inline]
+    pub unsafe fn new_AsyncFuzzerResolver_0(__r: shared_ptr_AsyncFuzzerResolver) -> Self {
+        let this = Self { __ptr_: __r.__ptr_ as *mut CompilationResultResolver, __cntrl_: __r.__cntrl_ };
+        if !this.__cntrl_.is_null() {
+            __shared_weak_count::__add_shared(this.__cntrl_);
+        }
+        this
+    }
+
     #[inline]
     pub unsafe fn __Cr_new_TestResolver_0_shared_ptr_TestResolver_ref_407_3746e(__r: shared_ptr_TestResolver) -> Self {
         let this = Self { __ptr_: __r.__ptr_ as *mut CompilationResultResolver, __cntrl_: __r.__cntrl_ };
@@ -1038,6 +1170,15 @@ impl shared_ptr_ExpectationBase {
 }
 
 impl shared_ptr_FrontendChannelImpl {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        if !(*this).__cntrl_.is_null() {
+            __shared_weak_count::__release_shared((*this).__cntrl_);
+        }
+    }
+}
+
+impl shared_ptr_AsyncFuzzerResolver {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         if !(*this).__cntrl_.is_null() {
@@ -1262,6 +1403,21 @@ impl shared_ptr_FrontendChannelImpl {
     }
 }
 
+impl shared_ptr_AsyncFuzzerResolver {
+    #[inline]
+    pub unsafe fn __create_with_control_block_df96(
+        __p: *mut AsyncFuzzerResolver,
+        __cntrl: *mut __shared_ptr_emplace_f0f1,
+    ) -> Self {
+        let mut r = Self::new();
+        let ___r = rt::guard(&raw mut r);
+        r.__ptr_ = __p;
+        r.__cntrl_ = __cntrl as *mut __shared_weak_count;
+        ___r.forget();
+        r
+    }
+}
+
 impl shared_ptr_TestResolver {
     #[inline]
     pub unsafe fn __create_with_control_block_TestResolver_c873(
@@ -1355,6 +1511,24 @@ pub unsafe fn __allocate_shared_impl_3fb8(
     )
 }
 
+pub unsafe fn __allocate_shared_impl_704e(
+    __alloc: allocator_AsyncFuzzerResolver,
+    __args: *mut crate::src::execution::isolate::Isolate,
+    __args_3: *mut bool,
+) -> shared_ptr_AsyncFuzzerResolver {
+    rt::local!(guard, __allocation_guard_a78a);
+    __allocation_guard_a78a::ctor_allocator_AsyncFuzzerResolver(guard, __alloc, 1);
+    let ___guard = rt::guard(guard);
+    let p_1 = __allocation_guard_a78a::__get(guard);
+    __shared_ptr_emplace_f0f1::ctor_Isolate_ptr_ref_bool_ptr(p_1, __alloc, __args, __args_3);
+    p_1;
+    let control_block = __allocation_guard_a78a::__release_ptr(guard);
+    shared_ptr_AsyncFuzzerResolver::__create_with_control_block_df96(
+        __shared_ptr_emplace_f0f1::__get_elem(control_block),
+        control_block,
+    )
+}
+
 pub unsafe fn __allocate_shared_impl_b4c8(
     __alloc: allocator_TestResolver,
     __args: *mut crate::src::execution::isolate::Isolate,
@@ -1419,6 +1593,14 @@ pub unsafe fn allocate_shared_acee(
     __allocate_shared_impl_3fb8(__a, __args, __args_3, __args_4, __args_5)
 }
 
+pub unsafe fn allocate_shared_bc75(
+    __a: allocator_AsyncFuzzerResolver,
+    __args: *mut crate::src::execution::isolate::Isolate,
+    __args_3: *mut bool,
+) -> shared_ptr_AsyncFuzzerResolver {
+    __allocate_shared_impl_704e(__a, __args, __args_3)
+}
+
 pub unsafe fn allocate_shared_TestResolver_0b32(
     __a: allocator_TestResolver,
     __args: *mut crate::src::execution::isolate::Isolate,
@@ -1450,6 +1632,13 @@ pub unsafe fn make_shared_e741(
     __args_4: Local_Function,
 ) -> shared_ptr_FrontendChannelImpl {
     allocate_shared_acee(rt::zeroed!(allocator_FrontendChannelImpl), __args, __args_2, __args_3, __args_4)
+}
+
+pub unsafe fn make_shared_0845(
+    __args: *mut crate::src::execution::isolate::Isolate,
+    __args_2: *mut bool,
+) -> shared_ptr_AsyncFuzzerResolver {
+    allocate_shared_bc75(rt::zeroed!(allocator_AsyncFuzzerResolver), __args, __args_2)
 }
 
 pub unsafe fn make_shared_TestResolver_Isolate_ptr_ref_0(

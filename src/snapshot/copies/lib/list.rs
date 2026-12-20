@@ -9,6 +9,7 @@
 //
 // From third_party/libc++/src/include/list
 
+use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::src::roots::roots::RootIndex;
 use crate::src::snapshot::copies::lib::__memory::allocation_guard::__allocation_guard_31cd;
 use crate::src::snapshot::copies::lib::__memory::allocator::allocator___list_node_RootIndex_void_ptr;
@@ -215,6 +216,11 @@ impl list_RootIndex {
     }
 
     #[inline]
+    pub unsafe fn empty(this: *const Self) -> bool {
+        __list_imp_RootIndex_allocator_RootIndex::empty(this as *const __list_imp_RootIndex_allocator_RootIndex)
+    }
+
+    #[inline]
     pub unsafe fn begin(this: *const Self) -> __list_const_iterator_RootIndex_void_ptr {
         __list_imp_RootIndex_allocator_RootIndex::begin(this as *const __list_imp_RootIndex_allocator_RootIndex)
     }
@@ -222,6 +228,20 @@ impl list_RootIndex {
     #[inline]
     pub unsafe fn end(this: *const Self) -> __list_const_iterator_RootIndex_void_ptr {
         __list_imp_RootIndex_allocator_RootIndex::end(this as *const __list_imp_RootIndex_allocator_RootIndex)
+    }
+
+    #[inline]
+    pub unsafe fn front(this: *const Self) -> *const RootIndex {
+        rt::check!(
+            !Self::empty(this),
+            __libcpp_verbose_abort_87ddb(
+                c"%s".as_ptr(),
+                c"list:832: libc++ Hardening assertion !empty() failed: list::front called on empty list\n".as_ptr()
+            )
+        );
+        __list_node_RootIndex_void_ptr::__get_value(__list_node_base_RootIndex_void_ptr::__as_node(
+            (*this).base.__end_.__next_,
+        ))
     }
 
     // Link in nodes [__f, __l] at the back of the list

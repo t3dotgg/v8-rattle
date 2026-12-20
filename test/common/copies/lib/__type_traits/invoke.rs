@@ -14,14 +14,20 @@ use crate::lib::__functional::identity::__identity;
 use crate::lib::__mutex::mutex::mutex;
 use crate::lib::__type_traits::invoke::__invoke_void_return_wrapper_void_1;
 use crate::lib::string::string;
+use crate::lib::variant::{__alt_0_i32, __convert_to_bool_equal_to, __variant___value_visitor___convert_to_bool_equal_to};
 use crate::test_::common::copies::lib::__algorithm::find::{
     __find_generic_2fd1_Lambda, __find_generic_const_string_ptr_6678_Lambda,
+};
+use crate::test_::common::copies::lib::variant::{
+    __alt_1_string, __convert_to_bool_not_equal_to, __dtor___traits_i32_string_1___destroy_Lambda,
+    __variant___value_visitor___convert_to_bool_not_equal_to,
 };
 use crate::test_::fuzzer::inspector_fuzzer::{
     FuzzInspector_Lambda, UtilsExtension_CancelPauseOnNextStatement_Lambda, UtilsExtension_ConnectSession_Lambda,
     UtilsExtension_CreateContextGroup_Lambda, UtilsExtension_DisconnectSession_Lambda,
     UtilsExtension_ResetContextGroup_Lambda, UtilsExtension_SchedulePauseOnNextStatement_Lambda,
 };
+use crate::test_::fuzzer::wasm::deopt::op_shl_Lambda;
 use crate::test_::inspector::inspector_test::{
     InspectorTestMain_Lambda, UtilsExtension_ConnectSession_Lambda_506, UtilsExtension_CreateContext_Lambda,
     UtilsExtension_SetAdditionalConsoleApi_Lambda, UtilsExtension_Stop_Lambda, UtilsExtension_WaitForDebugger_Lambda,
@@ -87,6 +93,16 @@ pub unsafe fn __invoke_Lambda_ref_32bf(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_c995(__args: *mut FuzzInspector_Lambda, __args_2: *mut InspectorIsolateData) {
     FuzzInspector_Lambda::call(__args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_Lambda_i32_ref(__args: *mut op_shl_Lambda, __args_2: i32) {
+    op_shl_Lambda::call_i32_ref(__args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_Lambda_string_ref(__args: *mut op_shl_Lambda, __args_2: *const string) {
+    op_shl_Lambda::call_string_ref(__args, __args_2);
 }
 
 #[inline]
@@ -219,6 +235,42 @@ pub unsafe fn __invoke_Lambda_ref_Global_Context_ref(
 }
 
 #[inline]
+pub unsafe fn __invoke_Lambda___alt_1_string_ref(
+    __args: *mut __dtor___traits_i32_string_1___destroy_Lambda,
+    __args_2: *mut __alt_1_string,
+) {
+    __dtor___traits_i32_string_1___destroy_Lambda::call___alt_1_string(__args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_0dbf(__args: __convert_to_bool_equal_to, __args_2: i32, __args_3: i32) -> bool {
+    __args.call_i32_ref_i32_ref(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_3c38(
+    __args: __convert_to_bool_equal_to,
+    __args_2: *const string,
+    __args_3: *const string,
+) -> bool {
+    __args.call_string_ref_string_ref(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_04ea(__args: __convert_to_bool_not_equal_to, __args_2: i32, __args_3: i32) -> bool {
+    __args.call_i32_ref_i32_ref(__args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_0e16(
+    __args: __convert_to_bool_not_equal_to,
+    __args_2: *const string,
+    __args_3: *const string,
+) -> bool {
+    __args.call_string_ref_string_ref(__args_2, __args_3)
+}
+
+#[inline]
 pub unsafe fn __invoke___identity_ref_6eed(
     __args: __identity,
     __args_2: *mut *mut Environment,
@@ -277,6 +329,46 @@ pub unsafe fn __invoke___identity_ref_TestSuite_ptr_ref(
 #[inline]
 pub unsafe fn __invoke___identity_ref_c13d(__args: __identity, __args_2: *mut Global_Context) -> *mut Global_Context {
     __args.call_Global_Context_ref(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_8ef2(
+    __args: *mut __variant___value_visitor___convert_to_bool_equal_to,
+    __args_2: __alt_0_i32,
+    __args_3: __alt_0_i32,
+) -> bool {
+    __variant___value_visitor___convert_to_bool_equal_to::call___alt_0_i32_ref___alt_0_i32_ref(
+        __args, __args_2, __args_3,
+    )
+}
+
+#[inline]
+pub unsafe fn __invoke_35f8(
+    __args: *mut __variant___value_visitor___convert_to_bool_equal_to,
+    __args_2: *const __alt_1_string,
+    __args_3: *const __alt_1_string,
+) -> bool {
+    __variant___value_visitor___convert_to_bool_equal_to::call_bc80(__args, __args_2, __args_3)
+}
+
+#[inline]
+pub unsafe fn __invoke_8514(
+    __args: *mut __variant___value_visitor___convert_to_bool_not_equal_to,
+    __args_2: __alt_0_i32,
+    __args_3: __alt_0_i32,
+) -> bool {
+    __variant___value_visitor___convert_to_bool_not_equal_to::call___alt_0_i32_ref___alt_0_i32_ref(
+        __args, __args_2, __args_3,
+    )
+}
+
+#[inline]
+pub unsafe fn __invoke_1666(
+    __args: *mut __variant___value_visitor___convert_to_bool_not_equal_to,
+    __args_2: *const __alt_1_string,
+    __args_3: *const __alt_1_string,
+) -> bool {
+    __variant___value_visitor___convert_to_bool_not_equal_to::call_4fa4(__args, __args_2, __args_3)
 }
 
 #[inline]

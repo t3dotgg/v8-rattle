@@ -47,7 +47,8 @@ use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref, CmpEQImpl_f64_f64};
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_4f07_712_c4f07, __Cr_make_unique_54ef_712_d54ef, __Cr_make_unique_8d4f_712_98d4f,

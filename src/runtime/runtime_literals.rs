@@ -4,6 +4,7 @@
 //
 // From src/runtime/runtime-literals.cc
 
+use crate::instance_types;
 use crate::include::v8_maybe::{Just_ShouldThrow_148, Nothing_ShouldThrow, kNullMaybe};
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::ast::ast::{AggregateLiteral, ObjectLiteral};
@@ -59,7 +60,18 @@ use crate::src::objects::dictionary::{
     BaseNameDictionary_NameDictionary_b017, Dictionary_NameDictionary_67b6, Dictionary_NumberDictionary_34b2,
     NumberDictionary,
 };
-use crate::src::objects::elements_kind::{DICTIONARY_ELEMENTS, ElementsKind, HOLEY_ELEMENTS, IsDoubleElementsKind};
+use crate::src::objects::elements_kind::{
+    BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, DICTIONARY_ELEMENTS, ElementsKind, FAST_SLOPPY_ARGUMENTS_ELEMENTS,
+    FAST_STRING_WRAPPER_ELEMENTS, FLOAT16_ELEMENTS, FLOAT32_ELEMENTS, FLOAT64_ELEMENTS, HOLEY_DOUBLE_ELEMENTS,
+    HOLEY_ELEMENTS, HOLEY_FROZEN_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS, HOLEY_SEALED_ELEMENTS, HOLEY_SMI_ELEMENTS,
+    INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS, IsDoubleElementsKind, NO_ELEMENTS, PACKED_DOUBLE_ELEMENTS,
+    PACKED_ELEMENTS, PACKED_FROZEN_ELEMENTS, PACKED_NONEXTENSIBLE_ELEMENTS, PACKED_SEALED_ELEMENTS,
+    PACKED_SMI_ELEMENTS, RAB_GSAB_BIGINT64_ELEMENTS, RAB_GSAB_BIGUINT64_ELEMENTS, RAB_GSAB_FLOAT16_ELEMENTS,
+    RAB_GSAB_FLOAT32_ELEMENTS, RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS, RAB_GSAB_INT32_ELEMENTS,
+    RAB_GSAB_INT8_ELEMENTS, RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS, RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
+    RAB_GSAB_UINT8_ELEMENTS, SLOW_SLOPPY_ARGUMENTS_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS, UINT16_ELEMENTS,
+    UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS, WASM_ARRAY_ELEMENTS,
+};
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_ebc1};
@@ -72,7 +84,7 @@ use crate::src::objects::heap_object::{
     IsName, IsObjectBoilerplateDescription, IsObjectBoilerplateDescription_Tagged_HeapObject, IsSharedFunctionInfo,
     IsUninitializedHeapNumber,
 };
-use crate::src::objects::instance_type::{IsJSTypedArrayMap, JS_OBJECT_TYPE};
+use crate::src::objects::instance_type::IsJSTypedArrayMap;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_data_object_builder::JSDataObjectBuilder;
 use crate::src::objects::js_function::JSFunction;
@@ -338,59 +350,134 @@ impl JSObjectWalkVisitor_AllocationSiteCreationContext {
             }
         }
         // Deep copy own elements.
-        match JSObject::GetElementsKind(copy.op_arrow().op_arrow()) as i32 {
-            2 /* PACKED_ELEMENTS */ | 10 /* PACKED_FROZEN_ELEMENTS */ | 8 /* PACKED_SEALED_ELEMENTS */ | 6 /* PACKED_NONEXTENSIBLE_ELEMENTS */ | 11 /* HOLEY_FROZEN_ELEMENTS */ | 9 /* HOLEY_SEALED_ELEMENTS */ | 7 /* HOLEY_NONEXTENSIBLE_ELEMENTS */ | 3 /* HOLEY_ELEMENTS */ => {
-                let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(copy.op_arrow().op_arrow()), SourceLocation::CurrentIfDebug()), isolate);
-                let elements_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(&raw const (*elements.op_arrow().op_arrow().op_arrow()).base.base));
-                if !HeapObject::map(&raw const (*elements.op_arrow().op_arrow().op_arrow()).base.base.base).base.base.op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map().base.base.base) {
+        match JSObject::GetElementsKind(copy.op_arrow().op_arrow()) {
+            PACKED_ELEMENTS
+            | PACKED_FROZEN_ELEMENTS
+            | PACKED_SEALED_ELEMENTS
+            | PACKED_NONEXTENSIBLE_ELEMENTS
+            | HOLEY_FROZEN_ELEMENTS
+            | HOLEY_SEALED_ELEMENTS
+            | HOLEY_NONEXTENSIBLE_ELEMENTS
+            | HOLEY_ELEMENTS => {
+                let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
+                    Cast_FixedArray_FixedArrayBase_Tagged(
+                        JSObject::elements(copy.op_arrow().op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    isolate,
+                );
+                let elements_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
+                    &raw const (*elements.op_arrow().op_arrow().op_arrow()).base.base,
+                ));
+                if !HeapObject::map(&raw const (*elements.op_arrow().op_arrow().op_arrow()).base.base.base)
+                    .base
+                    .base
+                    .op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map().base.base.base)
+                {
                     for i in 0..elements_len {
-                        let raw = TaggedArrayBase_FixedArray_Object::get(elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object, i);
+                        let raw = TaggedArrayBase_FixedArray_Object::get(
+                            elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            i,
+                        );
                         if !IsJSObject(raw) {
                             continue;
                         }
-                        let mut value = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(Cast_JSObject_Object_Tagged(raw, SourceLocation::CurrentIfDebug()), isolate);
-                        if !Self::VisitElementOrProperty(this, DirectHandle_JSObject::new_JSObject(copy), value).To_JSObject(&raw mut value) {
+                        let mut value = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(
+                            Cast_JSObject_Object_Tagged(raw, SourceLocation::CurrentIfDebug()),
+                            isolate,
+                        );
+                        if !Self::VisitElementOrProperty(this, DirectHandle_JSObject::new_JSObject(copy), value)
+                            .To_JSObject(&raw mut value)
+                        {
                             return MaybeHandle_JSObject::new_NullMaybeType(kNullMaybe);
                         }
                         if copying {
-                            TaggedArrayBase_FixedArray_Object::set(elements.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object, i, Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base), TaggedArrayBase_FixedArray_Object::kDefaultMode);
+                            TaggedArrayBase_FixedArray_Object::set(
+                                elements.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                                i,
+                                Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base),
+                                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                            );
                         }
                     }
                 }
             }
-            12 /* DICTIONARY_ELEMENTS */ => {
-                let element_dictionary = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(JSObject::element_dictionary(copy.op_arrow().op_arrow()), isolate);
-                let mut range_2 = HashTableBase::IterateEntries(&raw const (*element_dictionary.op_arrow().op_arrow().op_arrow()).base.base.base);
+            DICTIONARY_ELEMENTS => {
+                let element_dictionary = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(
+                    JSObject::element_dictionary(copy.op_arrow().op_arrow()),
+                    isolate,
+                );
+                let mut range_2 = HashTableBase::IterateEntries(
+                    &raw const (*element_dictionary.op_arrow().op_arrow().op_arrow()).base.base.base,
+                );
                 let mut begin_2 = InternalIndex_Range::begin(&raw mut range_2);
                 let end_2 = InternalIndex_Range::end(&raw mut range_2);
                 while begin_2.op_ne(end_2) {
                     'next: {
                         let i = InternalIndex::op_deref(&raw mut begin_2);
-                        let raw = Dictionary_NumberDictionary_34b2::ValueAt(element_dictionary.op_arrow().op_arrow().op_arrow() as *mut Dictionary_NumberDictionary_34b2, i);
+                        let raw = Dictionary_NumberDictionary_34b2::ValueAt(
+                            element_dictionary.op_arrow().op_arrow().op_arrow()
+                                as *mut Dictionary_NumberDictionary_34b2,
+                            i,
+                        );
                         if !IsJSObject(raw) {
                             break 'next;
                         }
-                        let mut value = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(Cast_JSObject_Object_Tagged(raw, SourceLocation::CurrentIfDebug()), isolate);
-                        if !Self::VisitElementOrProperty(this, DirectHandle_JSObject::new_JSObject(copy), value).To_JSObject(&raw mut value) {
+                        let mut value = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(
+                            Cast_JSObject_Object_Tagged(raw, SourceLocation::CurrentIfDebug()),
+                            isolate,
+                        );
+                        if !Self::VisitElementOrProperty(this, DirectHandle_JSObject::new_JSObject(copy), value)
+                            .To_JSObject(&raw mut value)
+                        {
                             return MaybeHandle_JSObject::new_NullMaybeType(kNullMaybe);
                         }
                         if copying {
-                            Dictionary_NumberDictionary_34b2::ValueAtPut(element_dictionary.op_arrow().op_arrow().op_arrow() as *mut Dictionary_NumberDictionary_34b2, i, Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base), UPDATE_WRITE_BARRIER);
+                            Dictionary_NumberDictionary_34b2::ValueAtPut(
+                                element_dictionary.op_arrow().op_arrow().op_arrow()
+                                    as *mut Dictionary_NumberDictionary_34b2,
+                                i,
+                                Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base),
+                                UPDATE_WRITE_BARRIER,
+                            );
                         }
                     }
                     InternalIndex::op_inc(&raw mut begin_2);
                 }
             }
-            13 /* FAST_SLOPPY_ARGUMENTS_ELEMENTS */ | 14 /* SLOW_SLOPPY_ARGUMENTS_ELEMENTS */ => {
+            FAST_SLOPPY_ARGUMENTS_ELEMENTS | SLOW_SLOPPY_ARGUMENTS_ELEMENTS => {
                 FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
             }
-            15 /* FAST_STRING_WRAPPER_ELEMENTS */ | 16 /* SLOW_STRING_WRAPPER_ELEMENTS */ | 41 /* WASM_ARRAY_ELEMENTS */ => {
+            FAST_STRING_WRAPPER_ELEMENTS | SLOW_STRING_WRAPPER_ELEMENTS | WASM_ARRAY_ELEMENTS => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            17 /* UINT8_ELEMENTS */ | 18 /* INT8_ELEMENTS */ | 19 /* UINT16_ELEMENTS */ | 20 /* INT16_ELEMENTS */ | 21 /* UINT32_ELEMENTS */ | 22 /* INT32_ELEMENTS */ | 23 /* BIGUINT64_ELEMENTS */ | 24 /* BIGINT64_ELEMENTS */ | 25 /* UINT8_CLAMPED_ELEMENTS */ | 26 /* FLOAT32_ELEMENTS */ | 27 /* FLOAT64_ELEMENTS */ | 28 /* FLOAT16_ELEMENTS */ | 29 /* RAB_GSAB_UINT8_ELEMENTS */ | 30 /* RAB_GSAB_INT8_ELEMENTS */ | 31 /* RAB_GSAB_UINT16_ELEMENTS */ | 32 /* RAB_GSAB_INT16_ELEMENTS */ | 33 /* RAB_GSAB_UINT32_ELEMENTS */ | 34 /* RAB_GSAB_INT32_ELEMENTS */ | 35 /* RAB_GSAB_BIGUINT64_ELEMENTS */ | 36 /* RAB_GSAB_BIGINT64_ELEMENTS */ | 37 /* RAB_GSAB_UINT8_CLAMPED_ELEMENTS */ | 38 /* RAB_GSAB_FLOAT32_ELEMENTS */ | 39 /* RAB_GSAB_FLOAT64_ELEMENTS */ | 40 /* RAB_GSAB_FLOAT16_ELEMENTS */ => {
+            UINT8_ELEMENTS
+            | INT8_ELEMENTS
+            | UINT16_ELEMENTS
+            | INT16_ELEMENTS
+            | UINT32_ELEMENTS
+            | INT32_ELEMENTS
+            | BIGUINT64_ELEMENTS
+            | BIGINT64_ELEMENTS
+            | UINT8_CLAMPED_ELEMENTS
+            | FLOAT32_ELEMENTS
+            | FLOAT64_ELEMENTS
+            | FLOAT16_ELEMENTS
+            | RAB_GSAB_UINT8_ELEMENTS
+            | RAB_GSAB_INT8_ELEMENTS
+            | RAB_GSAB_UINT16_ELEMENTS
+            | RAB_GSAB_INT16_ELEMENTS
+            | RAB_GSAB_UINT32_ELEMENTS
+            | RAB_GSAB_INT32_ELEMENTS
+            | RAB_GSAB_BIGUINT64_ELEMENTS
+            | RAB_GSAB_BIGINT64_ELEMENTS
+            | RAB_GSAB_UINT8_CLAMPED_ELEMENTS
+            | RAB_GSAB_FLOAT32_ELEMENTS
+            | RAB_GSAB_FLOAT64_ELEMENTS
+            | RAB_GSAB_FLOAT16_ELEMENTS => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            0 /* PACKED_SMI_ELEMENTS */ | 1 /* HOLEY_SMI_ELEMENTS */ | 4 /* PACKED_DOUBLE_ELEMENTS */ | 5 /* HOLEY_DOUBLE_ELEMENTS */ | 42 /* NO_ELEMENTS */ => {
+            PACKED_SMI_ELEMENTS | HOLEY_SMI_ELEMENTS | PACKED_DOUBLE_ELEMENTS | HOLEY_DOUBLE_ELEMENTS | NO_ELEMENTS => {
                 // No contained objects, nothing to do.
             }
             _ => {}
@@ -544,59 +631,134 @@ impl JSObjectWalkVisitor_AllocationSiteUsageContext {
             }
         }
         // Deep copy own elements.
-        match JSObject::GetElementsKind(copy.op_arrow().op_arrow()) as i32 {
-            2 /* PACKED_ELEMENTS */ | 10 /* PACKED_FROZEN_ELEMENTS */ | 8 /* PACKED_SEALED_ELEMENTS */ | 6 /* PACKED_NONEXTENSIBLE_ELEMENTS */ | 11 /* HOLEY_FROZEN_ELEMENTS */ | 9 /* HOLEY_SEALED_ELEMENTS */ | 7 /* HOLEY_NONEXTENSIBLE_ELEMENTS */ | 3 /* HOLEY_ELEMENTS */ => {
-                let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(copy.op_arrow().op_arrow()), SourceLocation::CurrentIfDebug()), isolate);
-                let elements_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(&raw const (*elements.op_arrow().op_arrow().op_arrow()).base.base));
-                if !HeapObject::map(&raw const (*elements.op_arrow().op_arrow().op_arrow()).base.base.base).base.base.op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map().base.base.base) {
+        match JSObject::GetElementsKind(copy.op_arrow().op_arrow()) {
+            PACKED_ELEMENTS
+            | PACKED_FROZEN_ELEMENTS
+            | PACKED_SEALED_ELEMENTS
+            | PACKED_NONEXTENSIBLE_ELEMENTS
+            | HOLEY_FROZEN_ELEMENTS
+            | HOLEY_SEALED_ELEMENTS
+            | HOLEY_NONEXTENSIBLE_ELEMENTS
+            | HOLEY_ELEMENTS => {
+                let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
+                    Cast_FixedArray_FixedArrayBase_Tagged(
+                        JSObject::elements(copy.op_arrow().op_arrow()),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    isolate,
+                );
+                let elements_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
+                    &raw const (*elements.op_arrow().op_arrow().op_arrow()).base.base,
+                ));
+                if !HeapObject::map(&raw const (*elements.op_arrow().op_arrow().op_arrow()).base.base.base)
+                    .base
+                    .base
+                    .op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map().base.base.base)
+                {
                     for i in 0..elements_len {
-                        let raw = TaggedArrayBase_FixedArray_Object::get(elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object, i);
+                        let raw = TaggedArrayBase_FixedArray_Object::get(
+                            elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            i,
+                        );
                         if !IsJSObject(raw) {
                             continue;
                         }
-                        let mut value = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(Cast_JSObject_Object_Tagged(raw, SourceLocation::CurrentIfDebug()), isolate);
-                        if !Self::VisitElementOrProperty(this, DirectHandle_JSObject::new_JSObject(copy), value).To_JSObject(&raw mut value) {
+                        let mut value = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(
+                            Cast_JSObject_Object_Tagged(raw, SourceLocation::CurrentIfDebug()),
+                            isolate,
+                        );
+                        if !Self::VisitElementOrProperty(this, DirectHandle_JSObject::new_JSObject(copy), value)
+                            .To_JSObject(&raw mut value)
+                        {
                             return MaybeHandle_JSObject::new_NullMaybeType(kNullMaybe);
                         }
                         if copying {
-                            TaggedArrayBase_FixedArray_Object::set(elements.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object, i, Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base), TaggedArrayBase_FixedArray_Object::kDefaultMode);
+                            TaggedArrayBase_FixedArray_Object::set(
+                                elements.op_arrow().op_arrow().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                                i,
+                                Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base),
+                                TaggedArrayBase_FixedArray_Object::kDefaultMode,
+                            );
                         }
                     }
                 }
             }
-            12 /* DICTIONARY_ELEMENTS */ => {
-                let element_dictionary = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(JSObject::element_dictionary(copy.op_arrow().op_arrow()), isolate);
-                let mut range_2 = HashTableBase::IterateEntries(&raw const (*element_dictionary.op_arrow().op_arrow().op_arrow()).base.base.base);
+            DICTIONARY_ELEMENTS => {
+                let element_dictionary = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(
+                    JSObject::element_dictionary(copy.op_arrow().op_arrow()),
+                    isolate,
+                );
+                let mut range_2 = HashTableBase::IterateEntries(
+                    &raw const (*element_dictionary.op_arrow().op_arrow().op_arrow()).base.base.base,
+                );
                 let mut begin_2 = InternalIndex_Range::begin(&raw mut range_2);
                 let end_2 = InternalIndex_Range::end(&raw mut range_2);
                 while begin_2.op_ne(end_2) {
                     'next: {
                         let i = InternalIndex::op_deref(&raw mut begin_2);
-                        let raw = Dictionary_NumberDictionary_34b2::ValueAt(element_dictionary.op_arrow().op_arrow().op_arrow() as *mut Dictionary_NumberDictionary_34b2, i);
+                        let raw = Dictionary_NumberDictionary_34b2::ValueAt(
+                            element_dictionary.op_arrow().op_arrow().op_arrow()
+                                as *mut Dictionary_NumberDictionary_34b2,
+                            i,
+                        );
                         if !IsJSObject(raw) {
                             break 'next;
                         }
-                        let mut value = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(Cast_JSObject_Object_Tagged(raw, SourceLocation::CurrentIfDebug()), isolate);
-                        if !Self::VisitElementOrProperty(this, DirectHandle_JSObject::new_JSObject(copy), value).To_JSObject(&raw mut value) {
+                        let mut value = Handle_JSObject::new_Tagged_JSObject_Isolate_ptr(
+                            Cast_JSObject_Object_Tagged(raw, SourceLocation::CurrentIfDebug()),
+                            isolate,
+                        );
+                        if !Self::VisitElementOrProperty(this, DirectHandle_JSObject::new_JSObject(copy), value)
+                            .To_JSObject(&raw mut value)
+                        {
                             return MaybeHandle_JSObject::new_NullMaybeType(kNullMaybe);
                         }
                         if copying {
-                            Dictionary_NumberDictionary_34b2::ValueAtPut(element_dictionary.op_arrow().op_arrow().op_arrow() as *mut Dictionary_NumberDictionary_34b2, i, Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base), UPDATE_WRITE_BARRIER);
+                            Dictionary_NumberDictionary_34b2::ValueAtPut(
+                                element_dictionary.op_arrow().op_arrow().op_arrow()
+                                    as *mut Dictionary_NumberDictionary_34b2,
+                                i,
+                                Tagged_Object::new_TaggedImpl_1_usize(value.op_deref().base.base),
+                                UPDATE_WRITE_BARRIER,
+                            );
                         }
                     }
                     InternalIndex::op_inc(&raw mut begin_2);
                 }
             }
-            13 /* FAST_SLOPPY_ARGUMENTS_ELEMENTS */ | 14 /* SLOW_SLOPPY_ARGUMENTS_ELEMENTS */ => {
+            FAST_SLOPPY_ARGUMENTS_ELEMENTS | SLOW_SLOPPY_ARGUMENTS_ELEMENTS => {
                 FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
             }
-            15 /* FAST_STRING_WRAPPER_ELEMENTS */ | 16 /* SLOW_STRING_WRAPPER_ELEMENTS */ | 41 /* WASM_ARRAY_ELEMENTS */ => {
+            FAST_STRING_WRAPPER_ELEMENTS | SLOW_STRING_WRAPPER_ELEMENTS | WASM_ARRAY_ELEMENTS => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            17 /* UINT8_ELEMENTS */ | 18 /* INT8_ELEMENTS */ | 19 /* UINT16_ELEMENTS */ | 20 /* INT16_ELEMENTS */ | 21 /* UINT32_ELEMENTS */ | 22 /* INT32_ELEMENTS */ | 23 /* BIGUINT64_ELEMENTS */ | 24 /* BIGINT64_ELEMENTS */ | 25 /* UINT8_CLAMPED_ELEMENTS */ | 26 /* FLOAT32_ELEMENTS */ | 27 /* FLOAT64_ELEMENTS */ | 28 /* FLOAT16_ELEMENTS */ | 29 /* RAB_GSAB_UINT8_ELEMENTS */ | 30 /* RAB_GSAB_INT8_ELEMENTS */ | 31 /* RAB_GSAB_UINT16_ELEMENTS */ | 32 /* RAB_GSAB_INT16_ELEMENTS */ | 33 /* RAB_GSAB_UINT32_ELEMENTS */ | 34 /* RAB_GSAB_INT32_ELEMENTS */ | 35 /* RAB_GSAB_BIGUINT64_ELEMENTS */ | 36 /* RAB_GSAB_BIGINT64_ELEMENTS */ | 37 /* RAB_GSAB_UINT8_CLAMPED_ELEMENTS */ | 38 /* RAB_GSAB_FLOAT32_ELEMENTS */ | 39 /* RAB_GSAB_FLOAT64_ELEMENTS */ | 40 /* RAB_GSAB_FLOAT16_ELEMENTS */ => {
+            UINT8_ELEMENTS
+            | INT8_ELEMENTS
+            | UINT16_ELEMENTS
+            | INT16_ELEMENTS
+            | UINT32_ELEMENTS
+            | INT32_ELEMENTS
+            | BIGUINT64_ELEMENTS
+            | BIGINT64_ELEMENTS
+            | UINT8_CLAMPED_ELEMENTS
+            | FLOAT32_ELEMENTS
+            | FLOAT64_ELEMENTS
+            | FLOAT16_ELEMENTS
+            | RAB_GSAB_UINT8_ELEMENTS
+            | RAB_GSAB_INT8_ELEMENTS
+            | RAB_GSAB_UINT16_ELEMENTS
+            | RAB_GSAB_INT16_ELEMENTS
+            | RAB_GSAB_UINT32_ELEMENTS
+            | RAB_GSAB_INT32_ELEMENTS
+            | RAB_GSAB_BIGUINT64_ELEMENTS
+            | RAB_GSAB_BIGINT64_ELEMENTS
+            | RAB_GSAB_UINT8_CLAMPED_ELEMENTS
+            | RAB_GSAB_FLOAT32_ELEMENTS
+            | RAB_GSAB_FLOAT64_ELEMENTS
+            | RAB_GSAB_FLOAT16_ELEMENTS => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            0 /* PACKED_SMI_ELEMENTS */ | 1 /* HOLEY_SMI_ELEMENTS */ | 4 /* PACKED_DOUBLE_ELEMENTS */ | 5 /* HOLEY_DOUBLE_ELEMENTS */ | 42 /* NO_ELEMENTS */ => {
+            PACKED_SMI_ELEMENTS | HOLEY_SMI_ELEMENTS | PACKED_DOUBLE_ELEMENTS | HOLEY_DOUBLE_ELEMENTS | NO_ELEMENTS => {
                 // No contained objects, nothing to do.
             }
             _ => {}
@@ -1686,7 +1848,7 @@ pub unsafe fn IsDefaultFunctionPrototype(js_proto: DirectHandle_JSObject, isolat
     // Object function prototype's map.
     let proto_map = HeapObject::map(&raw const (*js_proto.op_arrow().op_arrow().op_arrow()).base.base);
     // Check that the prototype is a plain JSObject with no elements.
-    if Map::instance_type(proto_map.op_arrow()) != JS_OBJECT_TYPE {
+    if Map::instance_type(proto_map.op_arrow()) != instance_types::JS_OBJECT_TYPE {
         return false;
     }
     if JSObject::elements(js_proto.op_arrow().op_arrow().op_arrow())

@@ -4324,11 +4324,11 @@ pub unsafe fn __invoke_Lambda_ref_514b(
 }
 
 #[inline]
-pub unsafe fn __invoke_Lambda_ref_d9f3(
+pub unsafe fn __invoke_Lambda_ref_e552(
     __args: *mut Isolate_CompactMicrotaskQueues_Lambda,
     __args_2: *mut BasicPersistent_MicrotaskQueue_1c92,
 ) -> bool {
-    Isolate_CompactMicrotaskQueues_Lambda::call_5312(__args, __args_2)
+    Isolate_CompactMicrotaskQueues_Lambda::call_6832(__args, __args_2)
 }
 
 #[inline]

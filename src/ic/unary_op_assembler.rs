@@ -4,6 +4,7 @@
 //
 // From src/ic/unary-op-assembler.cc, src/ic/unary-op-assembler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -31,7 +32,6 @@ use crate::src::compiler::code_assembler::{
     TypedCodeAssemblerVariable_Object,
 };
 use crate::src::objects::feedback_vector::update_feedback_mode;
-use crate::src::objects::instance_type::ODDBALL_TYPE;
 use crate::src::objects::smi::Smi;
 use crate::src::runtime::runtime::Runtime;
 
@@ -485,7 +485,7 @@ impl UnaryOpAssemblerImpl {
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                     this as *mut CodeStubAssembler,
                     TNode_Int32T::new_Uint16T(instance_type),
-                    ODDBALL_TYPE as i32,
+                    instance_types::ODDBALL_TYPE as i32,
                 )),
                 if_oddball,
                 if_other,

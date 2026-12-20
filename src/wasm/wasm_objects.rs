@@ -9,6 +9,7 @@
 //
 // From src/wasm/wasm-objects-inl.h, src/wasm/wasm-objects.cc, src/wasm/wasm-objects.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{KB, PlatformSmiTagging, kHeapObjectTag, kNullAddress};
 use crate::include::v8_maybe::Nothing_ShouldThrow;
@@ -151,10 +152,7 @@ use crate::src::objects::heap_object::{
     AllocationWitness, HeapObject, IsHeapNumber, IsJSFunction, IsJSReceiver_Tagged_HeapObject, IsString, IsTuple2,
     IsWasmArray, IsWasmCustomMap, IsWasmCustomMapWrapper, IsWasmFuncRef, IsWasmStruct, IsWasmTrustedInstanceData,
 };
-use crate::src::objects::instance_type::{
-    InstanceType, WASM_ARRAY_TYPE, WASM_CONTINUATION_OBJECT_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_CUSTOM_MAP_WRAPPER_TYPE,
-    WASM_FUNC_REF_TYPE, WASM_STRUCT_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array_buffer::JSArrayBuffer;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -5284,8 +5282,11 @@ impl WasmCustomMap {
         } else {
             WasmStruct::Size(*(*described_type).struct_type())
         };
-        let described_instance_type: InstanceType =
-            if TypeDefinition::is_descriptor(described_type) { WASM_CUSTOM_MAP_TYPE } else { WASM_STRUCT_TYPE };
+        let described_instance_type: InstanceType = if TypeDefinition::is_descriptor(described_type) {
+            instance_types::WASM_CUSTOM_MAP_TYPE
+        } else {
+            instance_types::WASM_STRUCT_TYPE
+        };
         let descriptor = DirectHandle_WasmCustomMap::new_WasmCustomMap(Factory::NewWasmCustomMapUninitialized(
             Isolate::factory(isolate),
             *(*type_).struct_type(),
@@ -5441,7 +5442,7 @@ impl WasmCustomMap {
         let map = Factory::NewMapWithMetaMap(
             Isolate::factory(isolate),
             meta_map,
-            WASM_CUSTOM_MAP_WRAPPER_TYPE,
+            instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE,
             kInstanceSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             kNumProperties,
@@ -6541,20 +6542,20 @@ impl WasmExceptionPackage {
         let mut encoded_size: u32 = 0;
         let mut i: usize = 0;
         while i < Signature_CanonicalValueType::parameter_count(sig as *const Signature_CanonicalValueType) {
-            match Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, i).base.kind() as i32 {
-                1 /* kI32 */ | 3 /* kF32 */ => {
+            match Signature_CanonicalValueType::GetParam(sig as *const Signature_CanonicalValueType, i).base.kind() {
+                kI32 | kF32 => {
                     encoded_size = encoded_size.wrapping_add(2);
                 }
-                2 /* kI64 */ | 4 /* kF64 */ => {
+                kI64 | kF64 => {
                     encoded_size = encoded_size.wrapping_add(4);
                 }
-                5 /* kS128 */ => {
+                kS128 => {
                     encoded_size = encoded_size.wrapping_add(8);
                 }
-                9 /* kRef */ | 10 /* kRefNull */ => {
+                kRef | kRefNull => {
                     encoded_size = encoded_size.wrapping_add(1);
                 }
-                0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ | 6 /* kI8 */ | 7 /* kI16 */ | 8 /* kF16 */ => {
+                kVoid | kTop | kBottom | kI8 | kI16 | kF16 => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 _ => {}
@@ -6818,10 +6819,10 @@ pub unsafe fn CreateStructMap(
     if StructTypeBase::is_descriptor(type_ as *const StructTypeBase)
         && (*v8_flags.p()).wasm_merged_descriptors.to_bool()
     {
-        instance_type = WASM_CUSTOM_MAP_TYPE;
+        instance_type = instance_types::WASM_CUSTOM_MAP_TYPE;
         real_instance_size = WasmCustomMap::Size_CanonicalStructType_ptr(type_);
     } else {
-        instance_type = WASM_STRUCT_TYPE;
+        instance_type = instance_types::WASM_STRUCT_TYPE;
         real_instance_size = WasmStruct::Size_CanonicalStructType_ptr(type_);
     }
     // TODO(jkummerow): If NO_ELEMENTS were supported, we could use that here.
@@ -6889,7 +6890,7 @@ pub unsafe fn CreateArrayMap(
     let shared = TypeCanonicalizer::IsShared(GetTypeCanonicalizer(), array_index);
     let inobject_properties: i32 = 0;
     let map_instance_size: i32 = kVariableSizeSentinel;
-    let instance_type: InstanceType = WASM_ARRAY_TYPE;
+    let instance_type: InstanceType = instance_types::WASM_ARRAY_TYPE;
     let elements_kind: ElementsKind = TERMINAL_FAST_ELEMENTS_KIND;
     let heaptype = CanonicalValueType::Ref(array_index, shared, ref_type_kind::kArray);
     let type_info = Factory::NewWasmTypeInfo(
@@ -6942,7 +6943,7 @@ pub unsafe fn CreateFuncRefMap(
     num_supertypes: i32,
 ) -> DirectHandle_Map {
     let inobject_properties: i32 = 0;
-    let instance_type: InstanceType = WASM_FUNC_REF_TYPE;
+    let instance_type: InstanceType = instance_types::WASM_FUNC_REF_TYPE;
     let elements_kind: ElementsKind = TERMINAL_FAST_ELEMENTS_KIND;
     let no_array_element: CanonicalValueType = kWasmBottom.base.to_CanonicalValueType();
     let heaptype = CanonicalValueType::Ref(type_, SharedFlag::base_new_bool_ref_758fd(false), ref_type_kind::kFunction);
@@ -6969,7 +6970,7 @@ pub unsafe fn CreateFuncRefMap(
 
 pub unsafe fn CreateContRefMap(isolate: *mut Isolate, type_: CanonicalTypeIndex) -> DirectHandle_Map {
     let inobject_properties: i32 = 0;
-    let instance_type: InstanceType = WASM_CONTINUATION_OBJECT_TYPE;
+    let instance_type: InstanceType = instance_types::WASM_CONTINUATION_OBJECT_TYPE;
     let elements_kind: ElementsKind = TERMINAL_FAST_ELEMENTS_KIND;
     let no_array_element: CanonicalValueType = kWasmBottom.base.to_CanonicalValueType();
     let heaptype = CanonicalValueType::Ref(type_, SharedFlag::base_new_bool_ref_758fd(false), ref_type_kind::kCont);

@@ -2779,6 +2779,29 @@ unsafe extern "C" {
     pub fn __Cr_dtor_32fa3(p0: *mut ios_base_Init);
 }
 
+#[cfg(any(
+    feature = "cctest",
+    feature = "v8_unittests",
+    feature = "cppgc_basic_benchmarks",
+    feature = "cppgc_binary_trees_perf",
+    feature = "v8_heap_base_unittests",
+    feature = "inspector-test",
+    feature = "wasm_api_tests",
+    feature = "bigint_shell",
+    feature = "mkgrokdump",
+    feature = "generate-bytecode-expectations",
+    feature = "wami",
+    feature = "corruption_harness",
+    feature = "bindings_benchmark",
+    feature = "dtoa_benchmark",
+    feature = "empty_benchmark",
+    feature = "fast_api_benchmark"
+))]
+unsafe extern "C" {
+    pub fn LLVMFuzzerInitialize(p0: *mut i32, p1: *mut *mut *mut i8) -> i32;
+    pub fn LLVMFuzzerTestOneInput(p0: *const u8, p1: usize) -> i32;
+}
+
 unsafe extern "C" {
     pub fn __ctype_b_loc() -> *mut *const u16;
     pub fn __ctype_tolower_loc() -> *mut *const i32;

@@ -5,6 +5,7 @@
 //
 // From src/wasm/baseline/liftoff-compiler.cc, src/wasm/baseline/liftoff-compiler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::imports::strcmp;
 use crate::include::v8_internal::{Is64, kHeapObjectTag, kSmiShiftSize, kSmiTagSize};
@@ -143,17 +144,12 @@ use crate::src::gen_::intl_wasm::interface_descriptors::{
     WasmGrowableStackGuardDescriptor, WasmMemoryGrowDescriptor, WasmStackGuardDescriptor, WasmTraceExitDescriptor,
     WasmTraceGlobalDescriptor, WasmTraceMemoryDescriptor,
 };
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRoot;
 use crate::src::logging::counters::{Counters, DelayedCounterUpdates, Histogram};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{
     TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, TaggedArrayBase_bb52, WeakFixedArray,
 };
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedUInt32Array, PrimitiveArrayBase_ByteArray_u8};
-use crate::src::objects::instance_type::{
-    FIRST_NONSTRING_TYPE, FIRST_WASM_OBJECT_TYPE, LAST_WASM_OBJECT_TYPE, WASM_ARRAY_TYPE, WASM_CUSTOM_MAP_TYPE,
-    WASM_STRUCT_TYPE, WASM_TRUSTED_INSTANCE_DATA_TYPE,
-};
 use crate::src::objects::map::Map;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
@@ -2243,7 +2239,7 @@ impl LiftoffCompiler {
                 kEqual,
                 &raw mut ok,
                 scratch,
-                WASM_TRUSTED_INSTANCE_DATA_TYPE as i32,
+                instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE as i32,
                 frozen,
             );
             Assembler::bind(&raw mut (*this).asm_.base, &raw mut ok);
@@ -21785,14 +21781,14 @@ impl LiftoffCompiler {
                     &raw mut (*this).asm_,
                     scratch2,
                     scratch2,
-                    FIRST_WASM_OBJECT_TYPE as i32,
+                    instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                 );
                 LiftoffAssembler::emit_i32_cond_jumpi(
                     &raw mut (*this).asm_,
                     kUnsignedLessThanEqual,
                     &raw mut is_wasm_obj,
                     scratch2,
-                    LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32,
+                    instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                     *frozen,
                 );
                 LiftoffAssembler::emit_i32_cond_jumpi(
@@ -21800,7 +21796,7 @@ impl LiftoffCompiler {
                     kNotEqual,
                     no_match,
                     scratch2,
-                    WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32,
+                    instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
                     *frozen,
                 );
                 Assembler::bind(&raw mut (*this).asm_.base, &raw mut is_wasm_obj);
@@ -22859,7 +22855,7 @@ impl LiftoffCompiler {
             kEqual,
             &raw mut match_,
             LiftoffCompiler_TypeCheck::instance_type(check),
-            WASM_STRUCT_TYPE as i32,
+            instance_types::WASM_STRUCT_TYPE as i32,
             *frozen,
         );
         LiftoffAssembler::emit_i32_cond_jumpi(
@@ -22867,7 +22863,7 @@ impl LiftoffCompiler {
             kNotEqual,
             (*check).no_match,
             LiftoffCompiler_TypeCheck::instance_type(check),
-            WASM_CUSTOM_MAP_TYPE as i32,
+            instance_types::WASM_CUSTOM_MAP_TYPE as i32,
             *frozen,
         );
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
@@ -22882,7 +22878,7 @@ impl LiftoffCompiler {
             kNotEqual,
             (*check).no_match,
             LiftoffCompiler_TypeCheck::instance_type(check),
-            WASM_ARRAY_TYPE as i32,
+            instance_types::WASM_ARRAY_TYPE as i32,
             *frozen,
         );
     }
@@ -22905,13 +22901,13 @@ impl LiftoffCompiler {
         // We're going to test a range of WasmObject instance types with a single
         // unsigned comparison.
         let tmp = LiftoffCompiler_TypeCheck::instance_type(check);
-        LiftoffAssembler::emit_i32_subi(&raw mut (*this).asm_, tmp, tmp, FIRST_WASM_OBJECT_TYPE as i32);
+        LiftoffAssembler::emit_i32_subi(&raw mut (*this).asm_, tmp, tmp, instance_types::FIRST_WASM_OBJECT_TYPE as i32);
         LiftoffAssembler::emit_i32_cond_jumpi(
             &raw mut (*this).asm_,
             kUnsignedLessThanEqual,
             &raw mut match_,
             tmp,
-            LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32,
+            instance_types::LAST_WASM_OBJECT_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
             *frozen,
         );
         LiftoffAssembler::emit_i32_cond_jumpi(
@@ -22919,7 +22915,7 @@ impl LiftoffCompiler {
             kNotEqual,
             (*check).no_match,
             tmp,
-            WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32,
+            instance_types::WASM_CUSTOM_MAP_TYPE as i32 - instance_types::FIRST_WASM_OBJECT_TYPE as i32,
             *frozen,
         );
         Assembler::bind(&raw mut (*this).asm_.base, &raw mut match_);
@@ -22934,7 +22930,7 @@ impl LiftoffCompiler {
             kUnsignedGreaterThanEqual,
             (*check).no_match,
             LiftoffCompiler_TypeCheck::instance_type(check),
-            FIRST_NONSTRING_TYPE as i32,
+            instance_types::FIRST_NONSTRING_TYPE as i32,
             *frozen,
         );
     }
@@ -26191,7 +26187,7 @@ impl LiftoffCompiler {
     #[inline]
     pub unsafe fn LoadNullValueForCompare(this: *mut Self, null: Register, pinned: LiftoffRegList, type_: ValueType) {
         let value: u32 =
-            if type_.base.use_wasm_null() { StaticReadOnlyRoot::kWasmNull } else { StaticReadOnlyRoot::kNullValue };
+            if type_.base.use_wasm_null() { crate::static_roots::WasmNull } else { crate::static_roots::NullValue };
         LiftoffAssembler::LoadConstant(&raw mut (*this).asm_, LiftoffRegister::new_Register(null), {
             rt::local!(v_1, WasmValue);
             WasmValue::ctor_u32(v_1, value);

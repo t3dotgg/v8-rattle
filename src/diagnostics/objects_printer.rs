@@ -4,6 +4,7 @@
 //
 // From src/diagnostics/objects-printer.cc
 
+use crate::instance_types;
 use crate::imports::stdout;
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_source_location::SourceLocation;
@@ -215,33 +216,7 @@ use crate::src::objects::hash_table::{
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::{HeapObject, IsAccessorPair, IsMap, IsWasmCustomMap_Tagged_HeapObject};
 use crate::src::objects::hole::Hole;
-use crate::src::objects::instance_type::{
-    ACCESSOR_INFO_TYPE, ACCESSOR_PAIR_TYPE, ACCESS_CHECK_INFO_TYPE, ALIASED_ARGUMENTS_ENTRY_TYPE, ALLOCATION_SITE_TYPE,
-    ARRAY_BOILERPLATE_DESCRIPTION_TYPE, ASYNC_GENERATOR_REQUEST_TYPE, ASYNC_RESUME_TASK_TYPE, AWAIT_CONTEXT_TYPE,
-    BIGINT_TYPE, BLOCK_CONTEXT_TYPE, BREAK_POINT_INFO_TYPE, BREAK_POINT_TYPE, BYTECODE_ARRAY_TYPE,
-    BYTECODE_WRAPPER_TYPE, BYTE_ARRAY_TYPE, CALLABLE_TASK_TYPE, CALLBACK_TASK_TYPE, CALL_SITE_INFO_TYPE,
-    CATCH_CONTEXT_TYPE, CELL_TYPE, CLASS_BOILERPLATE_TYPE, CLASS_POSITIONS_TYPE, CLOSURE_FEEDBACK_CELL_ARRAY_TYPE,
-    CODE_TYPE, CODE_WRAPPER_TYPE, CONTEXT_CELL_TYPE, DEBUG_EVALUATE_CONTEXT_TYPE, DEBUG_SCRIPT_SCOPE_INFO_TYPE,
-    DESCRIPTOR_ARRAY_TYPE, ENUM_CACHE_TYPE, ERROR_STACK_DATA_TYPE, EVAL_CONTEXT_TYPE, FEEDBACK_CELL_TYPE,
-    FEEDBACK_VECTOR_TYPE, FIXED_ARRAY_TYPE, FIXED_DOUBLE_ARRAY_TYPE, FOREIGN_TYPE, FOR_IN_ENUMERATOR_HOLDER_TYPE,
-    FREE_SPACE_TYPE, FUNCTION_CONTEXT_TYPE, FUNCTION_TEMPLATE_INFO_TYPE, FUNCTION_TEMPLATE_RARE_DATA_TYPE,
-    GLOBAL_DICTIONARY_TYPE, HASH_TABLE_TYPE, HEAP_NUMBER_TYPE, HOLE_TYPE, INSTRUCTION_STREAM_TYPE, IsAnyWasmObjectMap,
-    IsContextMap, IsJSObjectMap, IsTrustedObject_InstanceType, JS_MESSAGE_OBJECT_TYPE, JS_PROXY_TYPE, MAP_TYPE,
-    MODULE_CONTEXT_TYPE, MODULE_REQUEST_TYPE, NAME_DICTIONARY_TYPE, NATIVE_CONTEXT_TYPE, NUMBER_DICTIONARY_TYPE,
-    OBJECT_BOILERPLATE_DESCRIPTION_TYPE, ODDBALL_TYPE, ORDERED_HASH_MAP_TYPE, ORDERED_HASH_SET_TYPE,
-    ORDERED_NAME_DICTIONARY_TYPE, PREPARSE_DATA_TYPE, PROMISE_CAPABILITY_TYPE, PROMISE_FULFILL_REACTION_JOB_TASK_TYPE,
-    PROMISE_REACTION_TYPE, PROMISE_REJECT_REACTION_JOB_TASK_TYPE, PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE,
-    PROPERTY_ARRAY_TYPE, PROPERTY_CELL_TYPE, PROPERTY_DESCRIPTOR_OBJECT_TYPE, PROTECTED_FIXED_ARRAY_TYPE,
-    PROTECTED_WEAK_FIXED_ARRAY_TYPE, PROTOTYPE_INFO_TYPE, PROTOTYPE_SHARED_CLOSURE_INFO_TYPE,
-    REG_EXP_BOILERPLATE_DESCRIPTION_TYPE, REG_EXP_DATA_WRAPPER_TYPE, SCOPE_INFO_TYPE, SCRIPT_CONTEXT_TABLE_TYPE,
-    SCRIPT_CONTEXT_TYPE, SCRIPT_OR_MODULE_TYPE, SCRIPT_TYPE, SHARED_FUNCTION_INFO_TYPE, SIMPLE_NUMBER_DICTIONARY_TYPE,
-    SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE, STACK_FRAME_INFO_TYPE, STACK_TRACE_INFO_TYPE, SWISS_NAME_DICTIONARY_TYPE,
-    SYMBOL_TYPE, TEMPLATE_OBJECT_DESCRIPTION_TYPE, TRANSITION_ARRAY_TYPE, TRUSTED_FIXED_ARRAY_TYPE,
-    TRUSTED_WEAK_FIXED_ARRAY_TYPE, TUPLE2_TYPE, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, UNINITIALIZED_HEAP_NUMBER_TYPE, WASM_CUSTOM_MAP_TYPE,
-    WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE, WASM_DISPATCH_TABLE_TYPE, WASM_EXCEPTION_TAG_TYPE, WEAK_FIXED_ARRAY_TYPE,
-    WITH_CONTEXT_TYPE,
-};
+use crate::src::objects::instance_type::{IsAnyWasmObjectMap, IsContextMap, IsJSObjectMap, IsTrustedObject_InstanceType};
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator, TemplateLiteralObject};
@@ -471,7 +446,7 @@ impl HeapObject {
             return;
         }
         match instance_type {
-            MAP_TYPE => {
+            instance_types::MAP_TYPE => {
                 let map = Cast_Map_HeapObject(this, SourceLocation::CurrentIfDebug());
                 if IsMetaMap(map) {
                     // This is one of the meta maps, print only relevant fields.
@@ -506,7 +481,7 @@ impl HeapObject {
                     op_shl_char_traits_i8_i8_ptr(os, c")>".as_ptr());
                 }
             }
-            AWAIT_CONTEXT_TYPE => {
+            instance_types::AWAIT_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<AwaitContext generator= ".as_ptr());
                 let mut allocator = HeapStringAllocator::new();
                 let _allocator_3 = rt::guard(&raw mut allocator);
@@ -519,7 +494,7 @@ impl HeapObject {
                 op_shl_char_traits_i8_i8_ptr(os, rt::scoped(StringStream::ToCString(&raw const accumulator)).0.get());
                 op_shl_char_traits_i8(os, b'>' as i8);
             }
-            BLOCK_CONTEXT_TYPE => {
+            instance_types::BLOCK_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<BlockContext[".as_ptr()),
@@ -528,7 +503,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            CATCH_CONTEXT_TYPE => {
+            instance_types::CATCH_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<CatchContext[".as_ptr()),
@@ -537,7 +512,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            DEBUG_EVALUATE_CONTEXT_TYPE => {
+            instance_types::DEBUG_EVALUATE_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<DebugEvaluateContext[".as_ptr()),
@@ -546,7 +521,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            EVAL_CONTEXT_TYPE => {
+            instance_types::EVAL_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<EvalContext[".as_ptr()),
@@ -555,7 +530,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            FUNCTION_CONTEXT_TYPE => {
+            instance_types::FUNCTION_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<FunctionContext[".as_ptr()),
@@ -564,7 +539,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            MODULE_CONTEXT_TYPE => {
+            instance_types::MODULE_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ModuleContext[".as_ptr()),
@@ -573,7 +548,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            NATIVE_CONTEXT_TYPE => {
+            instance_types::NATIVE_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<NativeContext[".as_ptr()),
@@ -582,7 +557,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            SCRIPT_CONTEXT_TYPE => {
+            instance_types::SCRIPT_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ScriptContext[".as_ptr()),
@@ -591,7 +566,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            WITH_CONTEXT_TYPE => {
+            instance_types::WITH_CONTEXT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<WithContext[".as_ptr()),
@@ -600,7 +575,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            SCRIPT_CONTEXT_TABLE_TYPE => {
+            instance_types::SCRIPT_CONTEXT_TABLE_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ScriptContextTable[".as_ptr()),
@@ -612,7 +587,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            HASH_TABLE_TYPE => {
+            instance_types::HASH_TABLE_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<HashTable[".as_ptr()),
@@ -625,7 +600,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            ORDERED_HASH_MAP_TYPE => {
+            instance_types::ORDERED_HASH_MAP_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<OrderedHashMap[".as_ptr()),
@@ -638,7 +613,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            ORDERED_HASH_SET_TYPE => {
+            instance_types::ORDERED_HASH_SET_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<OrderedHashSet[".as_ptr()),
@@ -651,7 +626,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            ORDERED_NAME_DICTIONARY_TYPE => {
+            instance_types::ORDERED_NAME_DICTIONARY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<OrderedNameDictionary[".as_ptr()),
@@ -664,7 +639,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            NAME_DICTIONARY_TYPE => {
+            instance_types::NAME_DICTIONARY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<NameDictionary[".as_ptr()),
@@ -677,7 +652,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            SWISS_NAME_DICTIONARY_TYPE => {
+            instance_types::SWISS_NAME_DICTIONARY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<SwissNameDictionary[".as_ptr()),
@@ -688,7 +663,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            GLOBAL_DICTIONARY_TYPE => {
+            instance_types::GLOBAL_DICTIONARY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<GlobalDictionary[".as_ptr()),
@@ -701,7 +676,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            NUMBER_DICTIONARY_TYPE => {
+            instance_types::NUMBER_DICTIONARY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<NumberDictionary[".as_ptr()),
@@ -714,7 +689,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            SIMPLE_NUMBER_DICTIONARY_TYPE => {
+            instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<SimpleNumberDictionary[".as_ptr()),
@@ -727,7 +702,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            FIXED_ARRAY_TYPE => {
+            instance_types::FIXED_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<FixedArray[".as_ptr()),
@@ -740,7 +715,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
+            instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ObjectBoilerplateDescription[".as_ptr()),
@@ -751,7 +726,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            FIXED_DOUBLE_ARRAY_TYPE => {
+            instance_types::FIXED_DOUBLE_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<FixedDoubleArray[".as_ptr()),
@@ -765,7 +740,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            BYTE_ARRAY_TYPE => {
+            instance_types::BYTE_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ByteArray[".as_ptr()),
@@ -778,7 +753,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            BYTECODE_ARRAY_TYPE => {
+            instance_types::BYTECODE_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<BytecodeArray[".as_ptr()),
@@ -787,7 +762,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            DESCRIPTOR_ARRAY_TYPE => {
+            instance_types::DESCRIPTOR_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i16(
                         op_shl_char_traits_i8_i8_ptr(os, c"<DescriptorArray[".as_ptr()),
@@ -798,7 +773,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            WEAK_FIXED_ARRAY_TYPE => {
+            instance_types::WEAK_FIXED_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<WeakFixedArray[".as_ptr()),
@@ -812,7 +787,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            TRUSTED_FIXED_ARRAY_TYPE => {
+            instance_types::TRUSTED_FIXED_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<TrustedFixedArray[".as_ptr()),
@@ -823,7 +798,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
+            instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<TrustedWeakFixedArray[".as_ptr()),
@@ -834,7 +809,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            PROTECTED_FIXED_ARRAY_TYPE => {
+            instance_types::PROTECTED_FIXED_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ProtectedFixedArray[".as_ptr()),
@@ -845,7 +820,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
+            instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ProtectedWeakFixedArray[".as_ptr()),
@@ -854,7 +829,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            TRANSITION_ARRAY_TYPE => {
+            instance_types::TRANSITION_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<TransitionArray[".as_ptr()),
@@ -869,7 +844,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            PROPERTY_ARRAY_TYPE => {
+            instance_types::PROPERTY_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<PropertyArray[".as_ptr()),
@@ -880,7 +855,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            CONTEXT_CELL_TYPE => {
+            instance_types::CONTEXT_CELL_TYPE => {
                 let cell = Cast_ContextCell_HeapObject(this, SourceLocation::CurrentIfDebug());
                 crate::src::objects::contexts::op_shl(
                     op_shl_char_traits_i8_i8_ptr(os, c"<ContextCell[".as_ptr()),
@@ -910,7 +885,7 @@ impl HeapObject {
                 }
                 op_shl_char_traits_i8_i8_ptr(os, c"]>".as_ptr());
             }
-            FEEDBACK_CELL_TYPE => {
+            instance_types::FEEDBACK_CELL_TYPE => {
                 let roots = GetReadOnlyRoots();
                 op_shl_char_traits_i8_i8_ptr(os, c"<FeedbackCell[".as_ptr());
                 if Self::map(this).base.base.op_eq_1_usize(roots.no_closures_cell_map().base.base.base) {
@@ -924,7 +899,7 @@ impl HeapObject {
                 }
                 op_shl_char_traits_i8_i8_ptr(os, c"]>".as_ptr());
             }
-            CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
+            instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ClosureFeedbackCellArray[".as_ptr()),
@@ -935,7 +910,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            FEEDBACK_VECTOR_TYPE => {
+            instance_types::FEEDBACK_VECTOR_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_HeapObjectSizeTag_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<FeedbackVector[".as_ptr()),
@@ -946,7 +921,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            FREE_SPACE_TYPE => {
+            instance_types::FREE_SPACE_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<FreeSpace[".as_ptr()),
@@ -958,7 +933,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            PREPARSE_DATA_TYPE => {
+            instance_types::PREPARSE_DATA_TYPE => {
                 let data = Cast_PreparseData_HeapObject(this, SourceLocation::CurrentIfDebug());
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
@@ -974,7 +949,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
+            instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
                 let data = TrustedCast_8f57(this);
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
@@ -990,7 +965,7 @@ impl HeapObject {
                     c")]>".as_ptr(),
                 );
             }
-            UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
+            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
                 let data = TrustedCast_c33b(this);
                 op_shl_char_traits_i8_i8_ptr(
                     crate::src::objects::objects::op_shl(
@@ -1012,10 +987,10 @@ impl HeapObject {
                     c">".as_ptr(),
                 );
             }
-            UNINITIALIZED_HEAP_NUMBER_TYPE => {
+            instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<UninitializedHeapNumber>".as_ptr());
             }
-            SHARED_FUNCTION_INFO_TYPE => {
+            instance_types::SHARED_FUNCTION_INFO_TYPE => {
                 let shared = Cast_SharedFunctionInfo_HeapObject(this, SourceLocation::CurrentIfDebug());
                 let mut debug_name = SharedFunctionInfo::DebugNameCStr(shared.op_arrow());
                 let _debug_name = rt::guard(&raw mut debug_name);
@@ -1031,10 +1006,10 @@ impl HeapObject {
                     op_shl_char_traits_i8_i8_ptr(os, c"<SharedFunctionInfo>".as_ptr());
                 }
             }
-            JS_MESSAGE_OBJECT_TYPE => {
+            instance_types::JS_MESSAGE_OBJECT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<JSMessageObject>".as_ptr());
             }
-            PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
+            instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<PromiseFulfillReactionJobTask".as_ptr());
                 Struct::BriefPrintDetails(
                     &raw mut (*Cast_c4fb(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base.base,
@@ -1042,7 +1017,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
+            instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<PromiseRejectReactionJobTask".as_ptr());
                 Struct::BriefPrintDetails(
                     &raw mut (*Cast_1bd4(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base.base,
@@ -1050,7 +1025,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ASYNC_RESUME_TASK_TYPE => {
+            instance_types::ASYNC_RESUME_TASK_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<AsyncResumeTask".as_ptr());
                 Struct::BriefPrintDetails(
                     &raw mut (*Cast_AsyncResumeTask_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
@@ -1060,7 +1035,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            CALLABLE_TASK_TYPE => {
+            instance_types::CALLABLE_TASK_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<CallableTask".as_ptr());
                 CallableTask::BriefPrintDetails(
                     Cast_CallableTask_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -1068,7 +1043,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            CALLBACK_TASK_TYPE => {
+            instance_types::CALLBACK_TASK_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<CallbackTask".as_ptr());
                 Struct::BriefPrintDetails(
                     &raw mut (*Cast_CallbackTask_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow())
@@ -1078,7 +1053,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
+            instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<PromiseResolveThenableJobTask".as_ptr());
                 Struct::BriefPrintDetails(
                     &raw mut (*Cast_0be7(this, SourceLocation::CurrentIfDebug()).op_arrow()).base.base,
@@ -1086,7 +1061,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ACCESS_CHECK_INFO_TYPE => {
+            instance_types::ACCESS_CHECK_INFO_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<AccessCheckInfo".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_AccessCheckInfo_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1094,7 +1069,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ACCESSOR_PAIR_TYPE => {
+            instance_types::ACCESSOR_PAIR_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<AccessorPair".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_AccessorPair_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1102,7 +1077,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ALIASED_ARGUMENTS_ENTRY_TYPE => {
+            instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<AliasedArgumentsEntry".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_AliasedArgumentsEntry_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
@@ -1111,7 +1086,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
+            instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<ArrayBoilerplateDescription".as_ptr());
                 ArrayBoilerplateDescription::BriefPrintDetails(
                     Cast_e79b(this, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -1119,7 +1094,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ASYNC_GENERATOR_REQUEST_TYPE => {
+            instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<AsyncGeneratorRequest".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_AsyncGeneratorRequest_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
@@ -1128,7 +1103,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            BREAK_POINT_TYPE => {
+            instance_types::BREAK_POINT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<BreakPoint".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_BreakPoint_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1136,7 +1111,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            BREAK_POINT_INFO_TYPE => {
+            instance_types::BREAK_POINT_INFO_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<BreakPointInfo".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_BreakPointInfo_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1144,7 +1119,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            BYTECODE_WRAPPER_TYPE => {
+            instance_types::BYTECODE_WRAPPER_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<BytecodeWrapper".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_BytecodeWrapper_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1152,7 +1127,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            CALL_SITE_INFO_TYPE => {
+            instance_types::CALL_SITE_INFO_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<CallSiteInfo".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_CallSiteInfo_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1160,7 +1135,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            CLASS_BOILERPLATE_TYPE => {
+            instance_types::CLASS_BOILERPLATE_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<ClassBoilerplate".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_ClassBoilerplate_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1168,7 +1143,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            CLASS_POSITIONS_TYPE => {
+            instance_types::CLASS_POSITIONS_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<ClassPositions".as_ptr());
                 ClassPositions::BriefPrintDetails(
                     Cast_ClassPositions_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -1176,7 +1151,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            CODE_WRAPPER_TYPE => {
+            instance_types::CODE_WRAPPER_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<CodeWrapper".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_CodeWrapper_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1184,7 +1159,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
+            instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<DebugScriptScopeInfo".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_DebugScriptScopeInfo_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
@@ -1193,7 +1168,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ENUM_CACHE_TYPE => {
+            instance_types::ENUM_CACHE_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<EnumCache".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_EnumCache_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1201,7 +1176,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ERROR_STACK_DATA_TYPE => {
+            instance_types::ERROR_STACK_DATA_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<ErrorStackData".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_ErrorStackData_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1209,7 +1184,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            FOR_IN_ENUMERATOR_HOLDER_TYPE => {
+            instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<ForInEnumeratorHolder".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_ForInEnumeratorHolder_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow()
@@ -1218,7 +1193,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
+            instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<FunctionTemplateRareData".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_bcee(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1226,7 +1201,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            MODULE_REQUEST_TYPE => {
+            instance_types::MODULE_REQUEST_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<ModuleRequest".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_ModuleRequest_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1234,7 +1209,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            PROMISE_CAPABILITY_TYPE => {
+            instance_types::PROMISE_CAPABILITY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<PromiseCapability".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_PromiseCapability_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1242,7 +1217,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            PROMISE_REACTION_TYPE => {
+            instance_types::PROMISE_REACTION_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<PromiseReaction".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_PromiseReaction_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1250,7 +1225,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
+            instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<PropertyDescriptorObject".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_5a01(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1258,7 +1233,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            PROTOTYPE_INFO_TYPE => {
+            instance_types::PROTOTYPE_INFO_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<PrototypeInfo".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_PrototypeInfo_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1266,7 +1241,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
+            instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<PrototypeSharedClosureInfo".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_8f6b(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1274,7 +1249,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
+            instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<RegExpBoilerplateDescription".as_ptr());
                 RegExpBoilerplateDescription::BriefPrintDetails(
                     Cast_d073(this, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -1282,7 +1257,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            REG_EXP_DATA_WRAPPER_TYPE => {
+            instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<RegExpDataWrapper".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_RegExpDataWrapper_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1290,7 +1265,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            SCRIPT_TYPE => {
+            instance_types::SCRIPT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<Script".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_Script_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1298,7 +1273,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            SCRIPT_OR_MODULE_TYPE => {
+            instance_types::SCRIPT_OR_MODULE_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<ScriptOrModule".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_ScriptOrModule_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1306,7 +1281,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
+            instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<SourceTextModuleInfoEntry".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_29ce(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1314,7 +1289,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            STACK_FRAME_INFO_TYPE => {
+            instance_types::STACK_FRAME_INFO_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<StackFrameInfo".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_StackFrameInfo_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1322,7 +1297,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            STACK_TRACE_INFO_TYPE => {
+            instance_types::STACK_TRACE_INFO_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<StackTraceInfo".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_StackTraceInfo_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1330,7 +1305,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
+            instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<TemplateObjectDescription".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_39c9(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1338,7 +1313,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            TUPLE2_TYPE => {
+            instance_types::TUPLE2_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<Tuple2".as_ptr());
                 Tuple2::BriefPrintDetails(
                     Cast_Tuple2_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -1346,7 +1321,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            WASM_EXCEPTION_TAG_TYPE => {
+            instance_types::WASM_EXCEPTION_TAG_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<WasmExceptionTag".as_ptr());
                 Struct::BriefPrintDetails(
                     Cast_WasmExceptionTag_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut Struct,
@@ -1354,10 +1329,10 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ALLOCATION_SITE_TYPE => {
+            instance_types::ALLOCATION_SITE_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<AllocationSite>".as_ptr());
             }
-            SCOPE_INFO_TYPE => {
+            instance_types::SCOPE_INFO_TYPE => {
                 let scope = Cast_ScopeInfo_HeapObject(this, SourceLocation::CurrentIfDebug());
                 op_shl_char_traits_i8_i8_ptr(os, c"<ScopeInfo".as_ptr());
                 if !ScopeInfo::IsEmpty(scope.op_arrow()) {
@@ -1368,7 +1343,7 @@ impl HeapObject {
                 }
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            CODE_TYPE => {
+            instance_types::CODE_TYPE => {
                 let code = TrustedCast_Code_HeapObject(this);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_char_traits_i8_i8_ptr(os, c"<Code ".as_ptr()),
@@ -1382,7 +1357,7 @@ impl HeapObject {
                 }
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            HOLE_TYPE => 'switch: {
+            instance_types::HOLE_TYPE => 'switch: {
                 if IsTheHole_HeapObject_ptr(this) {
                     op_shl_char_traits_i8_i8_ptr(os, c"<the_hole_value>".as_ptr());
                     break 'switch;
@@ -1437,7 +1412,7 @@ impl HeapObject {
                 }
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            INSTRUCTION_STREAM_TYPE => {
+            instance_types::INSTRUCTION_STREAM_TYPE => {
                 let istream = TrustedCast_InstructionStream_HeapObject(this);
                 let code = InstructionStream::code(istream.op_arrow(), kAcquireLoad);
                 op_shl_char_traits_i8_i8_ptr(
@@ -1452,7 +1427,7 @@ impl HeapObject {
                 }
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            ODDBALL_TYPE => {
+            instance_types::ODDBALL_TYPE => {
                 if Is_Undefined(this) {
                     op_shl_char_traits_i8_i8_ptr(os, c"<undefined>".as_ptr());
                 } else if Is_Null(this) {
@@ -1478,11 +1453,11 @@ impl HeapObject {
                     op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
                 }
             }
-            SYMBOL_TYPE => {
+            instance_types::SYMBOL_TYPE => {
                 let symbol = Cast_Symbol_HeapObject(this, SourceLocation::CurrentIfDebug());
                 Symbol::SymbolShortPrint(symbol.op_arrow(), os);
             }
-            HEAP_NUMBER_TYPE => {
+            instance_types::HEAP_NUMBER_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<HeapNumber ".as_ptr());
                 HeapNumber::HeapNumberShortPrint(
                     Cast_HeapNumber_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -1490,7 +1465,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            BIGINT_TYPE => {
+            instance_types::BIGINT_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<BigInt ".as_ptr());
                 BigIntBase::BigIntBaseShortPrint(
                     Cast_BigInt_HeapObject(this, SourceLocation::CurrentIfDebug()).op_arrow() as *mut BigIntBase,
@@ -1498,13 +1473,13 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            JS_PROXY_TYPE => {
+            instance_types::JS_PROXY_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<JSProxy>".as_ptr());
             }
-            FOREIGN_TYPE => {
+            instance_types::FOREIGN_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<Foreign>".as_ptr());
             }
-            CELL_TYPE => {
+            instance_types::CELL_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(os, c"<Cell value= ".as_ptr());
                 let mut allocator = HeapStringAllocator::new();
                 let _allocator_4 = rt::guard(&raw mut allocator);
@@ -1517,7 +1492,7 @@ impl HeapObject {
                 op_shl_char_traits_i8_i8_ptr(os, rt::scoped(StringStream::ToCString(&raw const accumulator)).0.get());
                 op_shl_char_traits_i8(os, b'>' as i8);
             }
-            PROPERTY_CELL_TYPE => {
+            instance_types::PROPERTY_CELL_TYPE => {
                 let cell = Cast_PropertyCell_HeapObject(this, SourceLocation::CurrentIfDebug());
                 op_shl_char_traits_i8_i8_ptr(os, c"<PropertyCell name=".as_ptr());
                 ShortPrint_1_usize(PropertyCell::name(cell.op_arrow()).base.base, os);
@@ -1533,7 +1508,7 @@ impl HeapObject {
                 op_shl_char_traits_i8_i8_ptr(os, rt::scoped(StringStream::ToCString(&raw const accumulator)).0.get());
                 op_shl_char_traits_i8(os, b'>' as i8);
             }
-            ACCESSOR_INFO_TYPE => {
+            instance_types::ACCESSOR_INFO_TYPE => {
                 let info = Cast_AccessorInfo_HeapObject(this, SourceLocation::CurrentIfDebug());
                 op_shl_char_traits_i8_i8_ptr(os, c"<AccessorInfo ".as_ptr());
                 crate::src::objects::objects::op_shl(
@@ -1546,7 +1521,7 @@ impl HeapObject {
                 );
                 op_shl_char_traits_i8_i8_ptr(os, c">".as_ptr());
             }
-            FUNCTION_TEMPLATE_INFO_TYPE => {
+            instance_types::FUNCTION_TEMPLATE_INFO_TYPE => {
                 let info = Cast_FunctionTemplateInfo_HeapObject(this, SourceLocation::CurrentIfDebug());
                 op_shl_char_traits_i8_i8_ptr(os, c"<FunctionTemplateInfo ".as_ptr());
                 let mut isolate = std::ptr::null_mut::<Isolate>();
@@ -1573,7 +1548,7 @@ impl HeapObject {
                     op_shl_char_traits_i8_i8_ptr(os, c"false>".as_ptr());
                 }
             }
-            WASM_CUSTOM_MAP_TYPE => {
+            instance_types::WASM_CUSTOM_MAP_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_u32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<WasmCustomMap [canonical type ".as_ptr()),
@@ -1590,7 +1565,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            WASM_DISPATCH_TABLE_TYPE => {
+            instance_types::WASM_DISPATCH_TABLE_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<WasmDispatchTable[".as_ptr()),
@@ -1599,7 +1574,7 @@ impl HeapObject {
                     c"]>".as_ptr(),
                 );
             }
-            WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => {
+            instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => {
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(
                         op_shl_char_traits_i8_i8_ptr(os, c"<WasmDispatchTableForImports[".as_ptr()),

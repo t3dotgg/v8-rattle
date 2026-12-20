@@ -1,9 +1,5 @@
 #[cfg(feature = "v8")]
 pub mod accessors;
-#[cfg(feature = "builtins")]
-pub mod builtin_generators;
-#[cfg(feature = "v8")]
-pub mod builtin_table;
 #[cfg(feature = "v8")]
 pub mod builtins;
 #[cfg(feature = "v8")]

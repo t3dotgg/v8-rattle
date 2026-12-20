@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/object-unittest.cc
 
+use crate::instance_types;
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::{Local_Context, Local_Object, Local_Value, MaybeLocal_Value};
 use crate::include::v8_maybe::{Just_ShouldThrow_148, Maybe_bool, Nothing_ShouldThrow};
@@ -38,7 +39,7 @@ use crate::src::objects::casting::{
     Cast_JSFunction_Object_Tagged, Cast_JSObject_JSPrototype_Tagged, Cast_JSObject_Object_DirectHandle,
     Cast_JSObject_Object_Handle, Cast_Map_Object_Tagged, Cast_String__Object_Tagged,
 };
-use crate::src::objects::contexts::Context;
+use crate::src::objects::contexts::{Context, Context_Field};
 use crate::src::objects::descriptor_array::{DescriptorArray, EnumCache};
 use crate::src::objects::dictionary::Dictionary_NumberDictionary_34b2;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
@@ -49,92 +50,7 @@ use crate::src::objects::function_kind::{
 };
 use crate::src::objects::hash_table::{HashTableBase, HashTable_NumberDictionary_b611};
 use crate::src::objects::heap_object::{HeapObject, IsJSFunction};
-use crate::src::objects::instance_type::{
-    ACCESSOR_INFO_TYPE, ACCESSOR_PAIR_TYPE, ACCESS_CHECK_INFO_TYPE, ALIASED_ARGUMENTS_ENTRY_TYPE, ALLOCATION_SITE_TYPE,
-    ARRAY_BOILERPLATE_DESCRIPTION_TYPE, ARRAY_LIST_TYPE, ASYNC_GENERATOR_REQUEST_TYPE, ASYNC_RESUME_TASK_TYPE,
-    ATOM_REG_EXP_DATA_TYPE, AWAIT_CONTEXT_TYPE, BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, BIG_INT_BASE_TYPE, BLOCK_CONTEXT_TYPE, BREAK_POINT_INFO_TYPE,
-    BREAK_POINT_TYPE, BYTECODE_ARRAY_TYPE, BYTECODE_WRAPPER_TYPE, BYTE_ARRAY_TYPE, CALLABLE_TASK_TYPE,
-    CALLBACK_TASK_TYPE, CALL_SITE_INFO_TYPE, CATCH_CONTEXT_TYPE, CELL_TYPE, CLASS_BOILERPLATE_TYPE,
-    CLASS_POSITIONS_TYPE, CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, CODE_TYPE, CODE_WRAPPER_TYPE, CONS_ONE_BYTE_STRING_TYPE,
-    CONS_TWO_BYTE_STRING_TYPE, CONTEXT_CELL_TYPE, COVERAGE_INFO_TYPE, CPP_GCMANAGED_BASE_TYPE,
-    CPP_HEAP_EXTERNAL_OBJECT_TYPE, DEBUG_EVALUATE_CONTEXT_TYPE, DEBUG_INFO_TYPE, DEBUG_SCRIPT_SCOPE_INFO_TYPE,
-    DESCRIPTOR_ARRAY_TYPE, DICTIONARY_TEMPLATE_INFO_TYPE, DOUBLE_STRING_CACHE_TYPE, EMBEDDER_DATA_ARRAY_TYPE,
-    ENUM_CACHE_TYPE, EPHEMERON_HASH_TABLE_TYPE, ERROR_STACK_DATA_TYPE, EVAL_CONTEXT_TYPE,
-    EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, FEEDBACK_CELL_TYPE, FEEDBACK_METADATA_TYPE,
-    FEEDBACK_VECTOR_TYPE, FILLER_TYPE, FIRST_NONSTRING_TYPE, FIRST_STRUCT_TYPE, FIRST_TYPE, FIXED_ARRAY_TYPE,
-    FIXED_DOUBLE_ARRAY_TYPE, FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE, FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, FOREIGN_TYPE, FOR_IN_ENUMERATOR_HOLDER_TYPE, FREE_SPACE_TYPE,
-    FUNCTION_CONTEXT_TYPE, FUNCTION_TEMPLATE_INFO_TYPE, FUNCTION_TEMPLATE_RARE_DATA_TYPE, GLOBAL_DICTIONARY_TYPE,
-    HASH_SEED_WRAPPER_TYPE, HASH_TABLE_TYPE, HEAP_NUMBER_TYPE, HOLE_TYPE, INSTRUCTION_STREAM_TYPE,
-    INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE, INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    INTERCEPTOR_INFO_TYPE, INTERNALIZED_ONE_BYTE_STRING_TYPE, INTERNALIZED_TWO_BYTE_STRING_TYPE, INTERPRETER_DATA_TYPE,
-    IR_REG_EXP_DATA_TYPE, InstanceType, IsJSFunction_InstanceType, JS_API_OBJECT_TYPE, JS_ARGUMENTS_OBJECT_TYPE,
-    JS_ARRAY_BUFFER_TYPE, JS_ARRAY_CONSTRUCTOR_TYPE, JS_ARRAY_ITERATOR_PROTOTYPE_TYPE, JS_ARRAY_ITERATOR_TYPE,
-    JS_ARRAY_TYPE, JS_ASYNC_DISPOSABLE_STACK_TYPE, JS_ASYNC_FROM_SYNC_ITERATOR_TYPE, JS_ASYNC_FUNCTION_OBJECT_TYPE,
-    JS_ASYNC_GENERATOR_OBJECT_TYPE, JS_BOUND_FUNCTION_TYPE, JS_CLASS_CONSTRUCTOR_TYPE, JS_COLLATOR_TYPE,
-    JS_CONTEXT_EXTENSION_OBJECT_TYPE, JS_DATA_VIEW_TYPE, JS_DATE_TIME_FORMAT_TYPE, JS_DATE_TYPE,
-    JS_DEFERRED_MODULE_NAMESPACE_TYPE, JS_DETACHED_TYPED_ARRAY_TYPE, JS_DISPLAY_NAMES_TYPE,
-    JS_DISPOSABLE_STACK_BASE_TYPE, JS_DURATION_FORMAT_TYPE, JS_ERROR_TYPE, JS_EXTERNAL_OBJECT_TYPE,
-    JS_FINALIZATION_REGISTRY_TYPE, JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE, JS_FUNCTION_WITH_PROTOTYPE_TYPE,
-    JS_GENERATOR_OBJECT_TYPE, JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE, JS_ITERATOR_CONCAT_HELPER_TYPE,
-    JS_ITERATOR_DROP_HELPER_TYPE, JS_ITERATOR_FILTER_HELPER_TYPE, JS_ITERATOR_FLAT_MAP_HELPER_TYPE,
-    JS_ITERATOR_MAP_HELPER_TYPE, JS_ITERATOR_PROTOTYPE_TYPE, JS_ITERATOR_TAKE_HELPER_TYPE, JS_ITERATOR_ZIP_HELPER_TYPE,
-    JS_ITERATOR_ZIP_KEYED_HELPER_TYPE, JS_LAST_DUMMY_API_OBJECT_TYPE, JS_LIST_FORMAT_TYPE, JS_LOCALE_TYPE,
-    JS_MAP_ITERATOR_PROTOTYPE_TYPE, JS_MAP_KEY_ITERATOR_TYPE, JS_MAP_KEY_VALUE_ITERATOR_TYPE, JS_MAP_TYPE,
-    JS_MAP_VALUE_ITERATOR_TYPE, JS_MESSAGE_OBJECT_TYPE, JS_MODULE_NAMESPACE_TYPE, JS_NUMBER_FORMAT_TYPE,
-    JS_OBJECT_PROTOTYPE_TYPE, JS_OBJECT_TYPE, JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE, JS_PLURAL_RULES_TYPE,
-    JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_CONSTRUCTOR_TYPE, JS_PROMISE_PROTOTYPE_TYPE, JS_PROMISE_TYPE, JS_PROXY_TYPE,
-    JS_RAB_GSAB_DATA_VIEW_TYPE, JS_RAW_JSON_TYPE, JS_REG_EXP_CONSTRUCTOR_TYPE, JS_REG_EXP_PROTOTYPE_TYPE,
-    JS_REG_EXP_STRING_ITERATOR_TYPE, JS_REG_EXP_TYPE, JS_RELATIVE_TIME_FORMAT_TYPE, JS_SEGMENTER_TYPE,
-    JS_SEGMENTS_TYPE, JS_SEGMENT_ITERATOR_TYPE, JS_SET_ITERATOR_PROTOTYPE_TYPE, JS_SET_KEY_VALUE_ITERATOR_TYPE,
-    JS_SET_PROTOTYPE_TYPE, JS_SET_TYPE, JS_SET_VALUE_ITERATOR_TYPE, JS_SHADOW_REALM_TYPE, JS_SPECIAL_API_OBJECT_TYPE,
-    JS_STRING_ITERATOR_PROTOTYPE_TYPE, JS_STRING_ITERATOR_TYPE, JS_SYNC_DISPOSABLE_STACK_TYPE,
-    JS_TEMPORAL_DURATION_TYPE, JS_TEMPORAL_INSTANT_TYPE, JS_TEMPORAL_PLAIN_DATE_TIME_TYPE, JS_TEMPORAL_PLAIN_DATE_TYPE,
-    JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE, JS_TEMPORAL_PLAIN_TIME_TYPE, JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
-    JS_TEMPORAL_ZONED_DATE_TIME_TYPE, JS_TYPED_ARRAY_PROTOTYPE_TYPE, JS_TYPED_ARRAY_TYPE, JS_V8_BREAK_ITERATOR_TYPE,
-    JS_VALID_ITERATOR_WRAPPER_TYPE, JS_WEAK_MAP_TYPE, JS_WEAK_REF_TYPE, JS_WEAK_SET_TYPE, JS_WRAPPED_FUNCTION_TYPE,
-    LAST_NAME_TYPE, LOAD_HANDLER_TYPE, MAP_TYPE, MEGA_DOM_HANDLER_TYPE, MODULE_CONTEXT_TYPE, MODULE_REQUEST_TYPE,
-    NAME_DICTIONARY_TYPE, NAME_TO_INDEX_HASH_TABLE_TYPE, NATIVE_CONTEXT_TYPE, NUMBER_DICTIONARY_TYPE,
-    OBJECT_BOILERPLATE_DESCRIPTION_TYPE, OBJECT_TEMPLATE_INFO_TYPE, ODDBALL_TYPE,
-    ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE, ORDERED_HASH_MAP_TYPE, ORDERED_HASH_SET_TYPE, ORDERED_NAME_DICTIONARY_TYPE,
-    PREPARSE_DATA_TYPE, PROMISE_CAPABILITY_TYPE, PROMISE_FULFILL_REACTION_JOB_TASK_TYPE, PROMISE_REACTION_TYPE,
-    PROMISE_REJECT_REACTION_JOB_TASK_TYPE, PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE, PROPERTY_ARRAY_TYPE,
-    PROPERTY_CELL_TYPE, PROPERTY_DESCRIPTOR_OBJECT_TYPE, PROTECTED_FIXED_ARRAY_TYPE, PROTECTED_WEAK_FIXED_ARRAY_TYPE,
-    PROTOTYPE_INFO_TYPE, PROTOTYPE_SHARED_CLOSURE_INFO_TYPE, REGISTERED_SYMBOL_TABLE_TYPE,
-    REG_EXP_BOILERPLATE_DESCRIPTION_TYPE, REG_EXP_DATA_TYPE, REG_EXP_DATA_WRAPPER_TYPE, REG_EXP_MATCH_INFO_TYPE,
-    SCOPE_INFO_TYPE, SCRIPT_CONTEXT_TABLE_TYPE, SCRIPT_CONTEXT_TYPE, SCRIPT_OR_MODULE_TYPE, SCRIPT_TYPE,
-    SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE, SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE, SHARED_FUNCTION_INFO_TYPE, SHARED_FUNCTION_INFO_WRAPPER_TYPE,
-    SHARED_SEQ_ONE_BYTE_STRING_TYPE, SHARED_SEQ_TWO_BYTE_STRING_TYPE, SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, SIMPLE_NAME_DICTIONARY_TYPE, SIMPLE_NUMBER_DICTIONARY_TYPE,
-    SLICED_ONE_BYTE_STRING_TYPE, SLICED_TWO_BYTE_STRING_TYPE, SLOPPY_ARGUMENTS_ELEMENTS_TYPE,
-    SMALL_ORDERED_HASH_MAP_TYPE, SMALL_ORDERED_HASH_SET_TYPE, SMALL_ORDERED_NAME_DICTIONARY_TYPE, SORT_STATE_TYPE,
-    SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE, SOURCE_TEXT_MODULE_TYPE, STACK_FRAME_INFO_TYPE, STACK_TRACE_INFO_TYPE,
-    STORE_HANDLER_TYPE, SWISS_NAME_DICTIONARY_TYPE, SYMBOL_TYPE, SYNTHETIC_MODULE_TYPE,
-    TEMPLATE_OBJECT_DESCRIPTION_TYPE, THIN_ONE_BYTE_STRING_TYPE, THIN_TWO_BYTE_STRING_TYPE, TRANSITION_ARRAY_TYPE,
-    TRUSTED_BYTE_ARRAY_TYPE, TRUSTED_FIXED_ARRAY_TYPE, TRUSTED_FOREIGN_TYPE, TRUSTED_WEAK_FIXED_ARRAY_TYPE,
-    TUPLE2_TYPE, TURBOFAN_BITSET_TYPE_TYPE, TURBOFAN_HEAP_CONSTANT_TYPE_TYPE, TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE,
-    TURBOFAN_RANGE_TYPE_TYPE, TURBOFAN_UNION_TYPE_TYPE, TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE,
-    TURBOSHAFT_FLOAT64_SET_TYPE_TYPE, TURBOSHAFT_WORD32_RANGE_TYPE_TYPE, TURBOSHAFT_WORD32_SET_TYPE_TYPE,
-    TURBOSHAFT_WORD64_RANGE_TYPE_TYPE, TURBOSHAFT_WORD64_SET_TYPE_TYPE, UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
-    UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE, UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, UNINITIALIZED_HEAP_NUMBER_TYPE, WASM_ARRAY_TYPE,
-    WASM_CAPI_FUNCTION_DATA_TYPE, WASM_CONTINUATION_OBJECT_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_CUSTOM_MAP_WRAPPER_TYPE,
-    WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE, WASM_DISPATCH_TABLE_TYPE, WASM_EXCEPTION_PACKAGE_TYPE,
-    WASM_EXCEPTION_TAG_TYPE, WASM_EXPORTED_FUNCTION_DATA_TYPE, WASM_FAST_API_CALL_DATA_TYPE, WASM_FUNCTION_DATA_TYPE,
-    WASM_FUNC_REF_TYPE, WASM_GLOBAL_OBJECT_TYPE, WASM_IMPORT_DATA_TYPE, WASM_INSTANCE_OBJECT_TYPE,
-    WASM_INTERNAL_FUNCTION_TYPE, WASM_MEMORY_OBJECT_TYPE, WASM_MODULE_OBJECT_TYPE, WASM_NULL_TYPE,
-    WASM_RESUME_DATA_TYPE, WASM_STACK_OBJECT_TYPE, WASM_STRING_VIEW_ITER_TYPE, WASM_STRUCT_TYPE,
-    WASM_SUSPENDER_OBJECT_TYPE, WASM_SUSPENDING_OBJECT_TYPE, WASM_TABLE_OBJECT_TYPE, WASM_TAG_OBJECT_TYPE,
-    WASM_TRUSTED_INSTANCE_DATA_TYPE, WASM_TYPE_INFO_TYPE, WASM_VALUE_OBJECT_TYPE, WEAK_ARRAY_LIST_TYPE, WEAK_CELL_TYPE,
-    WEAK_FIXED_ARRAY_TYPE, WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, WITH_CONTEXT_TYPE, kIsNotStringMask, kStringTag,
-};
+use crate::src::objects::instance_type::{InstanceType, IsJSFunction_InstanceType, kIsNotStringMask, kStringTag};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -201,30 +117,30 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 
 pub unsafe fn IsInStringInstanceTypeList(instance_type: InstanceType) -> bool {
     match instance_type {
-        SHARED_SEQ_TWO_BYTE_STRING_TYPE
-        | SHARED_SEQ_ONE_BYTE_STRING_TYPE
-        | SEQ_TWO_BYTE_STRING_TYPE
-        | SEQ_ONE_BYTE_STRING_TYPE
-        | INTERNALIZED_TWO_BYTE_STRING_TYPE
-        | INTERNALIZED_ONE_BYTE_STRING_TYPE
-        | EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
-        | EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
-        | UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
-        | UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
-        | UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE
-        | UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE
-        | SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE
-        | SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE
-        | SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE
-        | SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE
-        | EXTERNAL_TWO_BYTE_STRING_TYPE
-        | EXTERNAL_ONE_BYTE_STRING_TYPE
-        | CONS_TWO_BYTE_STRING_TYPE
-        | CONS_ONE_BYTE_STRING_TYPE
-        | SLICED_TWO_BYTE_STRING_TYPE
-        | SLICED_ONE_BYTE_STRING_TYPE
-        | THIN_TWO_BYTE_STRING_TYPE
-        | THIN_ONE_BYTE_STRING_TYPE => true,
+        instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE
+        | instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE
+        | instance_types::SEQ_TWO_BYTE_STRING_TYPE
+        | instance_types::SEQ_ONE_BYTE_STRING_TYPE
+        | instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE
+        | instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE
+        | instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+        | instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+        | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+        | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+        | instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE
+        | instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE
+        | instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE
+        | instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE
+        | instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE
+        | instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE
+        | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE
+        | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE
+        | instance_types::CONS_TWO_BYTE_STRING_TYPE
+        | instance_types::CONS_ONE_BYTE_STRING_TYPE
+        | instance_types::SLICED_TWO_BYTE_STRING_TYPE
+        | instance_types::SLICED_ONE_BYTE_STRING_TYPE
+        | instance_types::THIN_TWO_BYTE_STRING_TYPE
+        | instance_types::THIN_ONE_BYTE_STRING_TYPE => true,
         _ => {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -232,7 +148,7 @@ pub unsafe fn IsInStringInstanceTypeList(instance_type: InstanceType) -> bool {
                     &raw mut gtest_ar,
                     c"InstanceType::FIRST_NONSTRING_TYPE".as_ptr(),
                     c"instance_type".as_ptr(),
-                    &FIRST_NONSTRING_TYPE,
+                    &instance_types::FIRST_NONSTRING_TYPE,
                     &raw const instance_type,
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -390,317 +306,317 @@ impl Object_InstanceTypeList_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        CheckOneInstanceType(INTERNALIZED_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(INTERNALIZED_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SEQ_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(CONS_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(EXTERNAL_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SLICED_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(THIN_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SEQ_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(CONS_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(EXTERNAL_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SLICED_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(THIN_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SHARED_SEQ_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SHARED_SEQ_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE);
-        CheckOneInstanceType(SYMBOL_TYPE);
-        CheckOneInstanceType(BIG_INT_BASE_TYPE);
-        CheckOneInstanceType(HEAP_NUMBER_TYPE);
-        CheckOneInstanceType(ODDBALL_TYPE);
-        CheckOneInstanceType(PROMISE_FULFILL_REACTION_JOB_TASK_TYPE);
-        CheckOneInstanceType(PROMISE_REJECT_REACTION_JOB_TASK_TYPE);
-        CheckOneInstanceType(ASYNC_RESUME_TASK_TYPE);
-        CheckOneInstanceType(CALLABLE_TASK_TYPE);
-        CheckOneInstanceType(CALLBACK_TASK_TYPE);
-        CheckOneInstanceType(PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE);
-        CheckOneInstanceType(LOAD_HANDLER_TYPE);
-        CheckOneInstanceType(STORE_HANDLER_TYPE);
-        CheckOneInstanceType(ACCESS_CHECK_INFO_TYPE);
-        CheckOneInstanceType(ACCESSOR_PAIR_TYPE);
-        CheckOneInstanceType(ALIASED_ARGUMENTS_ENTRY_TYPE);
-        CheckOneInstanceType(ARRAY_BOILERPLATE_DESCRIPTION_TYPE);
-        CheckOneInstanceType(ASYNC_GENERATOR_REQUEST_TYPE);
-        CheckOneInstanceType(BREAK_POINT_TYPE);
-        CheckOneInstanceType(BREAK_POINT_INFO_TYPE);
-        CheckOneInstanceType(BYTECODE_WRAPPER_TYPE);
-        CheckOneInstanceType(CALL_SITE_INFO_TYPE);
-        CheckOneInstanceType(CLASS_BOILERPLATE_TYPE);
-        CheckOneInstanceType(CLASS_POSITIONS_TYPE);
-        CheckOneInstanceType(CODE_WRAPPER_TYPE);
-        CheckOneInstanceType(DEBUG_SCRIPT_SCOPE_INFO_TYPE);
-        CheckOneInstanceType(ENUM_CACHE_TYPE);
-        CheckOneInstanceType(ERROR_STACK_DATA_TYPE);
-        CheckOneInstanceType(FEEDBACK_CELL_TYPE);
-        CheckOneInstanceType(FOR_IN_ENUMERATOR_HOLDER_TYPE);
-        CheckOneInstanceType(FUNCTION_TEMPLATE_RARE_DATA_TYPE);
-        CheckOneInstanceType(MODULE_REQUEST_TYPE);
-        CheckOneInstanceType(PROMISE_CAPABILITY_TYPE);
-        CheckOneInstanceType(PROMISE_REACTION_TYPE);
-        CheckOneInstanceType(PROPERTY_DESCRIPTOR_OBJECT_TYPE);
-        CheckOneInstanceType(PROTOTYPE_INFO_TYPE);
-        CheckOneInstanceType(PROTOTYPE_SHARED_CLOSURE_INFO_TYPE);
-        CheckOneInstanceType(REG_EXP_BOILERPLATE_DESCRIPTION_TYPE);
-        CheckOneInstanceType(REG_EXP_DATA_WRAPPER_TYPE);
-        CheckOneInstanceType(SCRIPT_TYPE);
-        CheckOneInstanceType(SCRIPT_OR_MODULE_TYPE);
-        CheckOneInstanceType(SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE);
-        CheckOneInstanceType(STACK_FRAME_INFO_TYPE);
-        CheckOneInstanceType(STACK_TRACE_INFO_TYPE);
-        CheckOneInstanceType(TEMPLATE_OBJECT_DESCRIPTION_TYPE);
-        CheckOneInstanceType(TUPLE2_TYPE);
-        CheckOneInstanceType(WASM_EXCEPTION_TAG_TYPE);
-        CheckOneInstanceType(UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE);
-        CheckOneInstanceType(UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE);
-        CheckOneInstanceType(UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE);
-        CheckOneInstanceType(UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE);
-        CheckOneInstanceType(REG_EXP_DATA_TYPE);
-        CheckOneInstanceType(ATOM_REG_EXP_DATA_TYPE);
-        CheckOneInstanceType(IR_REG_EXP_DATA_TYPE);
-        CheckOneInstanceType(WASM_FUNCTION_DATA_TYPE);
-        CheckOneInstanceType(WASM_CAPI_FUNCTION_DATA_TYPE);
-        CheckOneInstanceType(WASM_EXPORTED_FUNCTION_DATA_TYPE);
-        CheckOneInstanceType(BYTECODE_ARRAY_TYPE);
-        CheckOneInstanceType(CODE_TYPE);
-        CheckOneInstanceType(DEBUG_INFO_TYPE);
-        CheckOneInstanceType(INTERPRETER_DATA_TYPE);
-        CheckOneInstanceType(WASM_DISPATCH_TABLE_TYPE);
-        CheckOneInstanceType(WASM_INTERNAL_FUNCTION_TYPE);
-        CheckOneInstanceType(WASM_SUSPENDER_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_TRUSTED_INSTANCE_DATA_TYPE);
-        CheckOneInstanceType(PROTECTED_FIXED_ARRAY_TYPE);
-        CheckOneInstanceType(PROTECTED_WEAK_FIXED_ARRAY_TYPE);
-        CheckOneInstanceType(TRUSTED_BYTE_ARRAY_TYPE);
-        CheckOneInstanceType(TRUSTED_FIXED_ARRAY_TYPE);
-        CheckOneInstanceType(TRUSTED_WEAK_FIXED_ARRAY_TYPE);
-        CheckOneInstanceType(INSTRUCTION_STREAM_TYPE);
-        CheckOneInstanceType(SHARED_FUNCTION_INFO_WRAPPER_TYPE);
-        CheckOneInstanceType(TRUSTED_FOREIGN_TYPE);
-        CheckOneInstanceType(WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE);
-        CheckOneInstanceType(WASM_IMPORT_DATA_TYPE);
-        CheckOneInstanceType(MAP_TYPE);
-        CheckOneInstanceType(WASM_CUSTOM_MAP_TYPE);
-        CheckOneInstanceType(FOREIGN_TYPE);
-        CheckOneInstanceType(FIXED_ARRAY_TYPE);
-        CheckOneInstanceType(HASH_TABLE_TYPE);
-        CheckOneInstanceType(EPHEMERON_HASH_TABLE_TYPE);
-        CheckOneInstanceType(GLOBAL_DICTIONARY_TYPE);
-        CheckOneInstanceType(NAME_DICTIONARY_TYPE);
-        CheckOneInstanceType(NAME_TO_INDEX_HASH_TABLE_TYPE);
-        CheckOneInstanceType(NUMBER_DICTIONARY_TYPE);
-        CheckOneInstanceType(REGISTERED_SYMBOL_TABLE_TYPE);
-        CheckOneInstanceType(SIMPLE_NAME_DICTIONARY_TYPE);
-        CheckOneInstanceType(SIMPLE_NUMBER_DICTIONARY_TYPE);
-        CheckOneInstanceType(ORDERED_HASH_MAP_TYPE);
-        CheckOneInstanceType(ORDERED_HASH_SET_TYPE);
-        CheckOneInstanceType(ORDERED_NAME_DICTIONARY_TYPE);
-        CheckOneInstanceType(WEAK_FIXED_ARRAY_TYPE);
-        CheckOneInstanceType(TRANSITION_ARRAY_TYPE);
-        CheckOneInstanceType(BYTE_ARRAY_TYPE);
-        CheckOneInstanceType(CLOSURE_FEEDBACK_CELL_ARRAY_TYPE);
-        CheckOneInstanceType(FIXED_DOUBLE_ARRAY_TYPE);
-        CheckOneInstanceType(OBJECT_BOILERPLATE_DESCRIPTION_TYPE);
-        CheckOneInstanceType(REG_EXP_MATCH_INFO_TYPE);
-        CheckOneInstanceType(SLOPPY_ARGUMENTS_ELEMENTS_TYPE);
-        CheckOneInstanceType(WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE);
-        CheckOneInstanceType(AWAIT_CONTEXT_TYPE);
-        CheckOneInstanceType(BLOCK_CONTEXT_TYPE);
-        CheckOneInstanceType(CATCH_CONTEXT_TYPE);
-        CheckOneInstanceType(DEBUG_EVALUATE_CONTEXT_TYPE);
-        CheckOneInstanceType(EVAL_CONTEXT_TYPE);
-        CheckOneInstanceType(FUNCTION_CONTEXT_TYPE);
-        CheckOneInstanceType(MODULE_CONTEXT_TYPE);
-        CheckOneInstanceType(NATIVE_CONTEXT_TYPE);
-        CheckOneInstanceType(SCRIPT_CONTEXT_TYPE);
-        CheckOneInstanceType(WITH_CONTEXT_TYPE);
-        CheckOneInstanceType(TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE);
-        CheckOneInstanceType(TURBOSHAFT_FLOAT64_SET_TYPE_TYPE);
-        CheckOneInstanceType(TURBOSHAFT_WORD32_RANGE_TYPE_TYPE);
-        CheckOneInstanceType(TURBOSHAFT_WORD32_SET_TYPE_TYPE);
-        CheckOneInstanceType(TURBOSHAFT_WORD64_RANGE_TYPE_TYPE);
-        CheckOneInstanceType(TURBOSHAFT_WORD64_SET_TYPE_TYPE);
-        CheckOneInstanceType(TURBOFAN_BITSET_TYPE_TYPE);
-        CheckOneInstanceType(TURBOFAN_HEAP_CONSTANT_TYPE_TYPE);
-        CheckOneInstanceType(TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE);
-        CheckOneInstanceType(TURBOFAN_RANGE_TYPE_TYPE);
-        CheckOneInstanceType(TURBOFAN_UNION_TYPE_TYPE);
-        CheckOneInstanceType(SMALL_ORDERED_HASH_MAP_TYPE);
-        CheckOneInstanceType(SMALL_ORDERED_HASH_SET_TYPE);
-        CheckOneInstanceType(SMALL_ORDERED_NAME_DICTIONARY_TYPE);
-        CheckOneInstanceType(FUNCTION_TEMPLATE_INFO_TYPE);
-        CheckOneInstanceType(OBJECT_TEMPLATE_INFO_TYPE);
-        CheckOneInstanceType(DICTIONARY_TEMPLATE_INFO_TYPE);
-        CheckOneInstanceType(SOURCE_TEXT_MODULE_TYPE);
-        CheckOneInstanceType(SYNTHETIC_MODULE_TYPE);
-        CheckOneInstanceType(ACCESSOR_INFO_TYPE);
-        CheckOneInstanceType(ALLOCATION_SITE_TYPE);
-        CheckOneInstanceType(ARRAY_LIST_TYPE);
-        CheckOneInstanceType(CELL_TYPE);
-        CheckOneInstanceType(CONTEXT_CELL_TYPE);
-        CheckOneInstanceType(COVERAGE_INFO_TYPE);
-        CheckOneInstanceType(CPP_GCMANAGED_BASE_TYPE);
-        CheckOneInstanceType(CPP_HEAP_EXTERNAL_OBJECT_TYPE);
-        CheckOneInstanceType(DESCRIPTOR_ARRAY_TYPE);
-        CheckOneInstanceType(DOUBLE_STRING_CACHE_TYPE);
-        CheckOneInstanceType(EMBEDDER_DATA_ARRAY_TYPE);
-        CheckOneInstanceType(FEEDBACK_METADATA_TYPE);
-        CheckOneInstanceType(FEEDBACK_VECTOR_TYPE);
-        CheckOneInstanceType(FILLER_TYPE);
-        CheckOneInstanceType(FREE_SPACE_TYPE);
-        CheckOneInstanceType(HASH_SEED_WRAPPER_TYPE);
-        CheckOneInstanceType(HOLE_TYPE);
-        CheckOneInstanceType(INTERCEPTOR_INFO_TYPE);
-        CheckOneInstanceType(MEGA_DOM_HANDLER_TYPE);
-        CheckOneInstanceType(ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE);
-        CheckOneInstanceType(PREPARSE_DATA_TYPE);
-        CheckOneInstanceType(PROPERTY_ARRAY_TYPE);
-        CheckOneInstanceType(PROPERTY_CELL_TYPE);
-        CheckOneInstanceType(SCOPE_INFO_TYPE);
-        CheckOneInstanceType(SCRIPT_CONTEXT_TABLE_TYPE);
-        CheckOneInstanceType(SHARED_FUNCTION_INFO_TYPE);
-        CheckOneInstanceType(SORT_STATE_TYPE);
-        CheckOneInstanceType(SWISS_NAME_DICTIONARY_TYPE);
-        CheckOneInstanceType(UNINITIALIZED_HEAP_NUMBER_TYPE);
-        CheckOneInstanceType(WASM_CONTINUATION_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_FAST_API_CALL_DATA_TYPE);
-        CheckOneInstanceType(WASM_FUNC_REF_TYPE);
-        CheckOneInstanceType(WASM_NULL_TYPE);
-        CheckOneInstanceType(WASM_RESUME_DATA_TYPE);
-        CheckOneInstanceType(WASM_STACK_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_STRING_VIEW_ITER_TYPE);
-        CheckOneInstanceType(WASM_TYPE_INFO_TYPE);
-        CheckOneInstanceType(WEAK_ARRAY_LIST_TYPE);
-        CheckOneInstanceType(WEAK_CELL_TYPE);
-        CheckOneInstanceType(WASM_ARRAY_TYPE);
-        CheckOneInstanceType(WASM_STRUCT_TYPE);
-        CheckOneInstanceType(JS_PROXY_TYPE);
-        CheckOneInstanceType(JS_OBJECT_TYPE);
-        CheckOneInstanceType(JS_MODULE_NAMESPACE_TYPE);
-        CheckOneInstanceType(JS_DEFERRED_MODULE_NAMESPACE_TYPE);
-        CheckOneInstanceType(JS_GLOBAL_OBJECT_TYPE);
-        CheckOneInstanceType(JS_GLOBAL_PROXY_TYPE);
-        CheckOneInstanceType(JS_SPECIAL_API_OBJECT_TYPE);
-        CheckOneInstanceType(JS_PRIMITIVE_WRAPPER_TYPE);
-        CheckOneInstanceType(JS_API_OBJECT_TYPE);
-        CheckOneInstanceType(JS_LAST_DUMMY_API_OBJECT_TYPE);
-        CheckOneInstanceType(JS_DATA_VIEW_TYPE);
-        CheckOneInstanceType(JS_RAB_GSAB_DATA_VIEW_TYPE);
-        CheckOneInstanceType(JS_TYPED_ARRAY_TYPE);
-        CheckOneInstanceType(JS_DETACHED_TYPED_ARRAY_TYPE);
-        CheckOneInstanceType(JS_ARRAY_BUFFER_TYPE);
-        CheckOneInstanceType(JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_FUNCTION_WITH_PROTOTYPE_TYPE);
-        CheckOneInstanceType(BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(JS_ARRAY_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(JS_PROMISE_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(JS_REG_EXP_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(JS_CLASS_CONSTRUCTOR_TYPE);
-        CheckOneInstanceType(JS_BOUND_FUNCTION_TYPE);
-        CheckOneInstanceType(JS_WRAPPED_FUNCTION_TYPE);
-        CheckOneInstanceType(JS_ARRAY_ITERATOR_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_MAP_ITERATOR_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_OBJECT_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_PROMISE_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_REG_EXP_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_SET_ITERATOR_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_SET_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_STRING_ITERATOR_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_TYPED_ARRAY_PROTOTYPE_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_CONCAT_HELPER_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_DROP_HELPER_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_FILTER_HELPER_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_FLAT_MAP_HELPER_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_MAP_HELPER_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_TAKE_HELPER_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_ZIP_HELPER_TYPE);
-        CheckOneInstanceType(JS_ITERATOR_ZIP_KEYED_HELPER_TYPE);
-        CheckOneInstanceType(JS_MAP_KEY_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_MAP_KEY_VALUE_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_MAP_VALUE_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_SET_KEY_VALUE_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_SET_VALUE_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_DISPOSABLE_STACK_BASE_TYPE);
-        CheckOneInstanceType(JS_ASYNC_DISPOSABLE_STACK_TYPE);
-        CheckOneInstanceType(JS_SYNC_DISPOSABLE_STACK_TYPE);
-        CheckOneInstanceType(JS_GENERATOR_OBJECT_TYPE);
-        CheckOneInstanceType(JS_ASYNC_FUNCTION_OBJECT_TYPE);
-        CheckOneInstanceType(JS_ASYNC_GENERATOR_OBJECT_TYPE);
-        CheckOneInstanceType(JS_MAP_TYPE);
-        CheckOneInstanceType(JS_SET_TYPE);
-        CheckOneInstanceType(JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE);
-        CheckOneInstanceType(JS_PROMISE_TYPE);
-        CheckOneInstanceType(JS_WEAK_MAP_TYPE);
-        CheckOneInstanceType(JS_WEAK_SET_TYPE);
-        CheckOneInstanceType(JS_ARGUMENTS_OBJECT_TYPE);
-        CheckOneInstanceType(JS_ARRAY_TYPE);
-        CheckOneInstanceType(JS_ARRAY_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_ASYNC_FROM_SYNC_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_COLLATOR_TYPE);
-        CheckOneInstanceType(JS_CONTEXT_EXTENSION_OBJECT_TYPE);
-        CheckOneInstanceType(JS_DATE_TYPE);
-        CheckOneInstanceType(JS_DATE_TIME_FORMAT_TYPE);
-        CheckOneInstanceType(JS_DISPLAY_NAMES_TYPE);
-        CheckOneInstanceType(JS_DURATION_FORMAT_TYPE);
-        CheckOneInstanceType(JS_ERROR_TYPE);
-        CheckOneInstanceType(JS_EXTERNAL_OBJECT_TYPE);
-        CheckOneInstanceType(JS_FINALIZATION_REGISTRY_TYPE);
-        CheckOneInstanceType(JS_LIST_FORMAT_TYPE);
-        CheckOneInstanceType(JS_LOCALE_TYPE);
-        CheckOneInstanceType(JS_MESSAGE_OBJECT_TYPE);
-        CheckOneInstanceType(JS_NUMBER_FORMAT_TYPE);
-        CheckOneInstanceType(JS_PLURAL_RULES_TYPE);
-        CheckOneInstanceType(JS_RAW_JSON_TYPE);
-        CheckOneInstanceType(JS_REG_EXP_TYPE);
-        CheckOneInstanceType(JS_REG_EXP_STRING_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_RELATIVE_TIME_FORMAT_TYPE);
-        CheckOneInstanceType(JS_SEGMENT_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_SEGMENTER_TYPE);
-        CheckOneInstanceType(JS_SEGMENTS_TYPE);
-        CheckOneInstanceType(JS_SHADOW_REALM_TYPE);
-        CheckOneInstanceType(JS_STRING_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_TEMPORAL_DURATION_TYPE);
-        CheckOneInstanceType(JS_TEMPORAL_INSTANT_TYPE);
-        CheckOneInstanceType(JS_TEMPORAL_PLAIN_DATE_TYPE);
-        CheckOneInstanceType(JS_TEMPORAL_PLAIN_DATE_TIME_TYPE);
-        CheckOneInstanceType(JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE);
-        CheckOneInstanceType(JS_TEMPORAL_PLAIN_TIME_TYPE);
-        CheckOneInstanceType(JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE);
-        CheckOneInstanceType(JS_TEMPORAL_ZONED_DATE_TIME_TYPE);
-        CheckOneInstanceType(JS_V8_BREAK_ITERATOR_TYPE);
-        CheckOneInstanceType(JS_VALID_ITERATOR_WRAPPER_TYPE);
-        CheckOneInstanceType(JS_WEAK_REF_TYPE);
-        CheckOneInstanceType(WASM_CUSTOM_MAP_WRAPPER_TYPE);
-        CheckOneInstanceType(WASM_EXCEPTION_PACKAGE_TYPE);
-        CheckOneInstanceType(WASM_GLOBAL_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_INSTANCE_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_MEMORY_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_MODULE_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_SUSPENDING_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_TABLE_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_TAG_OBJECT_TYPE);
-        CheckOneInstanceType(WASM_VALUE_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SEQ_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::CONS_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SLICED_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::THIN_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SEQ_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::CONS_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SLICED_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::THIN_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE);
+        CheckOneInstanceType(instance_types::SYMBOL_TYPE);
+        CheckOneInstanceType(instance_types::BIG_INT_BASE_TYPE);
+        CheckOneInstanceType(instance_types::HEAP_NUMBER_TYPE);
+        CheckOneInstanceType(instance_types::ODDBALL_TYPE);
+        CheckOneInstanceType(instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE);
+        CheckOneInstanceType(instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE);
+        CheckOneInstanceType(instance_types::ASYNC_RESUME_TASK_TYPE);
+        CheckOneInstanceType(instance_types::CALLABLE_TASK_TYPE);
+        CheckOneInstanceType(instance_types::CALLBACK_TASK_TYPE);
+        CheckOneInstanceType(instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE);
+        CheckOneInstanceType(instance_types::LOAD_HANDLER_TYPE);
+        CheckOneInstanceType(instance_types::STORE_HANDLER_TYPE);
+        CheckOneInstanceType(instance_types::ACCESS_CHECK_INFO_TYPE);
+        CheckOneInstanceType(instance_types::ACCESSOR_PAIR_TYPE);
+        CheckOneInstanceType(instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE);
+        CheckOneInstanceType(instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE);
+        CheckOneInstanceType(instance_types::ASYNC_GENERATOR_REQUEST_TYPE);
+        CheckOneInstanceType(instance_types::BREAK_POINT_TYPE);
+        CheckOneInstanceType(instance_types::BREAK_POINT_INFO_TYPE);
+        CheckOneInstanceType(instance_types::BYTECODE_WRAPPER_TYPE);
+        CheckOneInstanceType(instance_types::CALL_SITE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::CLASS_BOILERPLATE_TYPE);
+        CheckOneInstanceType(instance_types::CLASS_POSITIONS_TYPE);
+        CheckOneInstanceType(instance_types::CODE_WRAPPER_TYPE);
+        CheckOneInstanceType(instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::ENUM_CACHE_TYPE);
+        CheckOneInstanceType(instance_types::ERROR_STACK_DATA_TYPE);
+        CheckOneInstanceType(instance_types::FEEDBACK_CELL_TYPE);
+        CheckOneInstanceType(instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE);
+        CheckOneInstanceType(instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE);
+        CheckOneInstanceType(instance_types::MODULE_REQUEST_TYPE);
+        CheckOneInstanceType(instance_types::PROMISE_CAPABILITY_TYPE);
+        CheckOneInstanceType(instance_types::PROMISE_REACTION_TYPE);
+        CheckOneInstanceType(instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::PROTOTYPE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE);
+        CheckOneInstanceType(instance_types::REG_EXP_DATA_WRAPPER_TYPE);
+        CheckOneInstanceType(instance_types::SCRIPT_TYPE);
+        CheckOneInstanceType(instance_types::SCRIPT_OR_MODULE_TYPE);
+        CheckOneInstanceType(instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE);
+        CheckOneInstanceType(instance_types::STACK_FRAME_INFO_TYPE);
+        CheckOneInstanceType(instance_types::STACK_TRACE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE);
+        CheckOneInstanceType(instance_types::TUPLE2_TYPE);
+        CheckOneInstanceType(instance_types::WASM_EXCEPTION_TAG_TYPE);
+        CheckOneInstanceType(instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE);
+        CheckOneInstanceType(instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE);
+        CheckOneInstanceType(instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE);
+        CheckOneInstanceType(instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE);
+        CheckOneInstanceType(instance_types::REG_EXP_DATA_TYPE);
+        CheckOneInstanceType(instance_types::ATOM_REG_EXP_DATA_TYPE);
+        CheckOneInstanceType(instance_types::IR_REG_EXP_DATA_TYPE);
+        CheckOneInstanceType(instance_types::WASM_FUNCTION_DATA_TYPE);
+        CheckOneInstanceType(instance_types::WASM_CAPI_FUNCTION_DATA_TYPE);
+        CheckOneInstanceType(instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE);
+        CheckOneInstanceType(instance_types::BYTECODE_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::CODE_TYPE);
+        CheckOneInstanceType(instance_types::DEBUG_INFO_TYPE);
+        CheckOneInstanceType(instance_types::INTERPRETER_DATA_TYPE);
+        CheckOneInstanceType(instance_types::WASM_DISPATCH_TABLE_TYPE);
+        CheckOneInstanceType(instance_types::WASM_INTERNAL_FUNCTION_TYPE);
+        CheckOneInstanceType(instance_types::WASM_SUSPENDER_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE);
+        CheckOneInstanceType(instance_types::PROTECTED_FIXED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::TRUSTED_BYTE_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::TRUSTED_FIXED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::INSTRUCTION_STREAM_TYPE);
+        CheckOneInstanceType(instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE);
+        CheckOneInstanceType(instance_types::TRUSTED_FOREIGN_TYPE);
+        CheckOneInstanceType(instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE);
+        CheckOneInstanceType(instance_types::WASM_IMPORT_DATA_TYPE);
+        CheckOneInstanceType(instance_types::MAP_TYPE);
+        CheckOneInstanceType(instance_types::WASM_CUSTOM_MAP_TYPE);
+        CheckOneInstanceType(instance_types::FOREIGN_TYPE);
+        CheckOneInstanceType(instance_types::FIXED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::HASH_TABLE_TYPE);
+        CheckOneInstanceType(instance_types::EPHEMERON_HASH_TABLE_TYPE);
+        CheckOneInstanceType(instance_types::GLOBAL_DICTIONARY_TYPE);
+        CheckOneInstanceType(instance_types::NAME_DICTIONARY_TYPE);
+        CheckOneInstanceType(instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE);
+        CheckOneInstanceType(instance_types::NUMBER_DICTIONARY_TYPE);
+        CheckOneInstanceType(instance_types::REGISTERED_SYMBOL_TABLE_TYPE);
+        CheckOneInstanceType(instance_types::SIMPLE_NAME_DICTIONARY_TYPE);
+        CheckOneInstanceType(instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE);
+        CheckOneInstanceType(instance_types::ORDERED_HASH_MAP_TYPE);
+        CheckOneInstanceType(instance_types::ORDERED_HASH_SET_TYPE);
+        CheckOneInstanceType(instance_types::ORDERED_NAME_DICTIONARY_TYPE);
+        CheckOneInstanceType(instance_types::WEAK_FIXED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::TRANSITION_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::BYTE_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::FIXED_DOUBLE_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE);
+        CheckOneInstanceType(instance_types::REG_EXP_MATCH_INFO_TYPE);
+        CheckOneInstanceType(instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE);
+        CheckOneInstanceType(instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::AWAIT_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::BLOCK_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::CATCH_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::DEBUG_EVALUATE_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::EVAL_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::FUNCTION_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::MODULE_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::NATIVE_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::SCRIPT_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::WITH_CONTEXT_TYPE);
+        CheckOneInstanceType(instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOFAN_BITSET_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOFAN_RANGE_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::TURBOFAN_UNION_TYPE_TYPE);
+        CheckOneInstanceType(instance_types::SMALL_ORDERED_HASH_MAP_TYPE);
+        CheckOneInstanceType(instance_types::SMALL_ORDERED_HASH_SET_TYPE);
+        CheckOneInstanceType(instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE);
+        CheckOneInstanceType(instance_types::FUNCTION_TEMPLATE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::OBJECT_TEMPLATE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::DICTIONARY_TEMPLATE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::SOURCE_TEXT_MODULE_TYPE);
+        CheckOneInstanceType(instance_types::SYNTHETIC_MODULE_TYPE);
+        CheckOneInstanceType(instance_types::ACCESSOR_INFO_TYPE);
+        CheckOneInstanceType(instance_types::ALLOCATION_SITE_TYPE);
+        CheckOneInstanceType(instance_types::ARRAY_LIST_TYPE);
+        CheckOneInstanceType(instance_types::CELL_TYPE);
+        CheckOneInstanceType(instance_types::CONTEXT_CELL_TYPE);
+        CheckOneInstanceType(instance_types::COVERAGE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::CPP_GCMANAGED_BASE_TYPE);
+        CheckOneInstanceType(instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::DESCRIPTOR_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::DOUBLE_STRING_CACHE_TYPE);
+        CheckOneInstanceType(instance_types::EMBEDDER_DATA_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::FEEDBACK_METADATA_TYPE);
+        CheckOneInstanceType(instance_types::FEEDBACK_VECTOR_TYPE);
+        CheckOneInstanceType(instance_types::FILLER_TYPE);
+        CheckOneInstanceType(instance_types::FREE_SPACE_TYPE);
+        CheckOneInstanceType(instance_types::HASH_SEED_WRAPPER_TYPE);
+        CheckOneInstanceType(instance_types::HOLE_TYPE);
+        CheckOneInstanceType(instance_types::INTERCEPTOR_INFO_TYPE);
+        CheckOneInstanceType(instance_types::MEGA_DOM_HANDLER_TYPE);
+        CheckOneInstanceType(instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE);
+        CheckOneInstanceType(instance_types::PREPARSE_DATA_TYPE);
+        CheckOneInstanceType(instance_types::PROPERTY_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::PROPERTY_CELL_TYPE);
+        CheckOneInstanceType(instance_types::SCOPE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::SCRIPT_CONTEXT_TABLE_TYPE);
+        CheckOneInstanceType(instance_types::SHARED_FUNCTION_INFO_TYPE);
+        CheckOneInstanceType(instance_types::SORT_STATE_TYPE);
+        CheckOneInstanceType(instance_types::SWISS_NAME_DICTIONARY_TYPE);
+        CheckOneInstanceType(instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE);
+        CheckOneInstanceType(instance_types::WASM_CONTINUATION_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_FAST_API_CALL_DATA_TYPE);
+        CheckOneInstanceType(instance_types::WASM_FUNC_REF_TYPE);
+        CheckOneInstanceType(instance_types::WASM_NULL_TYPE);
+        CheckOneInstanceType(instance_types::WASM_RESUME_DATA_TYPE);
+        CheckOneInstanceType(instance_types::WASM_STACK_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_STRING_VIEW_ITER_TYPE);
+        CheckOneInstanceType(instance_types::WASM_TYPE_INFO_TYPE);
+        CheckOneInstanceType(instance_types::WEAK_ARRAY_LIST_TYPE);
+        CheckOneInstanceType(instance_types::WEAK_CELL_TYPE);
+        CheckOneInstanceType(instance_types::WASM_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::WASM_STRUCT_TYPE);
+        CheckOneInstanceType(instance_types::JS_PROXY_TYPE);
+        CheckOneInstanceType(instance_types::JS_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_MODULE_NAMESPACE_TYPE);
+        CheckOneInstanceType(instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE);
+        CheckOneInstanceType(instance_types::JS_GLOBAL_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_GLOBAL_PROXY_TYPE);
+        CheckOneInstanceType(instance_types::JS_SPECIAL_API_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_PRIMITIVE_WRAPPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_API_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_DATA_VIEW_TYPE);
+        CheckOneInstanceType(instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE);
+        CheckOneInstanceType(instance_types::JS_TYPED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::JS_DETACHED_TYPED_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::JS_ARRAY_BUFFER_TYPE);
+        CheckOneInstanceType(instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_ARRAY_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_PROMISE_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_CLASS_CONSTRUCTOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_BOUND_FUNCTION_TYPE);
+        CheckOneInstanceType(instance_types::JS_WRAPPED_FUNCTION_TYPE);
+        CheckOneInstanceType(instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_OBJECT_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_PROMISE_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_REG_EXP_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_SET_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_DROP_HELPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_FILTER_HELPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_MAP_HELPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_TAKE_HELPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_ZIP_HELPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_MAP_KEY_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_MAP_VALUE_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_SET_VALUE_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_DISPOSABLE_STACK_BASE_TYPE);
+        CheckOneInstanceType(instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE);
+        CheckOneInstanceType(instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE);
+        CheckOneInstanceType(instance_types::JS_GENERATOR_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_MAP_TYPE);
+        CheckOneInstanceType(instance_types::JS_SET_TYPE);
+        CheckOneInstanceType(instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE);
+        CheckOneInstanceType(instance_types::JS_PROMISE_TYPE);
+        CheckOneInstanceType(instance_types::JS_WEAK_MAP_TYPE);
+        CheckOneInstanceType(instance_types::JS_WEAK_SET_TYPE);
+        CheckOneInstanceType(instance_types::JS_ARGUMENTS_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_ARRAY_TYPE);
+        CheckOneInstanceType(instance_types::JS_ARRAY_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_COLLATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_DATE_TYPE);
+        CheckOneInstanceType(instance_types::JS_DATE_TIME_FORMAT_TYPE);
+        CheckOneInstanceType(instance_types::JS_DISPLAY_NAMES_TYPE);
+        CheckOneInstanceType(instance_types::JS_DURATION_FORMAT_TYPE);
+        CheckOneInstanceType(instance_types::JS_ERROR_TYPE);
+        CheckOneInstanceType(instance_types::JS_EXTERNAL_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_FINALIZATION_REGISTRY_TYPE);
+        CheckOneInstanceType(instance_types::JS_LIST_FORMAT_TYPE);
+        CheckOneInstanceType(instance_types::JS_LOCALE_TYPE);
+        CheckOneInstanceType(instance_types::JS_MESSAGE_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::JS_NUMBER_FORMAT_TYPE);
+        CheckOneInstanceType(instance_types::JS_PLURAL_RULES_TYPE);
+        CheckOneInstanceType(instance_types::JS_RAW_JSON_TYPE);
+        CheckOneInstanceType(instance_types::JS_REG_EXP_TYPE);
+        CheckOneInstanceType(instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_RELATIVE_TIME_FORMAT_TYPE);
+        CheckOneInstanceType(instance_types::JS_SEGMENT_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_SEGMENTER_TYPE);
+        CheckOneInstanceType(instance_types::JS_SEGMENTS_TYPE);
+        CheckOneInstanceType(instance_types::JS_SHADOW_REALM_TYPE);
+        CheckOneInstanceType(instance_types::JS_STRING_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_TEMPORAL_DURATION_TYPE);
+        CheckOneInstanceType(instance_types::JS_TEMPORAL_INSTANT_TYPE);
+        CheckOneInstanceType(instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE);
+        CheckOneInstanceType(instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE);
+        CheckOneInstanceType(instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE);
+        CheckOneInstanceType(instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE);
+        CheckOneInstanceType(instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE);
+        CheckOneInstanceType(instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE);
+        CheckOneInstanceType(instance_types::JS_V8_BREAK_ITERATOR_TYPE);
+        CheckOneInstanceType(instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE);
+        CheckOneInstanceType(instance_types::JS_WEAK_REF_TYPE);
+        CheckOneInstanceType(instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE);
+        CheckOneInstanceType(instance_types::WASM_EXCEPTION_PACKAGE_TYPE);
+        CheckOneInstanceType(instance_types::WASM_GLOBAL_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_INSTANCE_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_MEMORY_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_MODULE_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_SUSPENDING_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_TABLE_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_TAG_OBJECT_TYPE);
+        CheckOneInstanceType(instance_types::WASM_VALUE_OBJECT_TYPE);
     }
 }
 
@@ -805,7 +721,7 @@ impl Object_InstanceTypeListOrder_Test {
                 c"current_type".as_ptr(),
                 c"InstanceType::FIRST_TYPE".as_ptr(),
                 &raw const current_type,
-                &FIRST_TYPE,
+                &instance_types::FIRST_TYPE,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -832,7 +748,7 @@ impl Object_InstanceTypeListOrder_Test {
                 c"current_type".as_ptr(),
                 c"InstanceType::INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(),
                 &raw const current_type,
-                &INTERNALIZED_TWO_BYTE_STRING_TYPE,
+                &instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -852,9 +768,9 @@ impl Object_InstanceTypeListOrder_Test {
                 }
             }
         }
-        current_type = INTERNALIZED_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -926,9 +842,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1000,9 +916,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = INTERNALIZED_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1074,9 +990,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1148,9 +1064,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1222,9 +1138,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1296,9 +1212,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SEQ_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::SEQ_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1370,9 +1286,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = CONS_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::CONS_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1444,9 +1360,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = EXTERNAL_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1518,9 +1434,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SLICED_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::SLICED_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1592,9 +1508,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = THIN_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::THIN_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1666,9 +1582,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SEQ_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::SEQ_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1740,9 +1656,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = CONS_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::CONS_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1814,9 +1730,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = EXTERNAL_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1888,9 +1804,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SLICED_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::SLICED_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -1962,9 +1878,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = THIN_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::THIN_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2036,9 +1952,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2110,9 +2026,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2184,9 +2100,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SHARED_SEQ_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2258,9 +2174,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2332,9 +2248,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SHARED_SEQ_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2406,9 +2322,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2480,9 +2396,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE;
+        current_type = instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2554,9 +2470,9 @@ impl Object_InstanceTypeListOrder_Test {
             }
         }
         prev = current;
-        current_type = SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
+        current_type = instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE;
         current = current_type as i32;
-        if current > LAST_NAME_TYPE as i32 {
+        if current > instance_types::LAST_NAME_TYPE as i32 {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 CmpHelperLE_i32_i32(
@@ -2721,7 +2637,7 @@ impl Object_StructListOrder_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut current = FIRST_STRUCT_TYPE as i32;
+        let mut current = instance_types::FIRST_STRUCT_TYPE as i32;
         let mut prev: i32 = current.wrapping_sub(1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2746,7 +2662,7 @@ impl Object_StructListOrder_Test {
             }
         }
         let mut current_type = current as InstanceType;
-        current_type = PROMISE_FULFILL_REACTION_JOB_TASK_TYPE;
+        current_type = instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2791,7 +2707,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = PROMISE_REJECT_REACTION_JOB_TASK_TYPE;
+        current_type = instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2836,7 +2752,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = ASYNC_RESUME_TASK_TYPE;
+        current_type = instance_types::ASYNC_RESUME_TASK_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2881,7 +2797,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = CALLABLE_TASK_TYPE;
+        current_type = instance_types::CALLABLE_TASK_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2926,7 +2842,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = CALLBACK_TASK_TYPE;
+        current_type = instance_types::CALLBACK_TASK_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -2971,7 +2887,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE;
+        current_type = instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3016,7 +2932,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = ACCESS_CHECK_INFO_TYPE;
+        current_type = instance_types::ACCESS_CHECK_INFO_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3061,7 +2977,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = ACCESSOR_PAIR_TYPE;
+        current_type = instance_types::ACCESSOR_PAIR_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3106,7 +3022,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = ALIASED_ARGUMENTS_ENTRY_TYPE;
+        current_type = instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3151,7 +3067,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = ARRAY_BOILERPLATE_DESCRIPTION_TYPE;
+        current_type = instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3196,7 +3112,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = ASYNC_GENERATOR_REQUEST_TYPE;
+        current_type = instance_types::ASYNC_GENERATOR_REQUEST_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3241,7 +3157,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = BREAK_POINT_TYPE;
+        current_type = instance_types::BREAK_POINT_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3286,7 +3202,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = BREAK_POINT_INFO_TYPE;
+        current_type = instance_types::BREAK_POINT_INFO_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3331,7 +3247,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = BYTECODE_WRAPPER_TYPE;
+        current_type = instance_types::BYTECODE_WRAPPER_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3376,7 +3292,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = CALL_SITE_INFO_TYPE;
+        current_type = instance_types::CALL_SITE_INFO_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3421,7 +3337,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = CLASS_BOILERPLATE_TYPE;
+        current_type = instance_types::CLASS_BOILERPLATE_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3466,7 +3382,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = CLASS_POSITIONS_TYPE;
+        current_type = instance_types::CLASS_POSITIONS_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3511,7 +3427,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = CODE_WRAPPER_TYPE;
+        current_type = instance_types::CODE_WRAPPER_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3556,7 +3472,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = DEBUG_SCRIPT_SCOPE_INFO_TYPE;
+        current_type = instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3601,7 +3517,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = ENUM_CACHE_TYPE;
+        current_type = instance_types::ENUM_CACHE_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3646,7 +3562,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = ERROR_STACK_DATA_TYPE;
+        current_type = instance_types::ERROR_STACK_DATA_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3691,7 +3607,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = FOR_IN_ENUMERATOR_HOLDER_TYPE;
+        current_type = instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3736,7 +3652,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = FUNCTION_TEMPLATE_RARE_DATA_TYPE;
+        current_type = instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3781,7 +3697,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = MODULE_REQUEST_TYPE;
+        current_type = instance_types::MODULE_REQUEST_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3826,7 +3742,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = PROMISE_CAPABILITY_TYPE;
+        current_type = instance_types::PROMISE_CAPABILITY_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3871,7 +3787,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = PROMISE_REACTION_TYPE;
+        current_type = instance_types::PROMISE_REACTION_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3916,7 +3832,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = PROPERTY_DESCRIPTOR_OBJECT_TYPE;
+        current_type = instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -3961,7 +3877,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = PROTOTYPE_INFO_TYPE;
+        current_type = instance_types::PROTOTYPE_INFO_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4006,7 +3922,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = PROTOTYPE_SHARED_CLOSURE_INFO_TYPE;
+        current_type = instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4051,7 +3967,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = REG_EXP_BOILERPLATE_DESCRIPTION_TYPE;
+        current_type = instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4096,7 +4012,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = REG_EXP_DATA_WRAPPER_TYPE;
+        current_type = instance_types::REG_EXP_DATA_WRAPPER_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4141,7 +4057,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = SCRIPT_TYPE;
+        current_type = instance_types::SCRIPT_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4186,7 +4102,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = SCRIPT_OR_MODULE_TYPE;
+        current_type = instance_types::SCRIPT_OR_MODULE_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4231,7 +4147,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE;
+        current_type = instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4276,7 +4192,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = STACK_FRAME_INFO_TYPE;
+        current_type = instance_types::STACK_FRAME_INFO_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4321,7 +4237,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = STACK_TRACE_INFO_TYPE;
+        current_type = instance_types::STACK_TRACE_INFO_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4366,7 +4282,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = TEMPLATE_OBJECT_DESCRIPTION_TYPE;
+        current_type = instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4411,7 +4327,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = TUPLE2_TYPE;
+        current_type = instance_types::TUPLE2_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4456,7 +4372,7 @@ impl Object_StructListOrder_Test {
             }
         }
         prev = current;
-        current_type = WASM_EXCEPTION_TAG_TYPE;
+        current_type = instance_types::WASM_EXCEPTION_TAG_TYPE;
         current = current_type as i32;
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8930,69 +8846,112 @@ impl ObjectTest_ConstructorInstanceTypes_Test {
                 )
                 .op_arrow(),
             );
-            match i {
-                45 /* ARRAY_FUNCTION_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, JS_ARRAY_CONSTRUCTOR_TYPE);
+            match i as Context_Field {
+                Context::ARRAY_FUNCTION_INDEX => {
+                    let _cmp =
+                        CmpEQImpl_InstanceType_InstanceType(instance_type, instance_types::JS_ARRAY_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, V8_Fatal, c"instance_type == JS_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                181 /* REGEXP_FUNCTION_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, JS_REG_EXP_CONSTRUCTOR_TYPE);
+                Context::REGEXP_FUNCTION_INDEX => {
+                    let _cmp =
+                        CmpEQImpl_InstanceType_InstanceType(instance_type, instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, V8_Fatal, c"instance_type == JS_REG_EXP_CONSTRUCTOR_TYPE");
                 }
-                271 /* PROMISE_FUNCTION_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, JS_PROMISE_CONSTRUCTOR_TYPE);
+                Context::PROMISE_FUNCTION_INDEX => {
+                    let _cmp =
+                        CmpEQImpl_InstanceType_InstanceType(instance_type, instance_types::JS_PROMISE_CONSTRUCTOR_TYPE);
                     rt::check!(_cmp, V8_Fatal, c"instance_type == JS_PROMISE_CONSTRUCTOR_TYPE");
                 }
-                14 /* UINT8_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::UINT8_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                15 /* INT8_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::INT8_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                16 /* UINT16_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::UINT16_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                17 /* INT16_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::INT16_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                18 /* UINT32_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::UINT32_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                19 /* INT32_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::INT32_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                20 /* BIGUINT64_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::BIGUINT64_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                21 /* BIGINT64_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::BIGINT64_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                22 /* UINT8_CLAMPED_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::UINT8_CLAMPED_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                23 /* FLOAT32_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::FLOAT32_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                24 /* FLOAT64_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::FLOAT64_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
-                25 /* FLOAT16_ARRAY_FUN_INDEX */ => {
-                    let _cmp = CmpEQImpl_InstanceType_InstanceType(instance_type, FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE);
+                Context::FLOAT16_ARRAY_FUN_INDEX => {
+                    let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                        instance_type,
+                        instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
+                    );
                     rt::check!(_cmp, V8_Fatal, c"instance_type == FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE");
                 }
                 _ => {
-                    rt::check!(IsJSFunction_InstanceType(instance_type), V8_Fatal, c"InstanceTypeChecker::IsJSFunction(instance_type)");
+                    rt::check!(
+                        IsJSFunction_InstanceType(instance_type),
+                        V8_Fatal,
+                        c"InstanceTypeChecker::IsJSFunction(instance_type)"
+                    );
                 }
             }
         }

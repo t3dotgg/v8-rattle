@@ -2752,7 +2752,7 @@ impl builtin_CheckMaglevType_Arguments {
 impl builtin_CheckMaglevType {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
@@ -2832,7 +2832,7 @@ impl builtin_Add {
 
     pub const kFunction: Builtin = builtin::Add;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2905,7 +2905,7 @@ impl builtin_BitwiseAnd {
 
     pub const kFunction: Builtin = builtin::BitwiseAnd;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -2978,7 +2978,7 @@ impl builtin_BitwiseOr {
 
     pub const kFunction: Builtin = builtin::BitwiseOr;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3051,7 +3051,7 @@ impl builtin_BitwiseXor {
 
     pub const kFunction: Builtin = builtin::BitwiseXor;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3124,7 +3124,7 @@ impl builtin_Divide {
 
     pub const kFunction: Builtin = builtin::Divide;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3197,7 +3197,7 @@ impl builtin_Equal {
 
     pub const kFunction: Builtin = builtin::Equal;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3270,7 +3270,7 @@ impl builtin_Exponentiate {
 
     pub const kFunction: Builtin = builtin::Exponentiate;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3343,7 +3343,7 @@ impl builtin_GreaterThan {
 
     pub const kFunction: Builtin = builtin::GreaterThan;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3416,7 +3416,7 @@ impl builtin_GreaterThanOrEqual {
 
     pub const kFunction: Builtin = builtin::GreaterThanOrEqual;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3489,7 +3489,7 @@ impl builtin_LessThan {
 
     pub const kFunction: Builtin = builtin::LessThan;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3562,7 +3562,7 @@ impl builtin_LessThanOrEqual {
 
     pub const kFunction: Builtin = builtin::LessThanOrEqual;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3635,7 +3635,7 @@ impl builtin_Modulus {
 
     pub const kFunction: Builtin = builtin::Modulus;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3708,7 +3708,7 @@ impl builtin_Multiply {
 
     pub const kFunction: Builtin = builtin::Multiply;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3781,7 +3781,7 @@ impl builtin_ShiftLeft {
 
     pub const kFunction: Builtin = builtin::ShiftLeft;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3854,7 +3854,7 @@ impl builtin_ShiftRight {
 
     pub const kFunction: Builtin = builtin::ShiftRight;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -3927,7 +3927,7 @@ impl builtin_ShiftRightLogical {
 
     pub const kFunction: Builtin = builtin::ShiftRightLogical;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -4000,7 +4000,7 @@ impl builtin_StrictEqual {
 
     pub const kFunction: Builtin = builtin::StrictEqual;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -4073,7 +4073,7 @@ impl builtin_Subtract {
 
     pub const kFunction: Builtin = builtin::Subtract;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -4123,7 +4123,7 @@ impl builtin_BitwiseNot {
 
     pub const kFunction: Builtin = builtin::BitwiseNot;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -4173,7 +4173,7 @@ impl builtin_Decrement {
 
     pub const kFunction: Builtin = builtin::Decrement;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -4223,7 +4223,7 @@ impl builtin_Increment {
 
     pub const kFunction: Builtin = builtin::Increment;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -4273,7 +4273,7 @@ impl builtin_Negate {
 
     pub const kFunction: Builtin = builtin::Negate;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 }
 
 #[repr(C)]
@@ -4364,7 +4364,7 @@ impl builtin_DetachContextCell_Arguments {
 impl builtin_DetachContextCell {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 7 },
@@ -4416,7 +4416,7 @@ impl builtin_ToNumber_Arguments {
 impl builtin_ToNumber {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -4468,7 +4468,7 @@ impl builtin_ToNumeric_Arguments {
 impl builtin_ToNumeric {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -4511,7 +4511,7 @@ impl builtin_NonNumberToNumeric_Arguments {
 impl builtin_NonNumberToNumeric {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -4563,7 +4563,7 @@ impl builtin_CopyFastSmiOrObjectElements_Arguments {
 impl builtin_CopyFastSmiOrObjectElements {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 31 },
@@ -4801,7 +4801,7 @@ impl builtin_WeakMapLookupHashIndex_Arguments {
 impl builtin_WeakMapLookupHashIndex {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
@@ -4948,11 +4948,11 @@ impl builtin_GrowFastElements_137 {
 }
 
 impl builtin_GrowFastElements_136 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_GrowFastElements_137 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_GrowFastElements_136 {
@@ -5271,15 +5271,15 @@ impl builtin_NewArgumentsElements_1413 {
 }
 
 impl builtin_NewArgumentsElements_1414 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_NewArgumentsElements_1412 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_NewArgumentsElements_1413 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_NewArgumentsElements_1414 {
@@ -5356,7 +5356,7 @@ impl builtin_Int32ToString {
 
     pub const kFunction: Builtin = builtin::Int32ToString;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 #[repr(C)]
@@ -5406,7 +5406,7 @@ impl builtin_Float64ToString {
 
     pub const kFunction: Builtin = builtin::Float64ToString;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 #[repr(C)]
@@ -5456,7 +5456,7 @@ impl builtin_SmiToString {
 
     pub const kFunction: Builtin = builtin::SmiToString;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 #[repr(C)]
@@ -5506,7 +5506,7 @@ impl builtin_NumberToString {
 
     pub const kFunction: Builtin = builtin::NumberToString;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 #[repr(C)]
@@ -5551,7 +5551,7 @@ impl builtin_ToString_Arguments {
 impl builtin_ToString {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -5603,7 +5603,7 @@ impl builtin_PlainPrimitiveToNumber_Arguments {
 impl builtin_PlainPrimitiveToNumber {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -5678,7 +5678,7 @@ impl builtin_SameValue_Arguments {
 impl builtin_SameValue {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -5753,7 +5753,7 @@ impl builtin_SameValueNumbersOnly_Arguments {
 impl builtin_SameValueNumbersOnly {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
@@ -5928,7 +5928,7 @@ impl builtin_StringEqual_Arguments {
 impl builtin_StringEqual {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // If the strings aren't flat, StringEqual could flatten them, which will
     // allocate new strings.
@@ -6005,7 +6005,7 @@ impl builtin_StringFromCodePointAt_Arguments {
 impl builtin_StringFromCodePointAt {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -6103,7 +6103,7 @@ impl builtin_StringIndexOf_Arguments {
 impl builtin_StringIndexOf {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // StringIndexOf does a ToString on the receiver, which can allocate a new
     // string.
@@ -6252,11 +6252,11 @@ impl builtin_StringComparison_79 {
 }
 
 impl builtin_StringComparison_78 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_StringComparison_79 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_StringComparison_78 {
@@ -6365,7 +6365,7 @@ impl builtin_StringSubstring_Arguments {
 impl builtin_StringSubstring {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -6538,7 +6538,7 @@ impl builtin_StringFastLocaleCompare_Arguments {
 impl builtin_StringFastLocaleCompare {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     // The bailout calls back into JS via String.prototype.localeCompare, so
     // worst-case effects.
@@ -6592,7 +6592,7 @@ impl builtin_StringToNumber_Arguments {
 impl builtin_StringToNumber {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -6644,7 +6644,7 @@ impl builtin_ToBoolean_Arguments {
 impl builtin_ToBoolean {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
@@ -6696,7 +6696,7 @@ impl builtin_ToObject_Arguments {
 impl builtin_ToObject {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -6843,11 +6843,11 @@ impl builtin_CreateFunctionContext_1067 {
 }
 
 impl builtin_CreateFunctionContext_1066 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_CreateFunctionContext_1067 {
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 }
 
 impl builtin_CreateFunctionContext_1066 {
@@ -6985,7 +6985,7 @@ impl builtin_Typeof_Arguments {
 impl builtin_Typeof {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
@@ -7081,7 +7081,7 @@ impl builtin_WasmRefFunc_Arguments {
 impl builtin_WasmRefFunc {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 32 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoThrow };
 
     // TODO(nicohartmann@): Use more precise effects.
     pub const kEffects: OpEffects = OpEffects {
@@ -7203,7 +7203,7 @@ impl builtin_LoadIC_Arguments {
 impl builtin_LoadIC {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -7347,7 +7347,7 @@ impl builtin_LoadSuperIC_Arguments {
 impl builtin_LoadSuperIC {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -10711,7 +10711,7 @@ impl BuiltinCallDescriptor_WasmJSStringEqual {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // If the strings aren't flat, StringEqual could flatten them, which will
     // allocate new strings.
@@ -10734,7 +10734,7 @@ impl BuiltinCallDescriptor_WasmStringCompare {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -10755,7 +10755,7 @@ impl BuiltinCallDescriptor_WasmStringIndexOf {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // StringIndexOf does a ToString on the receiver, which can allocate a new
     // string.
@@ -10799,7 +10799,7 @@ impl BuiltinCallDescriptor_WasmStringAsWtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -10820,7 +10820,7 @@ impl BuiltinCallDescriptor_WasmStringAsWtf16 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -10841,7 +10841,7 @@ impl BuiltinCallDescriptor_WasmAllocateDescriptorStruct {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 48 },
@@ -10862,7 +10862,7 @@ impl BuiltinCallDescriptor_WasmGetOwnProperty {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 32 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoThrow };
 
     // Can allocate a HeapNumber when it encounters a MutableHeapNumber. This
     // won't happen in practice, but can-allocate verification detects it.
@@ -10885,7 +10885,7 @@ impl BuiltinCallDescriptor_WasmRethrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 64 },
@@ -10906,7 +10906,7 @@ impl BuiltinCallDescriptor_WasmThrowRef {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10927,7 +10927,7 @@ impl BuiltinCallDescriptor_WasmMemoryGrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 31 },
@@ -10969,7 +10969,7 @@ impl BuiltinCallDescriptor_WasmStringNewWtf8Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10990,7 +10990,7 @@ impl BuiltinCallDescriptor_WasmStringNewWtf16Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -11011,7 +11011,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Slice {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -11032,7 +11032,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf16Slice {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -11053,7 +11053,7 @@ impl BuiltinCallDescriptor_WasmStringSliceShared {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -11074,7 +11074,7 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf8Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
@@ -11095,7 +11095,7 @@ impl BuiltinCallDescriptor_WasmStringToUtf8Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -11116,7 +11116,7 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf16Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
@@ -11137,7 +11137,7 @@ impl BuiltinCallDescriptor_WasmFloat64ToString {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
@@ -11158,7 +11158,7 @@ impl BuiltinCallDescriptor_WasmIntToString {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -11179,7 +11179,7 @@ impl BuiltinCallDescriptor_WasmStringToDouble {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
@@ -11201,7 +11201,7 @@ impl BuiltinCallDescriptor_WasmAllocateFixedArray {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     // Returns an uninitialized array whose elements are filled by later
     // initializing stores, so the allocation must stay anchored (as for
@@ -11225,7 +11225,7 @@ impl BuiltinCallDescriptor_WasmThrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -11246,7 +11246,7 @@ impl BuiltinCallDescriptor_WasmI32AtomicWait {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11267,7 +11267,7 @@ impl BuiltinCallDescriptor_WasmI64AtomicWait {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11288,7 +11288,7 @@ impl BuiltinCallDescriptor_WasmManagedObjectWait32 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11309,7 +11309,7 @@ impl BuiltinCallDescriptor_WasmManagedObjectWait64 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11330,7 +11330,7 @@ impl BuiltinCallDescriptor_WasmManagedObjectWaitRef {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11351,7 +11351,7 @@ impl BuiltinCallDescriptor_WasmWaitqueueNew {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
@@ -11372,7 +11372,7 @@ impl BuiltinCallDescriptor_WasmFunctionTableGet {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11393,7 +11393,7 @@ impl BuiltinCallDescriptor_WasmTableSetFuncRef {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11414,7 +11414,7 @@ impl BuiltinCallDescriptor_WasmTableSet {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11435,7 +11435,7 @@ impl BuiltinCallDescriptor_WasmTableInit {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11456,7 +11456,7 @@ impl BuiltinCallDescriptor_WasmTableCopy {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11477,7 +11477,7 @@ impl BuiltinCallDescriptor_WasmTableGrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 31 },
@@ -11498,7 +11498,7 @@ impl BuiltinCallDescriptor_WasmTableFill {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11519,7 +11519,7 @@ impl BuiltinCallDescriptor_WasmArrayNewSegment {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -11540,7 +11540,7 @@ impl BuiltinCallDescriptor_WasmArrayInitSegment {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
@@ -11561,7 +11561,7 @@ impl BuiltinCallDescriptor_WasmStringNewWtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -11582,7 +11582,7 @@ impl BuiltinCallDescriptor_WasmStringNewWtf16 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -11603,7 +11603,7 @@ impl BuiltinCallDescriptor_WasmStringFromDataSegment {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     // No "CanReadMemory" because data segments are immutable.
     pub const kEffects: OpEffects = OpEffects {
@@ -11646,7 +11646,7 @@ impl BuiltinCallDescriptor_WasmStringMeasureUtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
@@ -11668,7 +11668,7 @@ impl BuiltinCallDescriptor_WasmStringMeasureWtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
@@ -11690,7 +11690,7 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11711,7 +11711,7 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf16 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11732,7 +11732,7 @@ impl BuiltinCallDescriptor_WasmStringIsUSVSequence {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
@@ -11754,7 +11754,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Advance {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
@@ -11775,7 +11775,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Encode {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11796,7 +11796,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf16Encode {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 64 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoDeopt };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -11859,7 +11859,7 @@ impl BuiltinCallDescriptor_WasmStringAsIter {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
@@ -11880,7 +11880,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterNext {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 23 },
@@ -11901,7 +11901,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterAdvance {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
@@ -11923,7 +11923,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterRewind {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     // Can flatten the string, causing allocation.
     pub const kEffects: OpEffects = OpEffects {
@@ -11945,7 +11945,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterSlice {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 19 },
@@ -11966,7 +11966,7 @@ impl BuiltinCallDescriptor_WasmStringHash {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 112 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kEliminatable };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
@@ -11987,7 +11987,7 @@ impl BuiltinCallDescriptor_ThrowDataViewDetachedError {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -12008,7 +12008,7 @@ impl BuiltinCallDescriptor_ThrowDataViewOutOfBounds {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -12029,7 +12029,7 @@ impl BuiltinCallDescriptor_ThrowDataViewTypeError {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -12050,7 +12050,7 @@ impl BuiltinCallDescriptor_ThrowIndexOfCalledOnNull {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 16 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoWrite };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -12071,7 +12071,7 @@ impl BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 16 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoWrite };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -12092,7 +12092,7 @@ impl BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 16 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoWrite };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -12113,7 +12113,7 @@ impl BuiltinCallDescriptor_WasmPropagateException {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -12134,7 +12134,7 @@ impl BuiltinCallDescriptor_WasmFXResume {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -12155,7 +12155,7 @@ impl BuiltinCallDescriptor_WasmFXResumeThrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -12176,7 +12176,7 @@ impl BuiltinCallDescriptor_WasmFXResumeThrowRef {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -12197,7 +12197,7 @@ impl BuiltinCallDescriptor_WasmFXSuspend {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -12218,7 +12218,7 @@ impl BuiltinCallDescriptor_WasmFXSwitch {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: 0 };
+    pub const kProperties: Flags_Property_u8 = Flags_Property_u8 { mask_: Operator::kNoProperties };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },

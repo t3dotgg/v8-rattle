@@ -5,6 +5,7 @@
 //
 // From src/api/api-inl.h, src/api/api.cc, src/api/api.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_array_buffer::{
@@ -434,7 +435,16 @@ use crate::src::objects::dictionary::{
 };
 use crate::src::objects::elements::ElementsAccessor_vtable;
 use crate::src::objects::elements_kind::{
-    PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, PACKED_SMI_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND,
+    BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, DICTIONARY_ELEMENTS, FAST_SLOPPY_ARGUMENTS_ELEMENTS,
+    FAST_STRING_WRAPPER_ELEMENTS, FLOAT16_ELEMENTS, FLOAT32_ELEMENTS, FLOAT64_ELEMENTS, HOLEY_DOUBLE_ELEMENTS,
+    HOLEY_ELEMENTS, HOLEY_FROZEN_ELEMENTS, HOLEY_NONEXTENSIBLE_ELEMENTS, HOLEY_SEALED_ELEMENTS, HOLEY_SMI_ELEMENTS,
+    INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS, NO_ELEMENTS, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS,
+    PACKED_FROZEN_ELEMENTS, PACKED_NONEXTENSIBLE_ELEMENTS, PACKED_SEALED_ELEMENTS, PACKED_SMI_ELEMENTS,
+    RAB_GSAB_BIGINT64_ELEMENTS, RAB_GSAB_BIGUINT64_ELEMENTS, RAB_GSAB_FLOAT16_ELEMENTS, RAB_GSAB_FLOAT32_ELEMENTS,
+    RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS, RAB_GSAB_INT32_ELEMENTS, RAB_GSAB_INT8_ELEMENTS,
+    RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS, RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS,
+    SLOW_SLOPPY_ARGUMENTS_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND, UINT16_ELEMENTS,
+    UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS, WASM_ARRAY_ELEMENTS,
 };
 use crate::src::objects::embedder_data_array::{EmbedderDataArray, kEmbedderDataArrayMaxLength};
 use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
@@ -465,23 +475,9 @@ use crate::src::objects::heap_object::{
     IsThinString_Tagged_HeapObject, IsWasmMemoryObject, IsWasmModuleObject, IsWasmObject_Tagged_HeapObject,
 };
 use crate::src::objects::instance_type::{
-    BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE, FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE, INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE,
     InstanceType, IsAccessorPair_InstanceType, IsContext_InstanceType, IsCppHeapExternalObject_InstanceType,
     IsJSAPIObjectWithEmbedderSlots_InstanceType, IsJSApiObject_InstanceType, IsJSExternalObject_InstanceType,
     IsJSReceiver_InstanceType, IsSharedFunctionInfo_InstanceType, IsString_InstanceType, IsTemplateInfo_InstanceType,
-    JS_ARRAY_CONSTRUCTOR_TYPE, JS_ARRAY_ITERATOR_PROTOTYPE_TYPE, JS_ARRAY_ITERATOR_TYPE, JS_ARRAY_TYPE,
-    JS_ASYNC_FUNCTION_OBJECT_TYPE, JS_ASYNC_GENERATOR_OBJECT_TYPE, JS_CLASS_CONSTRUCTOR_TYPE, JS_FUNCTION_TYPE,
-    JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE, JS_GENERATOR_OBJECT_TYPE, JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE,
-    JS_ITERATOR_PROTOTYPE_TYPE, JS_MAP_ITERATOR_PROTOTYPE_TYPE, JS_MAP_KEY_ITERATOR_TYPE,
-    JS_MAP_KEY_VALUE_ITERATOR_TYPE, JS_MAP_VALUE_ITERATOR_TYPE, JS_OBJECT_PROTOTYPE_TYPE, JS_OBJECT_TYPE,
-    JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_CONSTRUCTOR_TYPE, JS_PROMISE_PROTOTYPE_TYPE, JS_PROXY_TYPE,
-    JS_REG_EXP_CONSTRUCTOR_TYPE, JS_REG_EXP_PROTOTYPE_TYPE, JS_SET_ITERATOR_PROTOTYPE_TYPE,
-    JS_SET_KEY_VALUE_ITERATOR_TYPE, JS_SET_PROTOTYPE_TYPE, JS_SET_VALUE_ITERATOR_TYPE,
-    JS_STRING_ITERATOR_PROTOTYPE_TYPE, JS_TYPED_ARRAY_PROTOTYPE_TYPE, UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, WASM_ARRAY_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_STRUCT_TYPE, WASM_TAG_OBJECT_TYPE,
 };
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::intl_objects::Intl;
@@ -14518,49 +14514,53 @@ pub unsafe fn RequiresEmbedderSupportToFreeze(obj_type: InstanceType) -> bool {
 
 pub unsafe fn IsJSReceiverSafeToFreeze(obj_type: InstanceType) -> bool {
     match obj_type {
-        JS_OBJECT_TYPE
-        | JS_GLOBAL_OBJECT_TYPE
-        | JS_GLOBAL_PROXY_TYPE
-        | JS_PRIMITIVE_WRAPPER_TYPE
-        | JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE
-        | JS_FUNCTION_TYPE
-        | BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE
-        | JS_ARRAY_CONSTRUCTOR_TYPE
-        | JS_PROMISE_CONSTRUCTOR_TYPE
-        | JS_REG_EXP_CONSTRUCTOR_TYPE
-        | JS_CLASS_CONSTRUCTOR_TYPE
-        | JS_ARRAY_ITERATOR_PROTOTYPE_TYPE
-        | JS_ITERATOR_PROTOTYPE_TYPE
-        | JS_MAP_ITERATOR_PROTOTYPE_TYPE
-        | JS_OBJECT_PROTOTYPE_TYPE
-        | JS_PROMISE_PROTOTYPE_TYPE
-        | JS_REG_EXP_PROTOTYPE_TYPE
-        | JS_SET_ITERATOR_PROTOTYPE_TYPE
-        | JS_SET_PROTOTYPE_TYPE
-        | JS_STRING_ITERATOR_PROTOTYPE_TYPE
-        | JS_TYPED_ARRAY_PROTOTYPE_TYPE
-        | JS_ARRAY_TYPE => true,
-        WASM_ARRAY_TYPE | WASM_CUSTOM_MAP_TYPE | WASM_STRUCT_TYPE | WASM_TAG_OBJECT_TYPE | JS_PROXY_TYPE => true,
-        JS_MAP_KEY_ITERATOR_TYPE
-        | JS_MAP_KEY_VALUE_ITERATOR_TYPE
-        | JS_MAP_VALUE_ITERATOR_TYPE
-        | JS_SET_KEY_VALUE_ITERATOR_TYPE
-        | JS_SET_VALUE_ITERATOR_TYPE
-        | JS_GENERATOR_OBJECT_TYPE
-        | JS_ASYNC_FUNCTION_OBJECT_TYPE
-        | JS_ASYNC_GENERATOR_OBJECT_TYPE
-        | JS_ARRAY_ITERATOR_TYPE => false,
+        instance_types::JS_OBJECT_TYPE
+        | instance_types::JS_GLOBAL_OBJECT_TYPE
+        | instance_types::JS_GLOBAL_PROXY_TYPE
+        | instance_types::JS_PRIMITIVE_WRAPPER_TYPE
+        | instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE
+        | instance_types::JS_FUNCTION_TYPE
+        | instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::JS_ARRAY_CONSTRUCTOR_TYPE
+        | instance_types::JS_PROMISE_CONSTRUCTOR_TYPE
+        | instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE
+        | instance_types::JS_CLASS_CONSTRUCTOR_TYPE
+        | instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE
+        | instance_types::JS_ITERATOR_PROTOTYPE_TYPE
+        | instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE
+        | instance_types::JS_OBJECT_PROTOTYPE_TYPE
+        | instance_types::JS_PROMISE_PROTOTYPE_TYPE
+        | instance_types::JS_REG_EXP_PROTOTYPE_TYPE
+        | instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE
+        | instance_types::JS_SET_PROTOTYPE_TYPE
+        | instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE
+        | instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE
+        | instance_types::JS_ARRAY_TYPE => true,
+        instance_types::WASM_ARRAY_TYPE
+        | instance_types::WASM_CUSTOM_MAP_TYPE
+        | instance_types::WASM_STRUCT_TYPE
+        | instance_types::WASM_TAG_OBJECT_TYPE
+        | instance_types::JS_PROXY_TYPE => true,
+        instance_types::JS_MAP_KEY_ITERATOR_TYPE
+        | instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE
+        | instance_types::JS_MAP_VALUE_ITERATOR_TYPE
+        | instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE
+        | instance_types::JS_SET_VALUE_ITERATOR_TYPE
+        | instance_types::JS_GENERATOR_OBJECT_TYPE
+        | instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE
+        | instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE
+        | instance_types::JS_ARRAY_ITERATOR_TYPE => false,
         _ => {
             // TODO(behamilton): Handle any types that fall through here.
             false
@@ -16595,9 +16595,19 @@ pub unsafe fn FastIterateArray(
     if length == 0 {
         return fast_iterate_result::kFinished;
     }
-    match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) as i32 {
-        0 /* PACKED_SMI_ELEMENTS */ | 2 /* PACKED_ELEMENTS */ | 10 /* PACKED_FROZEN_ELEMENTS */ | 8 /* PACKED_SEALED_ELEMENTS */ | 6 /* PACKED_NONEXTENSIBLE_ELEMENTS */ => {
-            let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug()), isolate);
+    match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) {
+        PACKED_SMI_ELEMENTS
+        | PACKED_ELEMENTS
+        | PACKED_FROZEN_ELEMENTS
+        | PACKED_SEALED_ELEMENTS
+        | PACKED_NONEXTENSIBLE_ELEMENTS => {
+            let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
+                Cast_FixedArray_FixedArrayBase_Tagged(
+                    JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            );
             let for_with_handle_isolate = isolate;
             let mut i: u32 = 0;
             let mut should_exit: bool = i >= length;
@@ -16608,12 +16618,24 @@ pub unsafe fn FastIterateArray(
             } {
                 {
                     let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
-                    while i < length && (i < for_with_handle_limit || {
-                        should_exit = false;
-                        false
-                    }) {
-                        let element = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(TaggedArrayBase_FixedArray_Object::get(elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object, i), isolate);
-                        let result: Array_CallbackResult = rt::known(callback)(i, rt::same_bytes(Utils::ToLocal_DirectHandle_Object(element)), callback_data);
+                    while i < length
+                        && (i < for_with_handle_limit || {
+                            should_exit = false;
+                            false
+                        })
+                    {
+                        let element = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                            TaggedArrayBase_FixedArray_Object::get(
+                                elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                i,
+                            ),
+                            isolate,
+                        );
+                        let result: Array_CallbackResult = rt::known(callback)(
+                            i,
+                            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(element)),
+                            callback_data,
+                        );
                         if result != array_callback_result::kContinue {
                             return result;
                         }
@@ -16624,8 +16646,18 @@ pub unsafe fn FastIterateArray(
             }
             return fast_iterate_result::kFinished;
         }
-        1 /* HOLEY_SMI_ELEMENTS */ | 11 /* HOLEY_FROZEN_ELEMENTS */ | 9 /* HOLEY_SEALED_ELEMENTS */ | 7 /* HOLEY_NONEXTENSIBLE_ELEMENTS */ | 3 /* HOLEY_ELEMENTS */ => {
-            let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug()), isolate);
+        HOLEY_SMI_ELEMENTS
+        | HOLEY_FROZEN_ELEMENTS
+        | HOLEY_SEALED_ELEMENTS
+        | HOLEY_NONEXTENSIBLE_ELEMENTS
+        | HOLEY_ELEMENTS => {
+            let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
+                Cast_FixedArray_FixedArrayBase_Tagged(
+                    JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            );
             let for_with_handle_isolate = isolate;
             let mut i: u32 = 0;
             let mut should_exit: bool = i >= length;
@@ -16636,13 +16668,32 @@ pub unsafe fn FastIterateArray(
             } {
                 {
                     let _loop_scope_2 = rt::scoped(HandleScope::new(for_with_handle_isolate));
-                    while i < length && (i < for_with_handle_limit || {
-                        should_exit = false;
-                        false
-                    }) {
-                        let element = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(TaggedArrayBase_FixedArray_Object::get(elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object, i), isolate);
-                        let mut value: DirectHandle_Object = if IsTheHole(element.op_deref()) { DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)) } else { element };
-                        let result: Array_CallbackResult = rt::known(callback)(i, rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)), callback_data);
+                    while i < length
+                        && (i < for_with_handle_limit || {
+                            should_exit = false;
+                            false
+                        })
+                    {
+                        let element = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                            TaggedArrayBase_FixedArray_Object::get(
+                                elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                i,
+                            ),
+                            isolate,
+                        );
+                        let mut value: DirectHandle_Object = if IsTheHole(element.op_deref()) {
+                            DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(
+                                isolate,
+                            )
+                                as *mut FactoryBase_Factory))
+                        } else {
+                            element
+                        };
+                        let result: Array_CallbackResult = rt::known(callback)(
+                            i,
+                            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)),
+                            callback_data,
+                        );
                         if result != array_callback_result::kContinue {
                             return result;
                         }
@@ -16653,8 +16704,14 @@ pub unsafe fn FastIterateArray(
             }
             return fast_iterate_result::kFinished;
         }
-        5 /* HOLEY_DOUBLE_ELEMENTS */ | 4 /* PACKED_DOUBLE_ELEMENTS */ => {
-            let elements = DirectHandle_FixedDoubleArray::new(Cast_FixedDoubleArray_e8c4(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug()), isolate);
+        HOLEY_DOUBLE_ELEMENTS | PACKED_DOUBLE_ELEMENTS => {
+            let elements = DirectHandle_FixedDoubleArray::new(
+                Cast_FixedDoubleArray_e8c4(
+                    JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            );
             let for_with_handle_isolate = isolate;
             let mut i: u32 = 0;
             let mut should_exit: bool = i >= length;
@@ -16665,19 +16722,32 @@ pub unsafe fn FastIterateArray(
             } {
                 {
                     let _loop_scope_3 = rt::scoped(HandleScope::new(for_with_handle_isolate));
-                    while i < length && (i < for_with_handle_limit || {
-                        should_exit = false;
-                        false
-                    }) {
+                    while i < length
+                        && (i < for_with_handle_limit || {
+                            should_exit = false;
+                            false
+                        })
+                    {
                         let mut value = DirectHandle_Object::new();
                         if FixedDoubleArray::is_the_hole(elements.op_arrow().op_arrow().op_arrow(), i) {
-                            value = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory));
+                            value = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+                                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                            ));
                         } else if FixedDoubleArray::is_undefined(elements.op_arrow().op_arrow().op_arrow(), i) {
-                            value = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory));
+                            value = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+                                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                            ));
                         } else {
-                            value = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, FixedDoubleArray::get_scalar(elements.op_arrow().op_arrow().op_arrow(), i)));
+                            value = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
+                                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                                FixedDoubleArray::get_scalar(elements.op_arrow().op_arrow().op_arrow(), i),
+                            ));
                         }
-                        let result: Array_CallbackResult = rt::known(callback)(i, rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)), callback_data);
+                        let result: Array_CallbackResult = rt::known(callback)(
+                            i,
+                            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)),
+                            callback_data,
+                        );
                         if result != array_callback_result::kContinue {
                             return result;
                         }
@@ -16688,28 +16758,48 @@ pub unsafe fn FastIterateArray(
             }
             return fast_iterate_result::kFinished;
         }
-        12 /* DICTIONARY_ELEMENTS */ => {
+        DICTIONARY_ELEMENTS => {
             let mut sorted = __Cr_vector_Entry_7506d::new();
             let _sorted = rt::guard(&raw mut sorted);
-            let dict = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(JSObject::element_dictionary(array.op_arrow().op_arrow().op_arrow() as *const JSObject), isolate);
+            let dict = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(
+                JSObject::element_dictionary(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                isolate,
+            );
             let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-            __Cr_vector_Entry_7506d::reserve(&raw mut sorted, HashTableBase::NumberOfElements(&raw const (*dict.op_arrow().op_arrow().op_arrow()).base.base.base) as usize);
-            let mut range_1 = HashTableBase::IterateEntries(&raw const (*dict.op_arrow().op_arrow().op_arrow()).base.base.base);
+            __Cr_vector_Entry_7506d::reserve(
+                &raw mut sorted,
+                HashTableBase::NumberOfElements(&raw const (*dict.op_arrow().op_arrow().op_arrow()).base.base.base)
+                    as usize,
+            );
+            let mut range_1 =
+                HashTableBase::IterateEntries(&raw const (*dict.op_arrow().op_arrow().op_arrow()).base.base.base);
             let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
             let end_1 = InternalIndex_Range::end(&raw mut range_1);
             while begin_1.op_ne(end_1) {
                 'next: {
                     let mut i = InternalIndex::op_deref(&raw mut begin_1);
-                    let key = HashTable_NumberDictionary_b611::KeyAt(&raw mut (*dict.op_arrow().op_arrow().op_arrow()).base.base, i);
+                    let key = HashTable_NumberDictionary_b611::KeyAt(
+                        &raw mut (*dict.op_arrow().op_arrow().op_arrow()).base.base,
+                        i,
+                    );
                     if !HashTable_NumberDictionary_b611::IsKey(roots, key) {
                         break 'next;
                     }
-                    let index: u32 = rt::f64_to_u32(crate::src::objects::objects::Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(key, SourceLocation::CurrentIfDebug())));
-                    __Cr_vector_Entry_7506d::push_back(&raw mut sorted, &mut FastIterateArray_Entry { index, entry: i });
+                    let index: u32 = rt::f64_to_u32(crate::src::objects::objects::Object::NumberValue_Tagged_Number(
+                        Cast_Number_Object_Tagged(key, SourceLocation::CurrentIfDebug()),
+                    ));
+                    __Cr_vector_Entry_7506d::push_back(
+                        &raw mut sorted,
+                        &mut FastIterateArray_Entry { index, entry: i },
+                    );
                 }
                 InternalIndex::op_inc(&raw mut begin_1);
             }
-            sort___wrap_iter_Entry_ptr_Lambda(__Cr_vector_Entry_7506d::begin(&raw mut sorted), __Cr_vector_Entry_7506d::end(&raw mut sorted), FastIterateArray_Lambda { _empty: 0 });
+            sort___wrap_iter_Entry_ptr_Lambda(
+                __Cr_vector_Entry_7506d::begin(&raw mut sorted),
+                __Cr_vector_Entry_7506d::end(&raw mut sorted),
+                FastIterateArray_Lambda { _empty: 0 },
+            );
             let for_with_handle_isolate = isolate;
             let mut i: usize = 0;
             let mut should_exit: bool = i >= __Cr_vector_Entry_7506d::size(&raw const sorted);
@@ -16720,13 +16810,26 @@ pub unsafe fn FastIterateArray(
             } {
                 {
                     let _loop_scope_4 = rt::scoped(HandleScope::new(for_with_handle_isolate));
-                    while i < __Cr_vector_Entry_7506d::size(&raw const sorted) && (i < for_with_handle_limit || {
-                        should_exit = false;
-                        false
-                    }) {
-                        let entry: *const FastIterateArray_Entry = __Cr_vector_Entry_7506d::op_index(&raw mut sorted, i);
-                        let mut value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(Dictionary_NumberDictionary_34b2::ValueAt(dict.op_arrow().op_arrow().op_arrow() as *mut Dictionary_NumberDictionary_34b2, (*entry).entry), isolate);
-                        let result: Array_CallbackResult = rt::known(callback)((*entry).index, rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)), callback_data);
+                    while i < __Cr_vector_Entry_7506d::size(&raw const sorted)
+                        && (i < for_with_handle_limit || {
+                            should_exit = false;
+                            false
+                        })
+                    {
+                        let entry: *const FastIterateArray_Entry =
+                            __Cr_vector_Entry_7506d::op_index(&raw mut sorted, i);
+                        let mut value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                            Dictionary_NumberDictionary_34b2::ValueAt(
+                                dict.op_arrow().op_arrow().op_arrow() as *mut Dictionary_NumberDictionary_34b2,
+                                (*entry).entry,
+                            ),
+                            isolate,
+                        );
+                        let result: Array_CallbackResult = rt::known(callback)(
+                            (*entry).index,
+                            rt::same_bytes(Utils::ToLocal_DirectHandle_Object(value)),
+                            callback_data,
+                        );
                         if result != array_callback_result::kContinue {
                             return result;
                         }
@@ -16737,12 +16840,38 @@ pub unsafe fn FastIterateArray(
             }
             return fast_iterate_result::kFinished;
         }
-        42 /* NO_ELEMENTS */ => return fast_iterate_result::kFinished,
-        13 /* FAST_SLOPPY_ARGUMENTS_ELEMENTS */ | 14 /* SLOW_SLOPPY_ARGUMENTS_ELEMENTS */ => {
+        NO_ELEMENTS => return fast_iterate_result::kFinished,
+        FAST_SLOPPY_ARGUMENTS_ELEMENTS | SLOW_SLOPPY_ARGUMENTS_ELEMENTS => {
             // Probably not worth implementing. Take the slow path.
             return fast_iterate_result::kSlowPath;
         }
-        41 /* WASM_ARRAY_ELEMENTS */ | 15 /* FAST_STRING_WRAPPER_ELEMENTS */ | 16 /* SLOW_STRING_WRAPPER_ELEMENTS */ | 17 /* UINT8_ELEMENTS */ | 18 /* INT8_ELEMENTS */ | 19 /* UINT16_ELEMENTS */ | 20 /* INT16_ELEMENTS */ | 21 /* UINT32_ELEMENTS */ | 22 /* INT32_ELEMENTS */ | 23 /* BIGUINT64_ELEMENTS */ | 24 /* BIGINT64_ELEMENTS */ | 25 /* UINT8_CLAMPED_ELEMENTS */ | 26 /* FLOAT32_ELEMENTS */ | 27 /* FLOAT64_ELEMENTS */ | 28 /* FLOAT16_ELEMENTS */ | 29 /* RAB_GSAB_UINT8_ELEMENTS */ | 30 /* RAB_GSAB_INT8_ELEMENTS */ | 31 /* RAB_GSAB_UINT16_ELEMENTS */ | 32 /* RAB_GSAB_INT16_ELEMENTS */ | 33 /* RAB_GSAB_UINT32_ELEMENTS */ | 34 /* RAB_GSAB_INT32_ELEMENTS */ | 35 /* RAB_GSAB_BIGUINT64_ELEMENTS */ | 36 /* RAB_GSAB_BIGINT64_ELEMENTS */ | 37 /* RAB_GSAB_UINT8_CLAMPED_ELEMENTS */ | 38 /* RAB_GSAB_FLOAT32_ELEMENTS */ | 39 /* RAB_GSAB_FLOAT64_ELEMENTS */ | 40 /* RAB_GSAB_FLOAT16_ELEMENTS */ => {
+        WASM_ARRAY_ELEMENTS
+        | FAST_STRING_WRAPPER_ELEMENTS
+        | SLOW_STRING_WRAPPER_ELEMENTS
+        | UINT8_ELEMENTS
+        | INT8_ELEMENTS
+        | UINT16_ELEMENTS
+        | INT16_ELEMENTS
+        | UINT32_ELEMENTS
+        | INT32_ELEMENTS
+        | BIGUINT64_ELEMENTS
+        | BIGINT64_ELEMENTS
+        | UINT8_CLAMPED_ELEMENTS
+        | FLOAT32_ELEMENTS
+        | FLOAT64_ELEMENTS
+        | FLOAT16_ELEMENTS
+        | RAB_GSAB_UINT8_ELEMENTS
+        | RAB_GSAB_INT8_ELEMENTS
+        | RAB_GSAB_UINT16_ELEMENTS
+        | RAB_GSAB_INT16_ELEMENTS
+        | RAB_GSAB_UINT32_ELEMENTS
+        | RAB_GSAB_INT32_ELEMENTS
+        | RAB_GSAB_BIGUINT64_ELEMENTS
+        | RAB_GSAB_BIGINT64_ELEMENTS
+        | RAB_GSAB_UINT8_CLAMPED_ELEMENTS
+        | RAB_GSAB_FLOAT32_ELEMENTS
+        | RAB_GSAB_FLOAT64_ELEMENTS
+        | RAB_GSAB_FLOAT16_ELEMENTS => {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         _ => {}

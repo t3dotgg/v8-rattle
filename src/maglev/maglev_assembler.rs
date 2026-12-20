@@ -5,6 +5,7 @@
 //
 // From src/maglev/maglev-assembler-inl.h, src/maglev/maglev-assembler.cc, src/maglev/maglev-assembler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::PointerCompressionIsEnabled;
 use crate::include::v8_source_location::SourceLocation;
@@ -269,7 +270,6 @@ use crate::src::execution::frame_constants::StandardFrameConstants;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data_fields::{IsolateFieldId, isolate_field_id};
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRoot;
 use crate::src::handles::handles::{
     Handle_BytecodeArray, Handle_FeedbackCell, Handle_FeedbackVector, Handle_FunctionTemplateInfo, Handle_HeapObject,
     Handle_InternalizedString, Handle_Name, Handle_NativeContext, Handle_ObjectBoilerplateDescription,
@@ -340,10 +340,7 @@ use crate::src::objects::contexts::{ContextCell, ContextCell_State};
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{
-    BIGINT_TYPE, FIRST_JS_RECEIVER_TYPE, FIRST_STRING_TYPE, FIXED_ARRAY_TYPE, InstanceType, LAST_STRING_TYPE,
-    SYMBOL_TYPE, WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE,
-};
+use crate::src::objects::instance_type::{InstanceType, LAST_STRING_TYPE};
 use crate::src::objects::instance_type_checker::kStringMapUpperBound;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::map::Map;
@@ -15426,7 +15423,7 @@ impl MaglevAssembler {
         Self::BranchOnObjectTypeInRange(
             this,
             heap_object,
-            FIRST_STRING_TYPE,
+            instance_types::FIRST_STRING_TYPE,
             LAST_STRING_TYPE,
             if_true,
             true_distance,
@@ -15444,7 +15441,7 @@ impl MaglevAssembler {
             Self::AssertObjectTypeInRange(
                 this,
                 string,
-                FIRST_STRING_TYPE,
+                instance_types::FIRST_STRING_TYPE,
                 LAST_STRING_TYPE,
                 abort_reason::kUnexpectedValue,
             );
@@ -15790,7 +15787,7 @@ impl MaglevAssembler {
         Self::CompareInt32AndJumpIf(
             this,
             value,
-            StaticReadOnlyRoot::kTrueValue as i32,
+            crate::static_roots::TrueValue as i32,
             kUnsignedLessThan,
             ZoneLabelRef::op_deref(&raw mut is_false),
             Label::kFar,
@@ -16187,7 +16184,7 @@ impl MaglevAssembler {
                 Self::BranchOnObjectType(
                     this,
                     object,
-                    SYMBOL_TYPE,
+                    instance_types::SYMBOL_TYPE,
                     is_true,
                     true_distance,
                     fallthrough_when_true,
@@ -16222,7 +16219,7 @@ impl MaglevAssembler {
                 Self::BranchOnObjectType(
                     this,
                     object,
-                    BIGINT_TYPE,
+                    instance_types::BIGINT_TYPE,
                     is_true,
                     true_distance,
                     fallthrough_when_true,
@@ -16298,7 +16295,7 @@ impl MaglevAssembler {
                 Self::CompareInstanceTypeAndJumpIf(
                     this,
                     scratch,
-                    FIRST_JS_RECEIVER_TYPE,
+                    instance_types::FIRST_JS_RECEIVER_TYPE,
                     kLessThan,
                     is_false,
                     false_distance,
@@ -16817,8 +16814,19 @@ impl MaglevAssembler {
             let mut ok = Label::new();
             // Allow WeakHomomorphicFixedArray down this FixedArray path since it has
             // the same data start offset.
-            Self::JumpIfObjectType(this, array, WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, &raw mut ok, Label::kNear);
-            Self::AssertObjectType(this, array, FIXED_ARRAY_TYPE, abort_reason::kUnexpectedInstanceType);
+            Self::JumpIfObjectType(
+                this,
+                array,
+                instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE,
+                &raw mut ok,
+                Label::kNear,
+            );
+            Self::AssertObjectType(
+                this,
+                array,
+                instance_types::FIXED_ARRAY_TYPE,
+                abort_reason::kUnexpectedInstanceType,
+            );
             Assembler::bind(this as *mut Assembler, &raw mut ok);
             Self::CompareInt32AndAssert(this, index, 0, kGreaterThanEqual, abort_reason::kUnexpectedNegativeValue);
         }

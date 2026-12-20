@@ -15,7 +15,7 @@ use crate::src::copies::lib::__iterator::wrap_iter::{__wrap_iter_MemoryRange_ptr
 use crate::src::execution::isolate::Isolate_AddCodeMemoryRange_Lambda;
 
 #[inline]
-pub unsafe fn __merge_Lambda_ref_abcc(
+pub unsafe fn __merge_Lambda_ref_fd2f(
     mut __first1: __wrap_iter_MemoryRange_ptr,
     __last1: __wrap_iter_MemoryRange_ptr,
     mut __first2: *mut MemoryRange,
@@ -45,7 +45,7 @@ pub unsafe fn __merge_Lambda_ref_abcc(
 }
 
 #[inline]
-pub unsafe fn merge_af03(
+pub unsafe fn merge_e808(
     __first1: __wrap_iter_MemoryRange_ptr,
     __last1: __wrap_iter_MemoryRange_ptr,
     __first2: *mut MemoryRange,
@@ -53,5 +53,5 @@ pub unsafe fn merge_af03(
     __result: back_insert_iterator_vector_MemoryRange,
     mut __comp: Isolate_AddCodeMemoryRange_Lambda,
 ) -> back_insert_iterator_vector_MemoryRange {
-    __merge_Lambda_ref_abcc(__first1, __last1, __first2, __last2, __result, &raw mut __comp)
+    __merge_Lambda_ref_fd2f(__first1, __last1, __first2, __last2, __result, &raw mut __comp)
 }

@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/inobject-slack-tracking-unittest.cc
 
+use crate::instance_types;
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::{Local_Value, MaybeLocal_Value, v8_Local_Script_c65f6, v8_MaybeLocal_Script_d6e5f};
 use crate::include::v8_message::ScriptOrigin;
@@ -36,11 +37,7 @@ use crate::src::objects::contexts::{Context, ScriptContextTable};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsHeapNumber};
-use crate::src::objects::instance_type::{
-    InstanceType, JS_ARRAY_BUFFER_TYPE, JS_ARRAY_TYPE, JS_DATA_VIEW_TYPE, JS_DATE_TYPE, JS_ERROR_TYPE,
-    JS_FUNCTION_TYPE, JS_MAP_TYPE, JS_OBJECT_TYPE, JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_TYPE, JS_REG_EXP_TYPE,
-    JS_SET_TYPE, JS_TYPED_ARRAY_TYPE, JS_WEAK_MAP_TYPE, JS_WEAK_SET_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
@@ -50,8 +47,9 @@ use crate::src::objects::property_details::Representation;
 use crate::src::objects::scope_info::VariableLookupResult;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_JSObject, Tagged_Object};
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::common::flag_utils::FlagScope_bool;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref, CmpEQImpl_f64_f64};
+use crate::test_::shared::copies::src::base::logging::CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_09ce_712_509ce, __Cr_make_unique_2e20_712_32e20, __Cr_make_unique_54b4_712_154b4,
     __Cr_make_unique_6157_712_36157, __Cr_make_unique_9014_712_09014, __Cr_make_unique_ccac_712_dccac,
@@ -1120,12 +1118,26 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn TestSubclassObjectBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(this, c"A1".as_ptr(), JS_OBJECT_TYPE, c"Object".as_ptr(), c"true".as_ptr(), 0);
-        Self::TestSubclassBuiltin(this, c"A2".as_ptr(), JS_OBJECT_TYPE, c"Object".as_ptr(), c"42".as_ptr(), 0);
+        Self::TestSubclassBuiltin(
+            this,
+            c"A1".as_ptr(),
+            instance_types::JS_OBJECT_TYPE,
+            c"Object".as_ptr(),
+            c"true".as_ptr(),
+            0,
+        );
+        Self::TestSubclassBuiltin(
+            this,
+            c"A2".as_ptr(),
+            instance_types::JS_OBJECT_TYPE,
+            c"Object".as_ptr(),
+            c"42".as_ptr(),
+            0,
+        );
         Self::TestSubclassBuiltin(
             this,
             c"A3".as_ptr(),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             c"Object".as_ptr(),
             c"'some string'".as_ptr(),
             0,
@@ -1137,7 +1149,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A1".as_ptr(),
-            JS_FUNCTION_TYPE,
+            instance_types::JS_FUNCTION_TYPE,
             c"Function".as_ptr(),
             c"'return 153;'".as_ptr(),
             0,
@@ -1145,7 +1157,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A2".as_ptr(),
-            JS_FUNCTION_TYPE,
+            instance_types::JS_FUNCTION_TYPE,
             c"Function".as_ptr(),
             c"'this.a = 44;'".as_ptr(),
             0,
@@ -1157,7 +1169,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A1".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             c"Boolean".as_ptr(),
             c"true".as_ptr(),
             0,
@@ -1165,7 +1177,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A2".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             c"Boolean".as_ptr(),
             c"false".as_ptr(),
             0,
@@ -1178,7 +1190,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A1".as_ptr(),
-            JS_ERROR_TYPE,
+            instance_types::JS_ERROR_TYPE,
             c"Error".as_ptr(),
             c"'err'".as_ptr(),
             first_field,
@@ -1186,7 +1198,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A2".as_ptr(),
-            JS_ERROR_TYPE,
+            instance_types::JS_ERROR_TYPE,
             c"EvalError".as_ptr(),
             c"'err'".as_ptr(),
             first_field,
@@ -1194,7 +1206,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A3".as_ptr(),
-            JS_ERROR_TYPE,
+            instance_types::JS_ERROR_TYPE,
             c"RangeError".as_ptr(),
             c"'err'".as_ptr(),
             first_field,
@@ -1202,7 +1214,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A4".as_ptr(),
-            JS_ERROR_TYPE,
+            instance_types::JS_ERROR_TYPE,
             c"ReferenceError".as_ptr(),
             c"'err'".as_ptr(),
             first_field,
@@ -1210,7 +1222,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A5".as_ptr(),
-            JS_ERROR_TYPE,
+            instance_types::JS_ERROR_TYPE,
             c"SyntaxError".as_ptr(),
             c"'err'".as_ptr(),
             first_field,
@@ -1218,7 +1230,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A6".as_ptr(),
-            JS_ERROR_TYPE,
+            instance_types::JS_ERROR_TYPE,
             c"TypeError".as_ptr(),
             c"'err'".as_ptr(),
             first_field,
@@ -1226,7 +1238,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A7".as_ptr(),
-            JS_ERROR_TYPE,
+            instance_types::JS_ERROR_TYPE,
             c"URIError".as_ptr(),
             c"'err'".as_ptr(),
             first_field,
@@ -1238,7 +1250,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A1".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             c"Number".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1246,7 +1258,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A2".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             c"Number".as_ptr(),
             c"4.2".as_ptr(),
             0,
@@ -1255,7 +1267,14 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn TestSubclassDateBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(this, c"A1".as_ptr(), JS_DATE_TYPE, c"Date".as_ptr(), c"123456789".as_ptr(), 0);
+        Self::TestSubclassBuiltin(
+            this,
+            c"A1".as_ptr(),
+            instance_types::JS_DATE_TYPE,
+            c"Date".as_ptr(),
+            c"123456789".as_ptr(),
+            0,
+        );
     }
 
     #[inline]
@@ -1263,7 +1282,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A1".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             c"String".as_ptr(),
             c"'some string'".as_ptr(),
             0,
@@ -1271,7 +1290,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A2".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE,
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE,
             c"String".as_ptr(),
             rt::EMPTY.as_ptr(),
             0,
@@ -1284,7 +1303,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A1".as_ptr(),
-            JS_REG_EXP_TYPE,
+            instance_types::JS_REG_EXP_TYPE,
             c"RegExp".as_ptr(),
             c"'o(..)h', 'g'".as_ptr(),
             first_field,
@@ -1293,7 +1312,14 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn TestSubclassArrayBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(this, c"A1".as_ptr(), JS_ARRAY_TYPE, c"Array".as_ptr(), c"42".as_ptr(), 0);
+        Self::TestSubclassBuiltin(
+            this,
+            c"A1".as_ptr(),
+            instance_types::JS_ARRAY_TYPE,
+            c"Array".as_ptr(),
+            c"42".as_ptr(),
+            0,
+        );
     }
 
     #[inline]
@@ -1301,7 +1327,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AUint8".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Uint8Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1309,7 +1335,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AInt8".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Int8Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1317,7 +1343,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AUint16".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Uint16Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1325,7 +1351,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AInt16".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Int16Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1333,7 +1359,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AUint32".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Uint32Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1341,7 +1367,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AInt32".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Int32Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1349,7 +1375,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"ABigUint64".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"BigUint64Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1357,7 +1383,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"ABigInt64".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"BigInt64Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1365,7 +1391,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AUint8Clamped".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Uint8ClampedArray".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1373,7 +1399,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AFloat32".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Float32Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1381,7 +1407,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AFloat64".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Float64Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1389,7 +1415,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"AFloat16".as_ptr(),
-            JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
             c"Float16Array".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1398,10 +1424,38 @@ impl InObjectSlackTrackingTest {
 
     #[inline]
     pub unsafe fn TestSubclassCollectionBuiltin(this: *mut Self) {
-        Self::TestSubclassBuiltin(this, c"A1".as_ptr(), JS_SET_TYPE, c"Set".as_ptr(), rt::EMPTY.as_ptr(), 0);
-        Self::TestSubclassBuiltin(this, c"A2".as_ptr(), JS_MAP_TYPE, c"Map".as_ptr(), rt::EMPTY.as_ptr(), 0);
-        Self::TestSubclassBuiltin(this, c"A3".as_ptr(), JS_WEAK_SET_TYPE, c"WeakSet".as_ptr(), rt::EMPTY.as_ptr(), 0);
-        Self::TestSubclassBuiltin(this, c"A4".as_ptr(), JS_WEAK_MAP_TYPE, c"WeakMap".as_ptr(), rt::EMPTY.as_ptr(), 0);
+        Self::TestSubclassBuiltin(
+            this,
+            c"A1".as_ptr(),
+            instance_types::JS_SET_TYPE,
+            c"Set".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            0,
+        );
+        Self::TestSubclassBuiltin(
+            this,
+            c"A2".as_ptr(),
+            instance_types::JS_MAP_TYPE,
+            c"Map".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            0,
+        );
+        Self::TestSubclassBuiltin(
+            this,
+            c"A3".as_ptr(),
+            instance_types::JS_WEAK_SET_TYPE,
+            c"WeakSet".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            0,
+        );
+        Self::TestSubclassBuiltin(
+            this,
+            c"A4".as_ptr(),
+            instance_types::JS_WEAK_MAP_TYPE,
+            c"WeakMap".as_ptr(),
+            rt::EMPTY.as_ptr(),
+            0,
+        );
     }
 
     #[inline]
@@ -1409,7 +1463,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A1".as_ptr(),
-            JS_ARRAY_BUFFER_TYPE,
+            instance_types::JS_ARRAY_BUFFER_TYPE,
             c"ArrayBuffer".as_ptr(),
             c"42".as_ptr(),
             0,
@@ -1417,7 +1471,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A2".as_ptr(),
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
             c"DataView".as_ptr(),
             c"new ArrayBuffer(42)".as_ptr(),
             0,
@@ -1429,7 +1483,7 @@ impl InObjectSlackTrackingTest {
         Self::TestSubclassBuiltin(
             this,
             c"A1".as_ptr(),
-            JS_PROMISE_TYPE,
+            instance_types::JS_PROMISE_TYPE,
             c"Promise".as_ptr(),
             c"function(resolve, reject) { resolve('ok'); }".as_ptr(),
             0,
@@ -6217,7 +6271,7 @@ impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
             v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
         );
         let _cmp = CmpEQImpl_InstanceType_InstanceType(
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             Map::instance_type(initial_map.op_arrow().op_arrow().op_arrow()),
         );
         rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == initial_map->instance_type()");
@@ -6287,7 +6341,7 @@ impl InObjectSlackTrackingTest_SubclassTranspiledClassHierarchy_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"21 == obj->map()->GetInObjectProperties()");
         let _cmp = CmpEQImpl_InstanceType_InstanceType(
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             Map::instance_type(
                 HeapObject::map(&raw const (*obj.op_arrow().op_arrow().op_arrow()).base.base).op_arrow(),
             ),

@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/wasm-lowering-reducer.h
 
+use crate::instance_types;
 use crate::include::v8_internal::kHeapObjectTag;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::tuple::tuple;
@@ -52,7 +53,6 @@ use crate::src::compiler::write_barrier_kind::{WriteBarrierKind, kFullWriteBarri
 use crate::src::copies::lib::__optional::comparison::op_eq_9d3a;
 use crate::src::copies::lib::__optional::optional::optional_AtomicMemoryOrder;
 use crate::src::copies::lib::__utility::pair::{get_0_bool_bool, get_1_bool_bool, pair_bool_bool};
-use crate::src::copies::lib::array::array_u32_1032;
 use crate::src::copies::lib::initializer_list::{initializer_list_V_Any, initializer_list_const_OpIndex};
 use crate::src::copies::lib::tuple::{
     get_0_bool_1102, get_0_bool_V_Object, get_0_bool_V_Object_4c9a, get_0_bool_V_Object_b542, get_0_bool_V_String_,
@@ -64,16 +64,13 @@ use crate::src::copies::lib::tuple::{
 };
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::v8_flags;
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRootsPointerTable;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
 use crate::src::objects::fixed_primitive_array::{FixedUInt32Array, PrimitiveArrayBase_ByteArray_u8};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{
-    FIRST_NONSTRING_TYPE, FIRST_WASM_OBJECT_TYPE, HEAP_NUMBER_TYPE, LAST_WASM_OBJECT_TYPE, WASM_ARRAY_TYPE,
-    WASM_CUSTOM_MAP_TYPE, WASM_CUSTOM_MAP_WRAPPER_TYPE, WASM_STRUCT_TYPE, kConsStringTag, kExternalStringTag,
-    kIsIndirectStringMask, kSeqStringTag, kStringEncodingMask, kStringRepresentationMask, kThinStringTag,
-    kUncachedExternalStringMask,
+    kConsStringTag, kExternalStringTag, kIsIndirectStringMask, kSeqStringTag, kStringEncodingMask,
+    kStringRepresentationMask, kThinStringTag, kUncachedExternalStringMask,
 };
 use crate::src::objects::map::Map;
 use crate::src::objects::smi::Smi;
@@ -301,7 +298,7 @@ impl WasmLoweringReducer_8b4a {
                 &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                 ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_8e3a::UintPtrConstant(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
-                    *array_u32_1032::op_index(StaticReadOnlyRootsPointerTable.p(), index as usize) as usize,
+                    crate::static_roots::AddressOf(index) as usize,
                 )),
             );
             return AssemblerOpInterface_8e3a::TaggedEqual(
@@ -365,7 +362,7 @@ impl WasmLoweringReducer_3ac1 {
                         .base
                         .base
                         .base,
-                    *array_u32_1032::op_index(StaticReadOnlyRootsPointerTable.p(), index as usize) as usize,
+                    crate::static_roots::AddressOf(index) as usize,
                 )),
             );
             return AssemblerOpInterface_3260::TaggedEqual(
@@ -945,7 +942,7 @@ impl WasmLoweringReducer_8b4a {
                 AssemblerOpInterface_8e3a::HasInstanceType(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     object,
-                    HEAP_NUMBER_TYPE,
+                    instance_types::HEAP_NUMBER_TYPE,
                     SharedFlag::base_new_bool_ref_758fd(false),
                 ),
                 branch_hint::kNone,
@@ -959,7 +956,7 @@ impl WasmLoweringReducer_8b4a {
                 AssemblerOpInterface_8e3a::HasInstanceType(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     object,
-                    WASM_CUSTOM_MAP_WRAPPER_TYPE,
+                    instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE,
                     SharedFlag::base_new_bool_ref_758fd(false),
                 ),
                 branch_hint::kNone,
@@ -1304,7 +1301,7 @@ impl WasmLoweringReducer_3ac1 {
                         .base
                         .base,
                     object,
-                    HEAP_NUMBER_TYPE,
+                    instance_types::HEAP_NUMBER_TYPE,
                     SharedFlag::base_new_bool_ref_758fd(false),
                 ),
                 branch_hint::kNone,
@@ -1354,7 +1351,7 @@ impl WasmLoweringReducer_3ac1 {
                         .base
                         .base,
                     object,
-                    WASM_CUSTOM_MAP_WRAPPER_TYPE,
+                    instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE,
                     SharedFlag::base_new_bool_ref_758fd(false),
                 ),
                 branch_hint::kNone,
@@ -2134,7 +2131,7 @@ impl WasmLoweringReducer_8b4a {
                 AssemblerOpInterface_8e3a::HasInstanceType(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     object,
-                    WASM_CUSTOM_MAP_TYPE,
+                    instance_types::WASM_CUSTOM_MAP_TYPE,
                     maybe_shared,
                 ),
                 branch_hint::kNone,
@@ -2457,7 +2454,7 @@ impl WasmLoweringReducer_3ac1 {
                         .base
                         .base,
                     object,
-                    WASM_CUSTOM_MAP_TYPE,
+                    instance_types::WASM_CUSTOM_MAP_TYPE,
                     maybe_shared,
                 ),
                 branch_hint::kNone,
@@ -7198,7 +7195,7 @@ impl WasmLoweringReducer_8b4a {
                 result = AssemblerOpInterface_8e3a::HasInstanceType(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     object,
-                    WASM_ARRAY_TYPE,
+                    instance_types::WASM_ARRAY_TYPE,
                     shared_base,
                 );
                 break 'once;
@@ -7211,7 +7208,7 @@ impl WasmLoweringReducer_8b4a {
                         AssemblerOpInterface_8e3a::HasInstanceType(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                             object,
-                            WASM_STRUCT_TYPE,
+                            instance_types::WASM_STRUCT_TYPE,
                             shared_base,
                         ),
                         branch_hint::kTrue,
@@ -7225,7 +7222,7 @@ impl WasmLoweringReducer_8b4a {
                 result = AssemblerOpInterface_8e3a::HasInstanceType(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     object,
-                    WASM_CUSTOM_MAP_TYPE,
+                    instance_types::WASM_CUSTOM_MAP_TYPE,
                     shared_base,
                 );
                 break 'once;
@@ -7243,7 +7240,7 @@ impl WasmLoweringReducer_8b4a {
                 result = AssemblerOpInterface_8e3a::Uint32LessThan(
                     &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                     ConstOrV_Word32_u32::new_Word32(instance_type),
-                    ConstOrV_Word32_u32::new(FIRST_NONSTRING_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::FIRST_NONSTRING_TYPE as u32),
                 );
                 break 'once;
             }
@@ -7653,7 +7650,7 @@ impl WasmLoweringReducer_3ac1 {
                         .base
                         .base,
                     object,
-                    WASM_ARRAY_TYPE,
+                    instance_types::WASM_ARRAY_TYPE,
                     shared_base,
                 );
                 break 'once;
@@ -7702,7 +7699,7 @@ impl WasmLoweringReducer_3ac1 {
                                 .base
                                 .base,
                             object,
-                            WASM_STRUCT_TYPE,
+                            instance_types::WASM_STRUCT_TYPE,
                             shared_base,
                         ),
                         branch_hint::kTrue,
@@ -7734,7 +7731,7 @@ impl WasmLoweringReducer_3ac1 {
                         .base
                         .base,
                     object,
-                    WASM_CUSTOM_MAP_TYPE,
+                    instance_types::WASM_CUSTOM_MAP_TYPE,
                     shared_base,
                 );
                 break 'once;
@@ -7806,7 +7803,7 @@ impl WasmLoweringReducer_3ac1 {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(instance_type),
-                    ConstOrV_Word32_u32::new(FIRST_NONSTRING_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::FIRST_NONSTRING_TYPE as u32),
                 );
                 break 'once;
             }
@@ -8085,7 +8082,7 @@ impl WasmLoweringReducer_8b4a {
                     ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_8e3a::HasInstanceType(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                         object,
-                        WASM_ARRAY_TYPE,
+                        instance_types::WASM_ARRAY_TYPE,
                         shared_base,
                     )),
                     frame_state,
@@ -8104,7 +8101,7 @@ impl WasmLoweringReducer_8b4a {
                         AssemblerOpInterface_8e3a::HasInstanceType(
                             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                             object,
-                            WASM_STRUCT_TYPE,
+                            instance_types::WASM_STRUCT_TYPE,
                             shared_base,
                         ),
                         branch_hint::kTrue,
@@ -8117,7 +8114,7 @@ impl WasmLoweringReducer_8b4a {
                     ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_8e3a::HasInstanceType(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                         object,
-                        WASM_CUSTOM_MAP_TYPE,
+                        instance_types::WASM_CUSTOM_MAP_TYPE,
                         shared_base,
                     )),
                     frame_state,
@@ -8151,7 +8148,7 @@ impl WasmLoweringReducer_8b4a {
                     ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_8e3a::Uint32LessThan(
                         &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
                         ConstOrV_Word32_u32::new_Word32(instance_type),
-                        ConstOrV_Word32_u32::new(FIRST_NONSTRING_TYPE as u32),
+                        ConstOrV_Word32_u32::new(instance_types::FIRST_NONSTRING_TYPE as u32),
                     )),
                     frame_state,
                     trap_id::kTrapIllegalCast,
@@ -8627,7 +8624,7 @@ impl WasmLoweringReducer_3ac1 {
                             .base
                             .base,
                         object,
-                        WASM_ARRAY_TYPE,
+                        instance_types::WASM_ARRAY_TYPE,
                         shared_base,
                     )),
                     frame_state,
@@ -8682,7 +8679,7 @@ impl WasmLoweringReducer_3ac1 {
                                 .base
                                 .base,
                             object,
-                            WASM_STRUCT_TYPE,
+                            instance_types::WASM_STRUCT_TYPE,
                             shared_base,
                         ),
                         branch_hint::kTrue,
@@ -8731,7 +8728,7 @@ impl WasmLoweringReducer_3ac1 {
                             .base
                             .base,
                         object,
-                        WASM_CUSTOM_MAP_TYPE,
+                        instance_types::WASM_CUSTOM_MAP_TYPE,
                         shared_base,
                     )),
                     frame_state,
@@ -8873,7 +8870,7 @@ impl WasmLoweringReducer_3ac1 {
                             .base
                             .base,
                         ConstOrV_Word32_u32::new_Word32(instance_type),
-                        ConstOrV_Word32_u32::new(FIRST_NONSTRING_TYPE as u32),
+                        ConstOrV_Word32_u32::new(instance_types::FIRST_NONSTRING_TYPE as u32),
                     )),
                     frame_state,
                     trap_id::kTrapIllegalCast,
@@ -9679,7 +9676,7 @@ impl WasmLoweringReducer_8b4a {
         let comparison_value = AssemblerOpInterface_8e3a::Word32Sub(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_8e3a_ControlFlowHelper_IfState);
@@ -9707,7 +9704,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -9734,7 +9733,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -9769,7 +9770,7 @@ impl WasmLoweringReducer_8b4a {
         let comparison_value = AssemblerOpInterface_8e3a::Word32Sub(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_8e3a_ControlFlowHelper_IfState);
@@ -9797,7 +9798,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -9824,7 +9827,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -9859,7 +9864,7 @@ impl WasmLoweringReducer_8b4a {
         let comparison_value = AssemblerOpInterface_8e3a::Word32Sub(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_8e3a_ControlFlowHelper_IfState);
@@ -9887,7 +9892,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -9914,7 +9921,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -9949,7 +9958,7 @@ impl WasmLoweringReducer_8b4a {
         let comparison_value = AssemblerOpInterface_8e3a::Word32Sub(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_8e3a_ControlFlowHelper_IfState);
@@ -9977,7 +9986,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -10004,7 +10015,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -10039,7 +10052,7 @@ impl WasmLoweringReducer_8b4a {
         let comparison_value = AssemblerOpInterface_8e3a::Word32Sub(
             &raw mut (*Self::Asm(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_8e3a_ControlFlowHelper_IfState);
@@ -10067,7 +10080,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -10094,7 +10109,9 @@ impl WasmLoweringReducer_8b4a {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -10167,7 +10184,7 @@ impl WasmLoweringReducer_3ac1 {
                 .base
                 .base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_3260_ControlFlowHelper_IfState);
@@ -10240,7 +10257,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -10276,7 +10295,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -10365,7 +10386,7 @@ impl WasmLoweringReducer_3ac1 {
                 .base
                 .base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_3260_ControlFlowHelper_IfState);
@@ -10438,7 +10459,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -10474,7 +10497,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -10563,7 +10588,7 @@ impl WasmLoweringReducer_3ac1 {
                 .base
                 .base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_3260_ControlFlowHelper_IfState);
@@ -10636,7 +10661,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -10672,7 +10699,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -10761,7 +10790,7 @@ impl WasmLoweringReducer_3ac1 {
                 .base
                 .base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_3260_ControlFlowHelper_IfState);
@@ -10834,7 +10863,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -10870,7 +10901,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,
@@ -10959,7 +10992,7 @@ impl WasmLoweringReducer_3ac1 {
                 .base
                 .base,
             ConstOrV_Word32_u32::new_Word32(instance_type),
-            ConstOrV_Word32_u32::new(FIRST_WASM_OBJECT_TYPE as u32),
+            ConstOrV_Word32_u32::new(instance_types::FIRST_WASM_OBJECT_TYPE as u32),
         );
         {
             let mut state = rt::room!(AssemblerOpInterface_3260_ControlFlowHelper_IfState);
@@ -11032,7 +11065,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new(
-                                    (LAST_WASM_OBJECT_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::LAST_WASM_OBJECT_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                             ),
@@ -11068,7 +11103,9 @@ impl WasmLoweringReducer_3ac1 {
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(comparison_value),
                                 ConstOrV_Word32_u32::new(
-                                    (WASM_CUSTOM_MAP_TYPE as i32 - FIRST_WASM_OBJECT_TYPE as i32) as u32,
+                                    (instance_types::WASM_CUSTOM_MAP_TYPE as i32
+                                        - instance_types::FIRST_WASM_OBJECT_TYPE as i32)
+                                        as u32,
                                 ),
                             ),
                             branch_hint::kTrue,

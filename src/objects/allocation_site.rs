@@ -4,6 +4,7 @@
 //
 // From src/objects/allocation-site-inl.h, src/objects/allocation-site.h
 
+use crate::instance_types;
 use crate::include::v8_internal::{kHeapObjectTag, kHeapObjectTagMask, kNullAddress};
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::bit_field::{BitField_ElementsKind_0_6, BitField_bool_6_1};
@@ -25,7 +26,7 @@ use crate::src::objects::elements_kind::{
     IsHoleyElementsKind, IsMoreGeneralElementsKindTransition, TERMINAL_FAST_ELEMENTS_KIND,
 };
 use crate::src::objects::heap_object::{HeapObject, IsJSArray_Tagged_HeapObject};
-use crate::src::objects::instance_type::{InstanceType, JS_ARRAY_TYPE};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
@@ -165,7 +166,7 @@ impl AllocationSite {
     }
 
     #[inline]
-    pub unsafe fn CanTrack(type_: InstanceType) -> bool { type_ == JS_ARRAY_TYPE }
+    pub unsafe fn CanTrack(type_: InstanceType) -> bool { type_ == instance_types::JS_ARRAY_TYPE }
 
     pub unsafe fn DigestTransitionFeedback_1(
         isolate: *mut Isolate,

@@ -4,6 +4,7 @@
 //
 // From test/unittests/objects/field-type-tracking-unittest.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__math::traits::isnan_f64;
@@ -62,7 +63,6 @@ use crate::src::objects::field_type::FieldType;
 use crate::src::objects::function_kind::function_kind;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsAccessorPair, IsHeapNumber, IsJSObject, IsUninitializedHeapNumber};
-use crate::src::objects::instance_type::JS_ARRAY_TYPE;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
@@ -6260,7 +6260,7 @@ pub unsafe fn TestReconfigureElementsKind_GeneralizeFieldInPlace(
     // Create a map, add required properties to it and initialize expectations.
     let initial_map = Factory::NewContextfulMapForCurrentContext(
         Isolate::factory(isolate),
-        JS_ARRAY_TYPE,
+        instance_types::JS_ARRAY_TYPE,
         JSArray::kHeaderSize,
         PACKED_SMI_ELEMENTS,
         0,

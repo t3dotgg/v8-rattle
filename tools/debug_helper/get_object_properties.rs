@@ -4,6 +4,7 @@
 //
 // From tools/debug_helper/get-object-properties.cc
 
+use crate::instance_types;
 use crate::gen_::tools::debug_helper::heap_constants_gen::{
     FillInUnknownHeapAddresses, FindKnownObjectInOldSpace, FindKnownObjectInReadOnlySpace,
 };
@@ -103,94 +104,7 @@ use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::init::isolate_group::IsolateGroup_BasePageTableEntry;
 use crate::src::objects::code::Code;
 use crate::src::objects::instance_type::{
-    ACCESSOR_INFO_TYPE, ACCESS_CHECK_INFO_TYPE, ALIASED_ARGUMENTS_ENTRY_TYPE, ARRAY_BOILERPLATE_DESCRIPTION_TYPE,
-    ARRAY_LIST_TYPE, ASYNC_GENERATOR_REQUEST_TYPE, ASYNC_RESUME_TASK_TYPE, ATOM_REG_EXP_DATA_TYPE,
-    BREAK_POINT_INFO_TYPE, BREAK_POINT_TYPE, BYTECODE_ARRAY_TYPE, BYTECODE_WRAPPER_TYPE, BYTE_ARRAY_TYPE,
-    CALLABLE_TASK_TYPE, CALLBACK_TASK_TYPE, CALL_SITE_INFO_TYPE, CELL_TYPE, CLASS_BOILERPLATE_TYPE,
-    CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, CONTEXT_CELL_TYPE, COVERAGE_INFO_TYPE, CPP_GCMANAGED_BASE_TYPE,
-    CPP_HEAP_EXTERNAL_OBJECT_TYPE, DEBUG_INFO_TYPE, DEBUG_SCRIPT_SCOPE_INFO_TYPE, DESCRIPTOR_ARRAY_TYPE,
-    DICTIONARY_TEMPLATE_INFO_TYPE, EMBEDDER_DATA_ARRAY_TYPE, ENUM_CACHE_TYPE, ERROR_STACK_DATA_TYPE,
-    FEEDBACK_CELL_TYPE, FEEDBACK_METADATA_TYPE, FEEDBACK_VECTOR_TYPE, FIRST_CONTEXT_TYPE, FIRST_DATA_HANDLER_TYPE,
-    FIRST_EXPOSED_TRUSTED_OBJECT_TYPE, FIRST_FIXED_ARRAY_BASE_TYPE, FIRST_FIXED_ARRAY_TYPE,
-    FIRST_JS_APIOBJECT_WITH_EMBEDDER_SLOTS_TYPE, FIRST_JS_ARRAY_BUFFER_VIEW_TYPE, FIRST_JS_COLLECTION_ITERATOR_TYPE,
-    FIRST_JS_COLLECTION_TYPE, FIRST_JS_CUSTOM_ELEMENTS_OBJECT_TYPE, FIRST_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_TYPE,
-    FIRST_JS_DISPOSABLE_STACK_BASE_TYPE, FIRST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE,
-    FIRST_JS_FUNCTION_TYPE, FIRST_JS_FUNCTION_WITH_PROTOTYPE_TYPE, FIRST_JS_GENERATOR_OBJECT_TYPE,
-    FIRST_JS_ITERATOR_HELPER_SIMPLE_TYPE, FIRST_JS_ITERATOR_HELPER_TYPE, FIRST_JS_ITERATOR_ZIP_HELPER_TYPE,
-    FIRST_JS_MAP_ITERATOR_TYPE, FIRST_JS_MODULE_NAMESPACE_TYPE, FIRST_JS_OBJECT_TYPE,
-    FIRST_JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE, FIRST_JS_RECEIVER_TYPE, FIRST_JS_SET_ITERATOR_TYPE,
-    FIRST_JS_SPECIAL_OBJECT_TYPE, FIRST_JS_TYPED_ARRAY_TYPE, FIRST_JS_WEAK_COLLECTION_TYPE, FIRST_MAP_TYPE,
-    FIRST_MICROTASK_TYPE, FIRST_MODULE_TYPE, FIRST_NAME_TYPE, FIRST_PRIMITIVE_HEAP_OBJECT_TYPE,
-    FIRST_PROMISE_REACTION_JOB_TASK_TYPE, FIRST_REG_EXP_DATA_TYPE, FIRST_SMALL_ORDERED_HASH_TABLE_TYPE,
-    FIRST_STRING_TYPE, FIRST_STRUCT_TYPE, FIRST_TEMPLATE_INFO_TYPE, FIRST_TEMPLATE_INFO_WITH_PROPERTIES_TYPE,
-    FIRST_TRUSTED_FIXED_ARRAY_BASE_TYPE, FIRST_TRUSTED_OBJECT_TYPE, FIRST_TURBOFAN_TYPE_TYPE,
-    FIRST_TURBOSHAFT_FLOAT64_TYPE_TYPE, FIRST_TURBOSHAFT_TYPE_TYPE, FIRST_TURBOSHAFT_WORD32_TYPE_TYPE,
-    FIRST_TURBOSHAFT_WORD64_TYPE_TYPE, FIRST_UNCOMPILED_DATA_TYPE, FIRST_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
-    FIRST_UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, FIRST_WASM_FUNCTION_DATA_TYPE, FIRST_WASM_OBJECT_TYPE,
-    FIRST_WEAK_FIXED_ARRAY_TYPE, FIXED_ARRAY_TYPE, FIXED_DOUBLE_ARRAY_TYPE, FOREIGN_TYPE,
-    FOR_IN_ENUMERATOR_HOLDER_TYPE, FUNCTION_TEMPLATE_INFO_TYPE, FUNCTION_TEMPLATE_RARE_DATA_TYPE, HEAP_NUMBER_TYPE,
-    INTERCEPTOR_INFO_TYPE, INTERPRETER_DATA_TYPE, IR_REG_EXP_DATA_TYPE, InstanceType, JS_ARGUMENTS_OBJECT_TYPE,
-    JS_ARRAY_BUFFER_TYPE, JS_ARRAY_ITERATOR_TYPE, JS_ARRAY_TYPE, JS_ASYNC_DISPOSABLE_STACK_TYPE,
-    JS_ASYNC_FROM_SYNC_ITERATOR_TYPE, JS_ASYNC_FUNCTION_OBJECT_TYPE, JS_ASYNC_GENERATOR_OBJECT_TYPE,
-    JS_BOUND_FUNCTION_TYPE, JS_COLLATOR_TYPE, JS_DATA_VIEW_TYPE, JS_DATE_TIME_FORMAT_TYPE, JS_DATE_TYPE,
-    JS_DEFERRED_MODULE_NAMESPACE_TYPE, JS_DETACHED_TYPED_ARRAY_TYPE, JS_DISPLAY_NAMES_TYPE,
-    JS_DISPOSABLE_STACK_BASE_TYPE, JS_DURATION_FORMAT_TYPE, JS_EXTERNAL_OBJECT_TYPE, JS_FINALIZATION_REGISTRY_TYPE,
-    JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE, JS_FUNCTION_WITH_PROTOTYPE_TYPE, JS_GENERATOR_OBJECT_TYPE,
-    JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE, JS_ITERATOR_CONCAT_HELPER_TYPE, JS_ITERATOR_DROP_HELPER_TYPE,
-    JS_ITERATOR_FILTER_HELPER_TYPE, JS_ITERATOR_FLAT_MAP_HELPER_TYPE, JS_ITERATOR_MAP_HELPER_TYPE,
-    JS_ITERATOR_TAKE_HELPER_TYPE, JS_ITERATOR_ZIP_HELPER_TYPE, JS_ITERATOR_ZIP_KEYED_HELPER_TYPE, JS_LIST_FORMAT_TYPE,
-    JS_LOCALE_TYPE, JS_MAP_TYPE, JS_MESSAGE_OBJECT_TYPE, JS_MODULE_NAMESPACE_TYPE, JS_NUMBER_FORMAT_TYPE,
-    JS_OBJECT_TYPE, JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE, JS_PLURAL_RULES_TYPE, JS_PRIMITIVE_WRAPPER_TYPE,
-    JS_PROMISE_TYPE, JS_PROXY_TYPE, JS_RAB_GSAB_DATA_VIEW_TYPE, JS_RAW_JSON_TYPE, JS_REG_EXP_STRING_ITERATOR_TYPE,
-    JS_REG_EXP_TYPE, JS_RELATIVE_TIME_FORMAT_TYPE, JS_SEGMENTER_TYPE, JS_SEGMENTS_TYPE, JS_SEGMENT_ITERATOR_TYPE,
-    JS_SET_TYPE, JS_SHADOW_REALM_TYPE, JS_STRING_ITERATOR_TYPE, JS_SYNC_DISPOSABLE_STACK_TYPE,
-    JS_TEMPORAL_DURATION_TYPE, JS_TEMPORAL_INSTANT_TYPE, JS_TEMPORAL_PLAIN_DATE_TIME_TYPE, JS_TEMPORAL_PLAIN_DATE_TYPE,
-    JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE, JS_TEMPORAL_PLAIN_TIME_TYPE, JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
-    JS_TEMPORAL_ZONED_DATE_TIME_TYPE, JS_TYPED_ARRAY_TYPE, JS_V8_BREAK_ITERATOR_TYPE, JS_VALID_ITERATOR_WRAPPER_TYPE,
-    JS_WEAK_MAP_TYPE, JS_WEAK_REF_TYPE, JS_WEAK_SET_TYPE, JS_WRAPPED_FUNCTION_TYPE, LAST_CONTEXT_TYPE,
-    LAST_DATA_HANDLER_TYPE, LAST_EXPOSED_TRUSTED_OBJECT_TYPE, LAST_FIXED_ARRAY_BASE_TYPE, LAST_FIXED_ARRAY_TYPE,
-    LAST_JS_APIOBJECT_WITH_EMBEDDER_SLOTS_TYPE, LAST_JS_ARRAY_BUFFER_VIEW_TYPE, LAST_JS_COLLECTION_ITERATOR_TYPE,
-    LAST_JS_COLLECTION_TYPE, LAST_JS_CUSTOM_ELEMENTS_OBJECT_TYPE, LAST_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_TYPE,
-    LAST_JS_DISPOSABLE_STACK_BASE_TYPE, LAST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE,
-    LAST_JS_FUNCTION_TYPE, LAST_JS_FUNCTION_WITH_PROTOTYPE_TYPE, LAST_JS_GENERATOR_OBJECT_TYPE,
-    LAST_JS_ITERATOR_HELPER_SIMPLE_TYPE, LAST_JS_ITERATOR_HELPER_TYPE, LAST_JS_ITERATOR_ZIP_HELPER_TYPE,
-    LAST_JS_MAP_ITERATOR_TYPE, LAST_JS_MODULE_NAMESPACE_TYPE, LAST_JS_OBJECT_TYPE,
-    LAST_JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE, LAST_JS_RECEIVER_TYPE, LAST_JS_SET_ITERATOR_TYPE,
-    LAST_JS_SPECIAL_OBJECT_TYPE, LAST_JS_TYPED_ARRAY_TYPE, LAST_JS_WEAK_COLLECTION_TYPE, LAST_MAP_TYPE,
-    LAST_MICROTASK_TYPE, LAST_MODULE_TYPE, LAST_NAME_TYPE, LAST_PRIMITIVE_HEAP_OBJECT_TYPE,
-    LAST_PROMISE_REACTION_JOB_TASK_TYPE, LAST_REG_EXP_DATA_TYPE, LAST_SMALL_ORDERED_HASH_TABLE_TYPE, LAST_STRING_TYPE,
-    LAST_STRUCT_TYPE, LAST_TEMPLATE_INFO_TYPE, LAST_TEMPLATE_INFO_WITH_PROPERTIES_TYPE,
-    LAST_TRUSTED_FIXED_ARRAY_BASE_TYPE, LAST_TRUSTED_OBJECT_TYPE, LAST_TURBOFAN_TYPE_TYPE,
-    LAST_TURBOSHAFT_FLOAT64_TYPE_TYPE, LAST_TURBOSHAFT_TYPE_TYPE, LAST_TURBOSHAFT_WORD32_TYPE_TYPE,
-    LAST_TURBOSHAFT_WORD64_TYPE_TYPE, LAST_UNCOMPILED_DATA_TYPE, LAST_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
-    LAST_UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, LAST_WASM_FUNCTION_DATA_TYPE, LAST_WASM_OBJECT_TYPE,
-    LAST_WEAK_FIXED_ARRAY_TYPE, MAP_TYPE, MEGA_DOM_HANDLER_TYPE, MODULE_REQUEST_TYPE,
-    OBJECT_BOILERPLATE_DESCRIPTION_TYPE, OBJECT_TEMPLATE_INFO_TYPE, ODDBALL_TYPE,
-    ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE, PREPARSE_DATA_TYPE, PROMISE_CAPABILITY_TYPE,
-    PROMISE_FULFILL_REACTION_JOB_TASK_TYPE, PROMISE_REACTION_TYPE, PROMISE_REJECT_REACTION_JOB_TASK_TYPE,
-    PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE, PROPERTY_ARRAY_TYPE, PROPERTY_CELL_TYPE, PROPERTY_DESCRIPTOR_OBJECT_TYPE,
-    PROTECTED_FIXED_ARRAY_TYPE, PROTECTED_WEAK_FIXED_ARRAY_TYPE, PROTOTYPE_INFO_TYPE,
-    PROTOTYPE_SHARED_CLOSURE_INFO_TYPE, REG_EXP_BOILERPLATE_DESCRIPTION_TYPE, REG_EXP_DATA_TYPE,
-    REG_EXP_DATA_WRAPPER_TYPE, REG_EXP_MATCH_INFO_TYPE, SCOPE_INFO_TYPE, SCRIPT_CONTEXT_TABLE_TYPE,
-    SCRIPT_OR_MODULE_TYPE, SCRIPT_TYPE, SHARED_FUNCTION_INFO_TYPE, SHARED_FUNCTION_INFO_WRAPPER_TYPE,
-    SLOPPY_ARGUMENTS_ELEMENTS_TYPE, SMALL_ORDERED_HASH_MAP_TYPE, SMALL_ORDERED_HASH_SET_TYPE,
-    SMALL_ORDERED_NAME_DICTIONARY_TYPE, SORT_STATE_TYPE, SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE, SOURCE_TEXT_MODULE_TYPE,
-    STACK_FRAME_INFO_TYPE, STACK_TRACE_INFO_TYPE, SWISS_NAME_DICTIONARY_TYPE, SYMBOL_TYPE, SYNTHETIC_MODULE_TYPE,
-    TEMPLATE_OBJECT_DESCRIPTION_TYPE, TRUSTED_BYTE_ARRAY_TYPE, TRUSTED_FIXED_ARRAY_TYPE, TRUSTED_FOREIGN_TYPE,
-    TRUSTED_WEAK_FIXED_ARRAY_TYPE, TURBOFAN_BITSET_TYPE_TYPE, TURBOFAN_HEAP_CONSTANT_TYPE_TYPE,
-    TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE, TURBOFAN_RANGE_TYPE_TYPE, TURBOFAN_UNION_TYPE_TYPE,
-    TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE, TURBOSHAFT_FLOAT64_SET_TYPE_TYPE, TURBOSHAFT_WORD32_RANGE_TYPE_TYPE,
-    TURBOSHAFT_WORD32_SET_TYPE_TYPE, TURBOSHAFT_WORD64_RANGE_TYPE_TYPE, TURBOSHAFT_WORD64_SET_TYPE_TYPE,
-    UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE, UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE,
-    UNINITIALIZED_HEAP_NUMBER_TYPE, WASM_ARRAY_TYPE, WASM_CAPI_FUNCTION_DATA_TYPE, WASM_CONTINUATION_OBJECT_TYPE,
-    WASM_CUSTOM_MAP_TYPE, WASM_CUSTOM_MAP_WRAPPER_TYPE, WASM_EXCEPTION_TAG_TYPE, WASM_EXPORTED_FUNCTION_DATA_TYPE,
-    WASM_FAST_API_CALL_DATA_TYPE, WASM_FUNCTION_DATA_TYPE, WASM_FUNC_REF_TYPE, WASM_GLOBAL_OBJECT_TYPE,
-    WASM_IMPORT_DATA_TYPE, WASM_INSTANCE_OBJECT_TYPE, WASM_INTERNAL_FUNCTION_TYPE, WASM_MEMORY_OBJECT_TYPE,
-    WASM_MODULE_OBJECT_TYPE, WASM_RESUME_DATA_TYPE, WASM_STACK_OBJECT_TYPE, WASM_STRING_VIEW_ITER_TYPE,
-    WASM_STRUCT_TYPE, WASM_SUSPENDER_OBJECT_TYPE, WASM_SUSPENDING_OBJECT_TYPE, WASM_TABLE_OBJECT_TYPE,
-    WASM_TAG_OBJECT_TYPE, WASM_TYPE_INFO_TYPE, WEAK_ARRAY_LIST_TYPE, WEAK_CELL_TYPE, WEAK_FIXED_ARRAY_TYPE,
-    WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, kExternalStringTag, kIsNotStringMask, kStringRepresentationMask, kStringTag,
+    InstanceType, LAST_STRING_TYPE, kExternalStringTag, kIsNotStringMask, kStringRepresentationMask, kStringTag,
     kUncachedExternalStringMask, kUncachedExternalStringTag,
 };
 use crate::src::objects::js_function::JSFunction;
@@ -3008,7 +2922,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
     type_source: TypeCheckResult,
 ) {
     match type_ {
-        SYMBOL_TYPE => {
+        instance_types::SYMBOL_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3018,7 +2932,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        HEAP_NUMBER_TYPE => {
+        instance_types::HEAP_NUMBER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3028,7 +2942,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ODDBALL_TYPE => {
+        instance_types::ODDBALL_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3038,7 +2952,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
+        instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3046,7 +2960,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
+        instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3054,7 +2968,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ASYNC_RESUME_TASK_TYPE => {
+        instance_types::ASYNC_RESUME_TASK_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3064,7 +2978,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CALLABLE_TASK_TYPE => {
+        instance_types::CALLABLE_TASK_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3074,7 +2988,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CALLBACK_TASK_TYPE => {
+        instance_types::CALLBACK_TASK_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3084,7 +2998,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
+        instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3092,7 +3006,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ACCESS_CHECK_INFO_TYPE => {
+        instance_types::ACCESS_CHECK_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3102,7 +3016,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ALIASED_ARGUMENTS_ENTRY_TYPE => {
+        instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3110,7 +3024,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
+        instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3118,7 +3032,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ASYNC_GENERATOR_REQUEST_TYPE => {
+        instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3126,7 +3040,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        BREAK_POINT_TYPE => {
+        instance_types::BREAK_POINT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3136,7 +3050,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        BREAK_POINT_INFO_TYPE => {
+        instance_types::BREAK_POINT_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3146,7 +3060,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        BYTECODE_WRAPPER_TYPE => {
+        instance_types::BYTECODE_WRAPPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3156,7 +3070,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CALL_SITE_INFO_TYPE => {
+        instance_types::CALL_SITE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3166,7 +3080,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CLASS_BOILERPLATE_TYPE => {
+        instance_types::CLASS_BOILERPLATE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3176,7 +3090,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
+        instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3184,7 +3098,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ENUM_CACHE_TYPE => {
+        instance_types::ENUM_CACHE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3194,7 +3108,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ERROR_STACK_DATA_TYPE => {
+        instance_types::ERROR_STACK_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3204,7 +3118,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FEEDBACK_CELL_TYPE => {
+        instance_types::FEEDBACK_CELL_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3214,7 +3128,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FOR_IN_ENUMERATOR_HOLDER_TYPE => {
+        instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3222,7 +3136,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
+        instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3230,7 +3144,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        MODULE_REQUEST_TYPE => {
+        instance_types::MODULE_REQUEST_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3240,7 +3154,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROMISE_CAPABILITY_TYPE => {
+        instance_types::PROMISE_CAPABILITY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3250,7 +3164,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROMISE_REACTION_TYPE => {
+        instance_types::PROMISE_REACTION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3260,7 +3174,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
+        instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3268,7 +3182,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROTOTYPE_INFO_TYPE => {
+        instance_types::PROTOTYPE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3278,7 +3192,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
+        instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3286,7 +3200,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
+        instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3294,7 +3208,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        REG_EXP_DATA_WRAPPER_TYPE => {
+        instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3304,7 +3218,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SCRIPT_TYPE => {
+        instance_types::SCRIPT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3314,7 +3228,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SCRIPT_OR_MODULE_TYPE => {
+        instance_types::SCRIPT_OR_MODULE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3324,7 +3238,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
+        instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3332,7 +3246,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        STACK_FRAME_INFO_TYPE => {
+        instance_types::STACK_FRAME_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3342,7 +3256,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        STACK_TRACE_INFO_TYPE => {
+        instance_types::STACK_TRACE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3352,7 +3266,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
+        instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3360,7 +3274,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_EXCEPTION_TAG_TYPE => {
+        instance_types::WASM_EXCEPTION_TAG_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3370,7 +3284,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
+        instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3378,7 +3292,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
+        instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3386,7 +3300,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ATOM_REG_EXP_DATA_TYPE => {
+        instance_types::ATOM_REG_EXP_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3396,7 +3310,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        IR_REG_EXP_DATA_TYPE => {
+        instance_types::IR_REG_EXP_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3406,7 +3320,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_CAPI_FUNCTION_DATA_TYPE => {
+        instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3414,7 +3328,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_EXPORTED_FUNCTION_DATA_TYPE => {
+        instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3422,7 +3336,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        BYTECODE_ARRAY_TYPE => {
+        instance_types::BYTECODE_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3432,7 +3346,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        DEBUG_INFO_TYPE => {
+        instance_types::DEBUG_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3442,7 +3356,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        INTERPRETER_DATA_TYPE => {
+        instance_types::INTERPRETER_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3452,7 +3366,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_INTERNAL_FUNCTION_TYPE => {
+        instance_types::WASM_INTERNAL_FUNCTION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3460,7 +3374,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_SUSPENDER_OBJECT_TYPE => {
+        instance_types::WASM_SUSPENDER_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3468,7 +3382,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROTECTED_FIXED_ARRAY_TYPE => {
+        instance_types::PROTECTED_FIXED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3476,7 +3390,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
+        instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3484,7 +3398,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TRUSTED_BYTE_ARRAY_TYPE => {
+        instance_types::TRUSTED_BYTE_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3494,7 +3408,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TRUSTED_FIXED_ARRAY_TYPE => {
+        instance_types::TRUSTED_FIXED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3504,7 +3418,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
+        instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3512,7 +3426,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SHARED_FUNCTION_INFO_WRAPPER_TYPE => {
+        instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3520,7 +3434,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TRUSTED_FOREIGN_TYPE => {
+        instance_types::TRUSTED_FOREIGN_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3530,7 +3444,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_IMPORT_DATA_TYPE => {
+        instance_types::WASM_IMPORT_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3540,7 +3454,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_CUSTOM_MAP_TYPE => {
+        instance_types::WASM_CUSTOM_MAP_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3550,7 +3464,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FOREIGN_TYPE => {
+        instance_types::FOREIGN_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3560,7 +3474,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        BYTE_ARRAY_TYPE => {
+        instance_types::BYTE_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3570,7 +3484,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
+        instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3578,7 +3492,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FIXED_DOUBLE_ARRAY_TYPE => {
+        instance_types::FIXED_DOUBLE_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3588,7 +3502,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
+        instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3596,7 +3510,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        REG_EXP_MATCH_INFO_TYPE => {
+        instance_types::REG_EXP_MATCH_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3606,7 +3520,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
+        instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3614,7 +3528,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => {
+        instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3622,7 +3536,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3630,7 +3544,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3638,7 +3552,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3646,7 +3560,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOSHAFT_WORD32_SET_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3654,7 +3568,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3662,7 +3576,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOSHAFT_WORD64_SET_TYPE_TYPE => {
+        instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3670,7 +3584,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOFAN_BITSET_TYPE_TYPE => {
+        instance_types::TURBOFAN_BITSET_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3680,7 +3594,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => {
+        instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3688,7 +3602,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
+        instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3696,7 +3610,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOFAN_RANGE_TYPE_TYPE => {
+        instance_types::TURBOFAN_RANGE_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3706,7 +3620,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        TURBOFAN_UNION_TYPE_TYPE => {
+        instance_types::TURBOFAN_UNION_TYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3716,7 +3630,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SMALL_ORDERED_HASH_MAP_TYPE => {
+        instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3724,7 +3638,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SMALL_ORDERED_HASH_SET_TYPE => {
+        instance_types::SMALL_ORDERED_HASH_SET_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3732,7 +3646,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
+        instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3740,7 +3654,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FUNCTION_TEMPLATE_INFO_TYPE => {
+        instance_types::FUNCTION_TEMPLATE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3748,7 +3662,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        OBJECT_TEMPLATE_INFO_TYPE => {
+        instance_types::OBJECT_TEMPLATE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3758,7 +3672,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        DICTIONARY_TEMPLATE_INFO_TYPE => {
+        instance_types::DICTIONARY_TEMPLATE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3766,7 +3680,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SOURCE_TEXT_MODULE_TYPE => {
+        instance_types::SOURCE_TEXT_MODULE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3776,7 +3690,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SYNTHETIC_MODULE_TYPE => {
+        instance_types::SYNTHETIC_MODULE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3786,7 +3700,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ACCESSOR_INFO_TYPE => {
+        instance_types::ACCESSOR_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3796,7 +3710,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ARRAY_LIST_TYPE => {
+        instance_types::ARRAY_LIST_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3806,7 +3720,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CELL_TYPE => {
+        instance_types::CELL_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3814,7 +3728,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CONTEXT_CELL_TYPE => {
+        instance_types::CONTEXT_CELL_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3824,7 +3738,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        COVERAGE_INFO_TYPE => {
+        instance_types::COVERAGE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3834,7 +3748,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CPP_GCMANAGED_BASE_TYPE => {
+        instance_types::CPP_GCMANAGED_BASE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3844,7 +3758,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        CPP_HEAP_EXTERNAL_OBJECT_TYPE => {
+        instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3852,7 +3766,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        DESCRIPTOR_ARRAY_TYPE => {
+        instance_types::DESCRIPTOR_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3862,7 +3776,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        EMBEDDER_DATA_ARRAY_TYPE => {
+        instance_types::EMBEDDER_DATA_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3872,7 +3786,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FEEDBACK_METADATA_TYPE => {
+        instance_types::FEEDBACK_METADATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3882,7 +3796,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FEEDBACK_VECTOR_TYPE => {
+        instance_types::FEEDBACK_VECTOR_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3892,7 +3806,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        INTERCEPTOR_INFO_TYPE => {
+        instance_types::INTERCEPTOR_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3902,7 +3816,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        MEGA_DOM_HANDLER_TYPE => {
+        instance_types::MEGA_DOM_HANDLER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3912,7 +3826,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
+        instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3920,7 +3834,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PREPARSE_DATA_TYPE => {
+        instance_types::PREPARSE_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3930,7 +3844,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROPERTY_ARRAY_TYPE => {
+        instance_types::PROPERTY_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3940,7 +3854,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        PROPERTY_CELL_TYPE => {
+        instance_types::PROPERTY_CELL_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3950,7 +3864,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SCOPE_INFO_TYPE => {
+        instance_types::SCOPE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3960,7 +3874,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SCRIPT_CONTEXT_TABLE_TYPE => {
+        instance_types::SCRIPT_CONTEXT_TABLE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3970,7 +3884,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SHARED_FUNCTION_INFO_TYPE => {
+        instance_types::SHARED_FUNCTION_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3980,7 +3894,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SORT_STATE_TYPE => {
+        instance_types::SORT_STATE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3990,7 +3904,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        SWISS_NAME_DICTIONARY_TYPE => {
+        instance_types::SWISS_NAME_DICTIONARY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -3998,7 +3912,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        UNINITIALIZED_HEAP_NUMBER_TYPE => {
+        instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4006,7 +3920,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_CONTINUATION_OBJECT_TYPE => {
+        instance_types::WASM_CONTINUATION_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4014,7 +3928,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_FAST_API_CALL_DATA_TYPE => {
+        instance_types::WASM_FAST_API_CALL_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4022,7 +3936,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_FUNC_REF_TYPE => {
+        instance_types::WASM_FUNC_REF_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4032,7 +3946,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_RESUME_DATA_TYPE => {
+        instance_types::WASM_RESUME_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4042,7 +3956,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_STACK_OBJECT_TYPE => {
+        instance_types::WASM_STACK_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4052,7 +3966,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_STRING_VIEW_ITER_TYPE => {
+        instance_types::WASM_STRING_VIEW_ITER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4062,7 +3976,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_TYPE_INFO_TYPE => {
+        instance_types::WASM_TYPE_INFO_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4072,7 +3986,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WEAK_ARRAY_LIST_TYPE => {
+        instance_types::WEAK_ARRAY_LIST_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4082,7 +3996,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WEAK_CELL_TYPE => {
+        instance_types::WEAK_CELL_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4092,7 +4006,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_ARRAY_TYPE => {
+        instance_types::WASM_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4102,7 +4016,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_STRUCT_TYPE => {
+        instance_types::WASM_STRUCT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4112,7 +4026,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_PROXY_TYPE => {
+        instance_types::JS_PROXY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4122,7 +4036,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_DEFERRED_MODULE_NAMESPACE_TYPE => {
+        instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4130,7 +4044,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_GLOBAL_OBJECT_TYPE => {
+        instance_types::JS_GLOBAL_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4140,7 +4054,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_GLOBAL_PROXY_TYPE => {
+        instance_types::JS_GLOBAL_PROXY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4150,7 +4064,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_PRIMITIVE_WRAPPER_TYPE => {
+        instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4160,7 +4074,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_DATA_VIEW_TYPE => {
+        instance_types::JS_DATA_VIEW_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4170,7 +4084,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_RAB_GSAB_DATA_VIEW_TYPE => {
+        instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4180,7 +4094,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_DETACHED_TYPED_ARRAY_TYPE => {
+        instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4188,7 +4102,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ARRAY_BUFFER_TYPE => {
+        instance_types::JS_ARRAY_BUFFER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4198,7 +4112,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE => {
+        instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4206,7 +4120,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_BOUND_FUNCTION_TYPE => {
+        instance_types::JS_BOUND_FUNCTION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4216,7 +4130,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_WRAPPED_FUNCTION_TYPE => {
+        instance_types::JS_WRAPPED_FUNCTION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4226,7 +4140,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ITERATOR_CONCAT_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4234,7 +4148,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ITERATOR_DROP_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_DROP_HELPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4242,7 +4156,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ITERATOR_FILTER_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_FILTER_HELPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4250,7 +4164,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ITERATOR_FLAT_MAP_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4258,7 +4172,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ITERATOR_MAP_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_MAP_HELPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4266,7 +4180,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ITERATOR_TAKE_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_TAKE_HELPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4274,7 +4188,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ITERATOR_ZIP_KEYED_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4282,7 +4196,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ASYNC_DISPOSABLE_STACK_TYPE => {
+        instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4290,7 +4204,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_SYNC_DISPOSABLE_STACK_TYPE => {
+        instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4298,7 +4212,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ASYNC_FUNCTION_OBJECT_TYPE => {
+        instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4306,7 +4220,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ASYNC_GENERATOR_OBJECT_TYPE => {
+        instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4314,7 +4228,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_MAP_TYPE => {
+        instance_types::JS_MAP_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4322,7 +4236,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_SET_TYPE => {
+        instance_types::JS_SET_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4330,7 +4244,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_PROMISE_TYPE => {
+        instance_types::JS_PROMISE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4340,7 +4254,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_WEAK_MAP_TYPE => {
+        instance_types::JS_WEAK_MAP_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4350,7 +4264,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_WEAK_SET_TYPE => {
+        instance_types::JS_WEAK_SET_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4360,7 +4274,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ARGUMENTS_OBJECT_TYPE => {
+        instance_types::JS_ARGUMENTS_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4370,7 +4284,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ARRAY_TYPE => {
+        instance_types::JS_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4380,7 +4294,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ARRAY_ITERATOR_TYPE => {
+        instance_types::JS_ARRAY_ITERATOR_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4390,7 +4304,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ASYNC_FROM_SYNC_ITERATOR_TYPE => {
+        instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4398,7 +4312,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_COLLATOR_TYPE => {
+        instance_types::JS_COLLATOR_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4408,7 +4322,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_DATE_TYPE => {
+        instance_types::JS_DATE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4418,7 +4332,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_DATE_TIME_FORMAT_TYPE => {
+        instance_types::JS_DATE_TIME_FORMAT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4428,7 +4342,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_DISPLAY_NAMES_TYPE => {
+        instance_types::JS_DISPLAY_NAMES_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4438,7 +4352,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_DURATION_FORMAT_TYPE => {
+        instance_types::JS_DURATION_FORMAT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4448,7 +4362,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_EXTERNAL_OBJECT_TYPE => {
+        instance_types::JS_EXTERNAL_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4458,7 +4372,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_FINALIZATION_REGISTRY_TYPE => {
+        instance_types::JS_FINALIZATION_REGISTRY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4466,7 +4380,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_LIST_FORMAT_TYPE => {
+        instance_types::JS_LIST_FORMAT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4476,7 +4390,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_LOCALE_TYPE => {
+        instance_types::JS_LOCALE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4486,7 +4400,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_MESSAGE_OBJECT_TYPE => {
+        instance_types::JS_MESSAGE_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4496,7 +4410,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_NUMBER_FORMAT_TYPE => {
+        instance_types::JS_NUMBER_FORMAT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4506,7 +4420,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_PLURAL_RULES_TYPE => {
+        instance_types::JS_PLURAL_RULES_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4516,7 +4430,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_RAW_JSON_TYPE => {
+        instance_types::JS_RAW_JSON_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4526,7 +4440,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_REG_EXP_TYPE => {
+        instance_types::JS_REG_EXP_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4536,7 +4450,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_REG_EXP_STRING_ITERATOR_TYPE => {
+        instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4544,7 +4458,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_RELATIVE_TIME_FORMAT_TYPE => {
+        instance_types::JS_RELATIVE_TIME_FORMAT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4552,7 +4466,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_SEGMENT_ITERATOR_TYPE => {
+        instance_types::JS_SEGMENT_ITERATOR_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4562,7 +4476,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_SEGMENTER_TYPE => {
+        instance_types::JS_SEGMENTER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4572,7 +4486,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_SEGMENTS_TYPE => {
+        instance_types::JS_SEGMENTS_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4582,7 +4496,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_SHADOW_REALM_TYPE => {
+        instance_types::JS_SHADOW_REALM_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4592,7 +4506,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_STRING_ITERATOR_TYPE => {
+        instance_types::JS_STRING_ITERATOR_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4602,7 +4516,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TEMPORAL_DURATION_TYPE => {
+        instance_types::JS_TEMPORAL_DURATION_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4612,7 +4526,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TEMPORAL_INSTANT_TYPE => {
+        instance_types::JS_TEMPORAL_INSTANT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4622,7 +4536,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TEMPORAL_PLAIN_DATE_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4630,7 +4544,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TEMPORAL_PLAIN_DATE_TIME_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4638,7 +4552,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4646,7 +4560,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TEMPORAL_PLAIN_TIME_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4654,7 +4568,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE => {
+        instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4662,7 +4576,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TEMPORAL_ZONED_DATE_TIME_TYPE => {
+        instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4670,7 +4584,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_V8_BREAK_ITERATOR_TYPE => {
+        instance_types::JS_V8_BREAK_ITERATOR_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4680,7 +4594,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_VALID_ITERATOR_WRAPPER_TYPE => {
+        instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4688,7 +4602,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_WEAK_REF_TYPE => {
+        instance_types::JS_WEAK_REF_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4698,7 +4612,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_CUSTOM_MAP_WRAPPER_TYPE => {
+        instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4706,7 +4620,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_GLOBAL_OBJECT_TYPE => {
+        instance_types::WASM_GLOBAL_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4716,7 +4630,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_INSTANCE_OBJECT_TYPE => {
+        instance_types::WASM_INSTANCE_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4726,7 +4640,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_MEMORY_OBJECT_TYPE => {
+        instance_types::WASM_MEMORY_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4736,7 +4650,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_MODULE_OBJECT_TYPE => {
+        instance_types::WASM_MODULE_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4746,7 +4660,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_SUSPENDING_OBJECT_TYPE => {
+        instance_types::WASM_SUSPENDING_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4754,7 +4668,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_TABLE_OBJECT_TYPE => {
+        instance_types::WASM_TABLE_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4764,7 +4678,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_TAG_OBJECT_TYPE => {
+        instance_types::WASM_TAG_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4774,7 +4688,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
+        instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4782,7 +4696,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
+        instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4790,7 +4704,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        REG_EXP_DATA_TYPE => {
+        instance_types::REG_EXP_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4800,7 +4714,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WASM_FUNCTION_DATA_TYPE => {
+        instance_types::WASM_FUNCTION_DATA_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4810,7 +4724,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        MAP_TYPE => {
+        instance_types::MAP_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4818,7 +4732,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        FIXED_ARRAY_TYPE => {
+        instance_types::FIXED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4828,7 +4742,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        WEAK_FIXED_ARRAY_TYPE => {
+        instance_types::WEAK_FIXED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4838,7 +4752,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_OBJECT_TYPE => {
+        instance_types::JS_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4848,7 +4762,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_MODULE_NAMESPACE_TYPE => {
+        instance_types::JS_MODULE_NAMESPACE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4858,7 +4772,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_TYPED_ARRAY_TYPE => {
+        instance_types::JS_TYPED_ARRAY_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4868,7 +4782,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_FUNCTION_WITH_PROTOTYPE_TYPE => {
+        instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4876,7 +4790,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_ITERATOR_ZIP_HELPER_TYPE => {
+        instance_types::JS_ITERATOR_ZIP_HELPER_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4884,7 +4798,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_DISPOSABLE_STACK_BASE_TYPE => {
+        instance_types::JS_DISPOSABLE_STACK_BASE_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4892,7 +4806,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_GENERATOR_OBJECT_TYPE => {
+        instance_types::JS_GENERATOR_OBJECT_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4902,7 +4816,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 )
             };
         }
-        JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE => {
+        instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE => {
             *ret = {
                 TypedObject::new_TypeCheckResult(
                     type_source,
@@ -4918,7 +4832,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 GetTypedObjectForString(ret, address, type_, type_source);
                 return;
             }
-            if type_ >= FIRST_STRING_TYPE && type_ <= LAST_STRING_TYPE {
+            if type_ >= instance_types::FIRST_STRING_TYPE && type_ <= LAST_STRING_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -4929,7 +4843,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_NAME_TYPE && type_ <= LAST_NAME_TYPE {
+            if type_ >= instance_types::FIRST_NAME_TYPE && type_ <= instance_types::LAST_NAME_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -4940,7 +4854,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_PRIMITIVE_HEAP_OBJECT_TYPE && type_ <= LAST_PRIMITIVE_HEAP_OBJECT_TYPE {
+            if type_ >= instance_types::FIRST_PRIMITIVE_HEAP_OBJECT_TYPE
+                && type_ <= instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -4949,7 +4865,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_PROMISE_REACTION_JOB_TASK_TYPE && type_ <= LAST_PROMISE_REACTION_JOB_TASK_TYPE {
+            if type_ >= instance_types::FIRST_PROMISE_REACTION_JOB_TASK_TYPE
+                && type_ <= instance_types::LAST_PROMISE_REACTION_JOB_TASK_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -4958,7 +4876,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_MICROTASK_TYPE && type_ <= LAST_MICROTASK_TYPE {
+            if type_ >= instance_types::FIRST_MICROTASK_TYPE && type_ <= instance_types::LAST_MICROTASK_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -4969,7 +4887,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_DATA_HANDLER_TYPE && type_ <= LAST_DATA_HANDLER_TYPE {
+            if type_ >= instance_types::FIRST_DATA_HANDLER_TYPE && type_ <= instance_types::LAST_DATA_HANDLER_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -4980,7 +4898,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_STRUCT_TYPE && type_ <= LAST_STRUCT_TYPE {
+            if type_ >= instance_types::FIRST_STRUCT_TYPE && type_ <= instance_types::LAST_STRUCT_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -4991,8 +4909,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE
-                && type_ <= LAST_UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE
+            if type_ >= instance_types::FIRST_UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE
+                && type_ <= instance_types::LAST_UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE
             {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
@@ -5002,8 +4920,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE
-                && type_ <= LAST_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE
+            if type_ >= instance_types::FIRST_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE
+                && type_ <= instance_types::LAST_UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE
             {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
@@ -5013,7 +4931,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_UNCOMPILED_DATA_TYPE && type_ <= LAST_UNCOMPILED_DATA_TYPE {
+            if type_ >= instance_types::FIRST_UNCOMPILED_DATA_TYPE && type_ <= instance_types::LAST_UNCOMPILED_DATA_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5024,7 +4943,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_REG_EXP_DATA_TYPE && type_ <= LAST_REG_EXP_DATA_TYPE {
+            if type_ >= instance_types::FIRST_REG_EXP_DATA_TYPE && type_ <= instance_types::LAST_REG_EXP_DATA_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5035,7 +4954,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_WASM_FUNCTION_DATA_TYPE && type_ <= LAST_WASM_FUNCTION_DATA_TYPE {
+            if type_ >= instance_types::FIRST_WASM_FUNCTION_DATA_TYPE
+                && type_ <= instance_types::LAST_WASM_FUNCTION_DATA_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5046,7 +4967,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_EXPOSED_TRUSTED_OBJECT_TYPE && type_ <= LAST_EXPOSED_TRUSTED_OBJECT_TYPE {
+            if type_ >= instance_types::FIRST_EXPOSED_TRUSTED_OBJECT_TYPE
+                && type_ <= instance_types::LAST_EXPOSED_TRUSTED_OBJECT_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5055,7 +4978,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TRUSTED_FIXED_ARRAY_BASE_TYPE && type_ <= LAST_TRUSTED_FIXED_ARRAY_BASE_TYPE {
+            if type_ >= instance_types::FIRST_TRUSTED_FIXED_ARRAY_BASE_TYPE
+                && type_ <= instance_types::LAST_TRUSTED_FIXED_ARRAY_BASE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5064,7 +4989,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TRUSTED_OBJECT_TYPE && type_ <= LAST_TRUSTED_OBJECT_TYPE {
+            if type_ >= instance_types::FIRST_TRUSTED_OBJECT_TYPE && type_ <= instance_types::LAST_TRUSTED_OBJECT_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5075,7 +5000,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_MAP_TYPE && type_ <= LAST_MAP_TYPE {
+            if type_ >= instance_types::FIRST_MAP_TYPE && type_ <= instance_types::LAST_MAP_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5084,7 +5009,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_FIXED_ARRAY_TYPE && type_ <= LAST_FIXED_ARRAY_TYPE {
+            if type_ >= instance_types::FIRST_FIXED_ARRAY_TYPE && type_ <= instance_types::LAST_FIXED_ARRAY_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5095,7 +5020,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_WEAK_FIXED_ARRAY_TYPE && type_ <= LAST_WEAK_FIXED_ARRAY_TYPE {
+            if type_ >= instance_types::FIRST_WEAK_FIXED_ARRAY_TYPE
+                && type_ <= instance_types::LAST_WEAK_FIXED_ARRAY_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5106,7 +5033,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_FIXED_ARRAY_BASE_TYPE && type_ <= LAST_FIXED_ARRAY_BASE_TYPE {
+            if type_ >= instance_types::FIRST_FIXED_ARRAY_BASE_TYPE
+                && type_ <= instance_types::LAST_FIXED_ARRAY_BASE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5117,7 +5046,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_CONTEXT_TYPE && type_ <= LAST_CONTEXT_TYPE {
+            if type_ >= instance_types::FIRST_CONTEXT_TYPE && type_ <= instance_types::LAST_CONTEXT_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5128,7 +5057,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TURBOSHAFT_FLOAT64_TYPE_TYPE && type_ <= LAST_TURBOSHAFT_FLOAT64_TYPE_TYPE {
+            if type_ >= instance_types::FIRST_TURBOSHAFT_FLOAT64_TYPE_TYPE
+                && type_ <= instance_types::LAST_TURBOSHAFT_FLOAT64_TYPE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5137,7 +5068,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TURBOSHAFT_WORD32_TYPE_TYPE && type_ <= LAST_TURBOSHAFT_WORD32_TYPE_TYPE {
+            if type_ >= instance_types::FIRST_TURBOSHAFT_WORD32_TYPE_TYPE
+                && type_ <= instance_types::LAST_TURBOSHAFT_WORD32_TYPE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5146,7 +5079,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TURBOSHAFT_WORD64_TYPE_TYPE && type_ <= LAST_TURBOSHAFT_WORD64_TYPE_TYPE {
+            if type_ >= instance_types::FIRST_TURBOSHAFT_WORD64_TYPE_TYPE
+                && type_ <= instance_types::LAST_TURBOSHAFT_WORD64_TYPE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5155,7 +5090,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TURBOSHAFT_TYPE_TYPE && type_ <= LAST_TURBOSHAFT_TYPE_TYPE {
+            if type_ >= instance_types::FIRST_TURBOSHAFT_TYPE_TYPE && type_ <= instance_types::LAST_TURBOSHAFT_TYPE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5166,7 +5102,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TURBOFAN_TYPE_TYPE && type_ <= LAST_TURBOFAN_TYPE_TYPE {
+            if type_ >= instance_types::FIRST_TURBOFAN_TYPE_TYPE && type_ <= instance_types::LAST_TURBOFAN_TYPE_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5177,7 +5113,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_SMALL_ORDERED_HASH_TABLE_TYPE && type_ <= LAST_SMALL_ORDERED_HASH_TABLE_TYPE {
+            if type_ >= instance_types::FIRST_SMALL_ORDERED_HASH_TABLE_TYPE
+                && type_ <= instance_types::LAST_SMALL_ORDERED_HASH_TABLE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5186,7 +5124,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TEMPLATE_INFO_WITH_PROPERTIES_TYPE && type_ <= LAST_TEMPLATE_INFO_WITH_PROPERTIES_TYPE {
+            if type_ >= instance_types::FIRST_TEMPLATE_INFO_WITH_PROPERTIES_TYPE
+                && type_ <= instance_types::LAST_TEMPLATE_INFO_WITH_PROPERTIES_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5195,7 +5135,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_TEMPLATE_INFO_TYPE && type_ <= LAST_TEMPLATE_INFO_TYPE {
+            if type_ >= instance_types::FIRST_TEMPLATE_INFO_TYPE && type_ <= instance_types::LAST_TEMPLATE_INFO_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5206,7 +5146,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_MODULE_TYPE && type_ <= LAST_MODULE_TYPE {
+            if type_ >= instance_types::FIRST_MODULE_TYPE && type_ <= instance_types::LAST_MODULE_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5217,7 +5157,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_WASM_OBJECT_TYPE && type_ <= LAST_WASM_OBJECT_TYPE {
+            if type_ >= instance_types::FIRST_WASM_OBJECT_TYPE && type_ <= instance_types::LAST_WASM_OBJECT_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5228,7 +5168,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_MODULE_NAMESPACE_TYPE && type_ <= LAST_JS_MODULE_NAMESPACE_TYPE {
+            if type_ >= instance_types::FIRST_JS_MODULE_NAMESPACE_TYPE
+                && type_ <= instance_types::LAST_JS_MODULE_NAMESPACE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5239,7 +5181,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_SPECIAL_OBJECT_TYPE && type_ <= LAST_JS_SPECIAL_OBJECT_TYPE {
+            if type_ >= instance_types::FIRST_JS_SPECIAL_OBJECT_TYPE
+                && type_ <= instance_types::LAST_JS_SPECIAL_OBJECT_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5250,7 +5194,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_CUSTOM_ELEMENTS_OBJECT_TYPE && type_ <= LAST_JS_CUSTOM_ELEMENTS_OBJECT_TYPE {
+            if type_ >= instance_types::FIRST_JS_CUSTOM_ELEMENTS_OBJECT_TYPE
+                && type_ <= instance_types::LAST_JS_CUSTOM_ELEMENTS_OBJECT_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5259,8 +5205,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_TYPE
-                && type_ <= LAST_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_TYPE
+            if type_ >= instance_types::FIRST_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_TYPE
+                && type_ <= instance_types::LAST_JS_DATA_VIEW_OR_RAB_GSAB_DATA_VIEW_TYPE
             {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
@@ -5270,7 +5216,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_TYPED_ARRAY_TYPE && type_ <= LAST_JS_TYPED_ARRAY_TYPE {
+            if type_ >= instance_types::FIRST_JS_TYPED_ARRAY_TYPE && type_ <= instance_types::LAST_JS_TYPED_ARRAY_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5281,7 +5227,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_ARRAY_BUFFER_VIEW_TYPE && type_ <= LAST_JS_ARRAY_BUFFER_VIEW_TYPE {
+            if type_ >= instance_types::FIRST_JS_ARRAY_BUFFER_VIEW_TYPE
+                && type_ <= instance_types::LAST_JS_ARRAY_BUFFER_VIEW_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5292,8 +5240,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_APIOBJECT_WITH_EMBEDDER_SLOTS_TYPE
-                && type_ <= LAST_JS_APIOBJECT_WITH_EMBEDDER_SLOTS_TYPE
+            if type_ >= instance_types::FIRST_JS_APIOBJECT_WITH_EMBEDDER_SLOTS_TYPE
+                && type_ <= instance_types::LAST_JS_APIOBJECT_WITH_EMBEDDER_SLOTS_TYPE
             {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
@@ -5303,7 +5251,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_FUNCTION_WITH_PROTOTYPE_TYPE && type_ <= LAST_JS_FUNCTION_WITH_PROTOTYPE_TYPE {
+            if type_ >= instance_types::FIRST_JS_FUNCTION_WITH_PROTOTYPE_TYPE
+                && type_ <= instance_types::LAST_JS_FUNCTION_WITH_PROTOTYPE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5312,7 +5262,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_FUNCTION_TYPE && type_ <= LAST_JS_FUNCTION_TYPE {
+            if type_ >= instance_types::FIRST_JS_FUNCTION_TYPE && type_ <= instance_types::LAST_JS_FUNCTION_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5323,8 +5273,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE
-                && type_ <= LAST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE
+            if type_ >= instance_types::FIRST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE
+                && type_ <= instance_types::LAST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE
             {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
@@ -5334,7 +5284,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_ITERATOR_HELPER_SIMPLE_TYPE && type_ <= LAST_JS_ITERATOR_HELPER_SIMPLE_TYPE {
+            if type_ >= instance_types::FIRST_JS_ITERATOR_HELPER_SIMPLE_TYPE
+                && type_ <= instance_types::LAST_JS_ITERATOR_HELPER_SIMPLE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5343,7 +5295,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_ITERATOR_ZIP_HELPER_TYPE && type_ <= LAST_JS_ITERATOR_ZIP_HELPER_TYPE {
+            if type_ >= instance_types::FIRST_JS_ITERATOR_ZIP_HELPER_TYPE
+                && type_ <= instance_types::LAST_JS_ITERATOR_ZIP_HELPER_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5352,7 +5306,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_ITERATOR_HELPER_TYPE && type_ <= LAST_JS_ITERATOR_HELPER_TYPE {
+            if type_ >= instance_types::FIRST_JS_ITERATOR_HELPER_TYPE
+                && type_ <= instance_types::LAST_JS_ITERATOR_HELPER_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5363,7 +5319,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_MAP_ITERATOR_TYPE && type_ <= LAST_JS_MAP_ITERATOR_TYPE {
+            if type_ >= instance_types::FIRST_JS_MAP_ITERATOR_TYPE && type_ <= instance_types::LAST_JS_MAP_ITERATOR_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5374,7 +5331,8 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_SET_ITERATOR_TYPE && type_ <= LAST_JS_SET_ITERATOR_TYPE {
+            if type_ >= instance_types::FIRST_JS_SET_ITERATOR_TYPE && type_ <= instance_types::LAST_JS_SET_ITERATOR_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5385,7 +5343,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_COLLECTION_ITERATOR_TYPE && type_ <= LAST_JS_COLLECTION_ITERATOR_TYPE {
+            if type_ >= instance_types::FIRST_JS_COLLECTION_ITERATOR_TYPE
+                && type_ <= instance_types::LAST_JS_COLLECTION_ITERATOR_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5394,7 +5354,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_DISPOSABLE_STACK_BASE_TYPE && type_ <= LAST_JS_DISPOSABLE_STACK_BASE_TYPE {
+            if type_ >= instance_types::FIRST_JS_DISPOSABLE_STACK_BASE_TYPE
+                && type_ <= instance_types::LAST_JS_DISPOSABLE_STACK_BASE_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5403,7 +5365,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_GENERATOR_OBJECT_TYPE && type_ <= LAST_JS_GENERATOR_OBJECT_TYPE {
+            if type_ >= instance_types::FIRST_JS_GENERATOR_OBJECT_TYPE
+                && type_ <= instance_types::LAST_JS_GENERATOR_OBJECT_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5414,7 +5378,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_COLLECTION_TYPE && type_ <= LAST_JS_COLLECTION_TYPE {
+            if type_ >= instance_types::FIRST_JS_COLLECTION_TYPE && type_ <= instance_types::LAST_JS_COLLECTION_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5425,7 +5389,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE && type_ <= LAST_JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE {
+            if type_ >= instance_types::FIRST_JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE
+                && type_ <= instance_types::LAST_JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5434,7 +5400,9 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_WEAK_COLLECTION_TYPE && type_ <= LAST_JS_WEAK_COLLECTION_TYPE {
+            if type_ >= instance_types::FIRST_JS_WEAK_COLLECTION_TYPE
+                && type_ <= instance_types::LAST_JS_WEAK_COLLECTION_TYPE
+            {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5445,7 +5413,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_OBJECT_TYPE && type_ <= LAST_JS_OBJECT_TYPE {
+            if type_ >= instance_types::FIRST_JS_OBJECT_TYPE && type_ <= instance_types::LAST_JS_OBJECT_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -5456,7 +5424,7 @@ pub unsafe fn GetTypedObjectByInstanceType(
                 };
                 return;
             }
-            if type_ >= FIRST_JS_RECEIVER_TYPE && type_ <= LAST_JS_RECEIVER_TYPE {
+            if type_ >= instance_types::FIRST_JS_RECEIVER_TYPE && type_ <= instance_types::LAST_JS_RECEIVER_TYPE {
                 *ret = {
                     TypedObject::new_TypeCheckResult(
                         type_source,
@@ -8597,7 +8565,7 @@ pub unsafe fn GetStackFrame(
                     if script_ptr.validity == memory_access_result::kOk {
                         // Make sure script_ptr is script.
                         let address = script_ptr.value;
-                        if IsTypedHeapObjectInstanceTypeOf(address, memory_accessor, SCRIPT_TYPE) {
+                        if IsTypedHeapObjectInstanceTypeOf(address, memory_accessor, instance_types::SCRIPT_TYPE) {
                             let script = TqScript::new(script_ptr.value);
                             vector_unique_ptr_ObjectProperty::push_back(
                                 &raw mut props,
@@ -8632,7 +8600,11 @@ pub unsafe fn GetStackFrame(
                     if name_or_scope_info_ptr.validity == memory_access_result::kOk {
                         let scope_info_address = name_or_scope_info_ptr.value;
                         // Make sure name_or_scope_info_ptr is scope info.
-                        if IsTypedHeapObjectInstanceTypeOf(scope_info_address, memory_accessor, SCOPE_INFO_TYPE) {
+                        if IsTypedHeapObjectInstanceTypeOf(
+                            scope_info_address,
+                            memory_accessor,
+                            instance_types::SCOPE_INFO_TYPE,
+                        ) {
                             let scope_info = TqScopeInfo::new(scope_info_address);
                             // Torque only models the fixed ScopeInfo header; locate the tail
                             // sections by hand, mirroring the offset accessors in

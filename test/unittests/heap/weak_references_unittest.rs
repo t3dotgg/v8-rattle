@@ -4,6 +4,7 @@
 //
 // From test/unittests/heap/weak-references-unittest.cc
 
+use crate::instance_types;
 use crate::include::v8_persistent_handle::Global_Value;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator_i8;
@@ -46,7 +47,6 @@ use crate::src::objects::heap_object::{
     IsCode_Tagged_HeapObject, IsFixedArray_Tagged_HeapObject, IsWeakArrayList_Tagged_HeapObject,
     IsWeakFixedArray_Tagged_HeapObject,
 };
-use crate::src::objects::instance_type::JS_OBJECT_TYPE;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::maybe_object::kClearedWeakValue;
 use crate::src::objects::object_predicates::IsSmi_0_usize;
@@ -3381,7 +3381,7 @@ impl WeakReferencesTest_PrototypeUsersBasic_Test {
         let mut index: i32 = -1;
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3409,7 +3409,7 @@ impl WeakReferencesTest_PrototypeUsersBasic_Test {
         while !WeakArrayList::IsFull(array.op_arrow().op_arrow()) {
             let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,
@@ -3433,7 +3433,7 @@ impl WeakReferencesTest_PrototypeUsersBasic_Test {
         // The next addition will fill the empty slot.
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3450,7 +3450,7 @@ impl WeakReferencesTest_PrototypeUsersBasic_Test {
         // The next addition will make the array grow again.
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3483,7 +3483,7 @@ impl WeakReferencesTest_PrototypeUsersBasic_Test {
         while !WeakArrayList::IsFull(array.op_arrow().op_arrow()) {
             let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,
@@ -3507,7 +3507,7 @@ impl WeakReferencesTest_PrototypeUsersBasic_Test {
         // Make sure we use the empty slots in (reverse) order.
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3523,7 +3523,7 @@ impl WeakReferencesTest_PrototypeUsersBasic_Test {
         rt::check!(_cmp, V8_Fatal, c"index == empty_index2");
         let map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3673,7 +3673,7 @@ impl WeakReferencesTest_PrototypeUsersCompacted_Test {
         let mut index: i32 = -1;
         let map_cleared_by_user = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3689,7 +3689,7 @@ impl WeakReferencesTest_PrototypeUsersCompacted_Test {
         rt::check!(_cmp, V8_Fatal, c"index == 1");
         let live_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
             WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-            JS_OBJECT_TYPE,
+            instance_types::JS_OBJECT_TYPE,
             JSObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3709,7 +3709,7 @@ impl WeakReferencesTest_PrototypeUsersCompacted_Test {
             let _inner_scope = rt::guard(&raw mut inner_scope);
             let soon_dead_map = DirectHandle_Map::new_Map(Factory::NewContextfulMapForCurrentContext(
                 WithInternalIsolateMixin_091f::factory(this as *const WithInternalIsolateMixin_091f),
-                JS_OBJECT_TYPE,
+                instance_types::JS_OBJECT_TYPE,
                 JSObject::kHeaderSize,
                 TERMINAL_FAST_ELEMENTS_KIND,
                 0,

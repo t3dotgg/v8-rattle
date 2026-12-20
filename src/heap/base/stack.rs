@@ -51,7 +51,7 @@ use crate::src::heap::local_heap::{
     internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_4f1fe,
     internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_62028,
     internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_71b94,
-    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cedb0,
+    internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b83ff,
     internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_02e00,
     internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_0a9b0,
     internal_LocalHeap_ExecuteWhileParked_Lambda_Lambda_88_2c785,
@@ -379,18 +379,6 @@ impl Stack {
     }
 
     #[inline(always)]
-    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_a17a2(
-        this: *mut Self,
-        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cedb0,
-    ) {
-        Self::TrampolineCallbackHelper(
-            this,
-            &raw mut callback as *mut rt::c_void,
-            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_3c6ea),
-        );
-    }
-
-    #[inline(always)]
     pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_fc6ec(
         this: *mut Self,
         mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_71b94,
@@ -423,6 +411,18 @@ impl Stack {
             this,
             &raw mut callback as *mut rt::c_void,
             Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_8b98f),
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn base_SetMarkerAndCallback_Lambda_Lambda_72_3c1bf(
+        this: *mut Self,
+        mut callback: internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b83ff,
+    ) {
+        Self::TrampolineCallbackHelper(
+            this,
+            &raw mut callback as *mut rt::c_void,
+            Some(Self::base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_4d4ef),
         );
     }
 
@@ -1011,24 +1011,6 @@ impl Stack {
     }
 
     #[inline]
-    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_3c6ea(
-        stack: *mut Self,
-        argument: *mut rt::c_void,
-        stack_end: *const rt::c_void,
-    ) {
-        let previous_segment = (*stack).current_segment_;
-        (*stack).current_segment_.top = stack_end;
-        crate::src::base::platform::platform::Stack::ValidateStackSegment(
-            (*stack).current_segment_.start,
-            (*stack).current_segment_.top,
-            (*stack).check_for_tls_,
-        );
-        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cedb0;
-        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_cedb0::call(callback);
-        (*stack).current_segment_ = previous_segment;
-    }
-
-    #[inline]
     pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_a02bd(
         stack: *mut Self,
         argument: *mut rt::c_void,
@@ -1079,6 +1061,24 @@ impl Stack {
         );
         let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_62028;
         internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_62028::call(callback);
+        (*stack).current_segment_ = previous_segment;
+    }
+
+    #[inline]
+    pub unsafe fn base_SetMarkerAndCallbackImpl_Lambda_Stack_ptr_void_ptr_void_ptr_175_4d4ef(
+        stack: *mut Self,
+        argument: *mut rt::c_void,
+        stack_end: *const rt::c_void,
+    ) {
+        let previous_segment = (*stack).current_segment_;
+        (*stack).current_segment_.top = stack_end;
+        crate::src::base::platform::platform::Stack::ValidateStackSegment(
+            (*stack).current_segment_.start,
+            (*stack).current_segment_.top,
+            (*stack).check_for_tls_,
+        );
+        let callback = argument as *mut internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b83ff;
+        internal_LocalHeap_ExecuteMainThreadWhileParked_Lambda_Lambda_97_b83ff::call(callback);
         (*stack).current_segment_ = previous_segment;
     }
 

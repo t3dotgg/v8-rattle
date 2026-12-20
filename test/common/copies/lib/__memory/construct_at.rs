@@ -24,6 +24,7 @@ use crate::lib::tuple::{tuple, tuple_usize_ref};
 use crate::src::codegen::signature::FunctionSig;
 use crate::src::copies::lib::__memory::allocator::allocator_cae8;
 use crate::src::copies::lib::__tree::__tree_node___value_type_u32_u32_void_ptr;
+use crate::src::copies::lib::__utility::in_place::{in_place_index_t_0, in_place_index_t_1};
 use crate::src::copies::lib::__utility::pair::{pair_const_u32_u32, pair_u32_u32};
 use crate::src::copies::lib::__vector::vector::{__Cr_vector_u16_afb8d, vector_f64};
 use crate::src::copies::lib::tuple::{__Cr_tuple_i32_ref_42602, __Cr_tuple_i32_ref_7cb02, __Cr_tuple_usize_ref_70780};
@@ -57,7 +58,10 @@ use crate::test_::common::copies::lib::list::{
 use crate::test_::common::copies::lib::tuple::{
     __Cr_tuple_vector_u16_ref_0ae57, __Cr_tuple_vector_u16_ref_1bb5f, tuple_WasmOpcode_ref, tuple_void_ptr_ref,
 };
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{
+    __union_1_0_i32_string, variant_WasmValue_PrintSymbol, variant_i32_string,
+};
+use crate::test_::fuzzer::wasm::async_::{AsyncFuzzerResolver, AsyncFuzzerResolver_vtable};
 use crate::test_::fuzzer::wasm::streaming::{TestResolver, TestResolver_vtable};
 use crate::test_::inspector::frontend_channel::{FrontendChannelImpl, FrontendChannelImpl_vtable};
 use crate::test_::inspector::inspector_test::{
@@ -292,6 +296,25 @@ pub unsafe fn construct_at_4c55(
     __args_3: *mut UntypedFunctionMockerBase,
 ) -> *mut __tree_node_a95f {
     __tree_node_a95f::ctor_797a(__location, __args, __args_3);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_1d78(
+    __location: *mut __union_1_0_i32_string,
+    __args: in_place_index_t_0,
+    __args_3: i32,
+) -> *mut __union_1_0_i32_string {
+    rt::new_at(__location, __union_1_0_i32_string::new_i32_ref(__args, __args_3))
+}
+
+#[inline]
+pub unsafe fn construct_at_4e35(
+    __location: *mut __union_1_0_i32_string,
+    __args: in_place_index_t_1,
+    __args_3: *mut string,
+) -> *mut __union_1_0_i32_string {
+    __union_1_0_i32_string::ctor_1_string(__location, __args, __args_3);
     __location
 }
 
@@ -585,6 +608,17 @@ pub unsafe fn construct_at_1947(
 }
 
 #[inline]
+pub unsafe fn construct_at_c8e8(__location: *mut variant_i32_string, __args: *const i8) -> *mut variant_i32_string {
+    variant_i32_string::ctor_const_i8_ptr_0_0_0_string_1_0(__location, __args);
+    __location
+}
+
+#[inline]
+pub unsafe fn construct_at_8382(__location: *mut variant_i32_string, __args: i32) -> *mut variant_i32_string {
+    rt::new_at(__location, variant_i32_string::new_i32_ref_0_0_0_i32_0_0(__args))
+}
+
+#[inline]
 pub unsafe fn construct_at_e5bf(
     __location: *mut variant_WasmValue_PrintSymbol,
     __args: *mut variant_WasmValue_PrintSymbol,
@@ -830,6 +864,15 @@ pub unsafe fn construct_at_WasmTag_57fb(
 }
 
 #[inline]
+pub unsafe fn construct_at_1ef2(
+    __location: *mut AsyncFuzzerResolver,
+    __args: *mut crate::src::execution::isolate::Isolate,
+    __args_3: *mut bool,
+) -> *mut AsyncFuzzerResolver {
+    rt::new_at(__location, AsyncFuzzerResolver::new(__args, __args_3))
+}
+
+#[inline]
 pub unsafe fn construct_at_TestResolver_0e35(
     __location: *mut TestResolver,
     __args: *mut crate::src::execution::isolate::Isolate,
@@ -1063,6 +1106,24 @@ pub unsafe fn __construct_at_cc8f(
     __args_3: *mut UntypedFunctionMockerBase,
 ) -> *mut __tree_node_a95f {
     construct_at_4c55(__location, __args, __args_3)
+}
+
+#[inline]
+pub unsafe fn __construct_at_a22f(
+    __location: *mut __union_1_0_i32_string,
+    __args: in_place_index_t_0,
+    __args_3: i32,
+) -> *mut __union_1_0_i32_string {
+    construct_at_1d78(__location, __args, __args_3)
+}
+
+#[inline]
+pub unsafe fn __construct_at_5e3b(
+    __location: *mut __union_1_0_i32_string,
+    __args: in_place_index_t_1,
+    __args_3: *mut string,
+) -> *mut __union_1_0_i32_string {
+    construct_at_4e35(__location, __args, __args_3)
 }
 
 #[inline]
@@ -1302,6 +1363,16 @@ pub unsafe fn __construct_at_5573(
     __args: *mut SetTimeoutExtension,
 ) -> *mut unique_ptr_SetupGlobalTask {
     construct_at_1947(__location, __args)
+}
+
+#[inline]
+pub unsafe fn __construct_at_10e6(__location: *mut variant_i32_string, __args: *const i8) -> *mut variant_i32_string {
+    construct_at_c8e8(__location, __args)
+}
+
+#[inline]
+pub unsafe fn __construct_at_4f16(__location: *mut variant_i32_string, __args: i32) -> *mut variant_i32_string {
+    construct_at_8382(__location, __args)
 }
 
 #[inline]
@@ -1545,6 +1616,15 @@ pub unsafe fn __construct_at_WasmTag_cf7d(
 }
 
 #[inline]
+pub unsafe fn __construct_at_47a5(
+    __location: *mut AsyncFuzzerResolver,
+    __args: *mut crate::src::execution::isolate::Isolate,
+    __args_3: *mut bool,
+) -> *mut AsyncFuzzerResolver {
+    construct_at_1ef2(__location, __args, __args_3)
+}
+
+#[inline]
 pub unsafe fn __construct_at_TestResolver_b075(
     __location: *mut TestResolver,
     __args: *mut crate::src::execution::isolate::Isolate,
@@ -1640,6 +1720,9 @@ pub unsafe fn __destroy_at_unique_ptr_SetupGlobalTask(__loc: *mut unique_ptr_Set
 }
 
 #[inline]
+pub unsafe fn __destroy_at_variant_i32_string(__loc: *mut variant_i32_string) { variant_i32_string::dtor(__loc); }
+
+#[inline]
 pub unsafe fn __destroy_at_vector_f64(__loc: *mut vector_f64) { vector_f64::dtor(__loc); }
 
 #[inline]
@@ -1663,6 +1746,11 @@ pub unsafe fn __destroy_at_Global_Context(__loc: *mut Global_Context) { Global_C
 #[inline]
 pub unsafe fn __destroy_at_FrontendChannelImpl(__loc: *mut FrontendChannelImpl) {
     ((**(__loc as *const *const FrontendChannelImpl_vtable)).destroy)(__loc);
+}
+
+#[inline]
+pub unsafe fn __destroy_at_AsyncFuzzerResolver(__loc: *mut AsyncFuzzerResolver) {
+    ((**(__loc as *const *const AsyncFuzzerResolver_vtable)).destroy)(__loc);
 }
 
 #[inline]

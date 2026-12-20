@@ -9,13 +9,8 @@
 //
 // From third_party/libc++/src/include/__memory/unique_ptr.h
 
-use crate::imports::__libcpp_verbose_abort_87ddb;
-use crate::lib::__memory::unique_ptr::__unique_ptr_array_bounds_stateless;
 use crate::src::builtins::copies::lib::__memory::unique_ptr::unique_ptr_039c;
 use crate::src::builtins::copies::lib::__tree::__tree_node___value_type_string_i32_void_ptr;
-use crate::src::snapshot::copies::lib::__hash_table::{
-    __bucket_list_deallocator_7561, __hash_node_base_9c0e, __hash_node_destructor_c977, __hash_node_e202,
-};
 use crate::src::snapshot::copies::lib::__tree::{__tree_node_8a31, __tree_node_destructor_b5a7};
 use crate::src::snapshot::embedded::platform_embedded_file_writer_aix::{
     PlatformEmbeddedFileWriterAIX, PlatformEmbeddedFileWriterAIX_vtable,
@@ -153,18 +148,6 @@ impl default_delete_PlatformEmbeddedFileWriterZOS {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct unique_ptr_8042 {
-    pub __ptr_: *mut __hash_node_e202,
-    pub __deleter_: __hash_node_destructor_c977,
-}
-
-impl rt::Destroy for unique_ptr_8042 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_8042) { unique_ptr_8042::dtor(this) }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct unique_ptr_abec {
     pub __ptr_: *mut __tree_node_8a31,
     pub __deleter_: __tree_node_destructor_b5a7,
@@ -276,13 +259,6 @@ impl unique_ptr_PlatformEmbeddedFileWriterZOS {
     pub unsafe fn new_47a9(__p: *mut PlatformEmbeddedFileWriterZOS) -> Self { Self { __ptr_: __p } }
 }
 
-impl unique_ptr_8042 {
-    #[inline]
-    pub unsafe fn new_8d46(__p: *mut __hash_node_e202, __d: __hash_node_destructor_c977) -> Self {
-        Self { __ptr_: __p, __deleter_: __d }
-    }
-}
-
 impl unique_ptr_abec {
     #[inline]
     pub unsafe fn new_4609(__p: *mut __tree_node_8a31, __d: __tree_node_destructor_b5a7) -> Self {
@@ -343,11 +319,6 @@ impl unique_ptr_PlatformEmbeddedFileWriterBase {
     }
 }
 
-impl unique_ptr_8042 {
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::reset(this, std::ptr::null_mut::<__hash_node_e202>()); }
-}
-
 impl unique_ptr_abec {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) { Self::reset(this, std::ptr::null_mut::<__tree_node_8a31>()); }
@@ -385,19 +356,9 @@ impl unique_ptr_PlatformEmbeddedFileWriterZOS {
     pub unsafe fn dtor(this: *mut Self) { Self::reset(this, std::ptr::null_mut::<PlatformEmbeddedFileWriterZOS>()); }
 }
 
-impl unique_ptr_8042 {
-    #[inline]
-    pub unsafe fn op_deref_ec0b(this: *const Self) -> *mut __hash_node_e202 { (*this).__ptr_ }
-}
-
 impl unique_ptr_abec {
     #[inline]
     pub unsafe fn op_deref_8038(this: *const Self) -> *mut __tree_node_8a31 { (*this).__ptr_ }
-}
-
-impl unique_ptr_8042 {
-    #[inline]
-    pub unsafe fn op_arrow(this: *const Self) -> *mut __hash_node_e202 { (*this).__ptr_ }
 }
 
 impl unique_ptr_039c {
@@ -410,11 +371,6 @@ impl unique_ptr_PlatformEmbeddedFileWriterBase {
     pub unsafe fn op_arrow(self) -> *mut PlatformEmbeddedFileWriterBase { self.__ptr_ }
 }
 
-impl unique_ptr_8042 {
-    #[inline]
-    pub unsafe fn get(this: *const Self) -> *mut __hash_node_e202 { (*this).__ptr_ }
-}
-
 impl unique_ptr_abec {
     #[inline]
     pub unsafe fn get(this: *const Self) -> *mut __tree_node_8a31 { (*this).__ptr_ }
@@ -423,11 +379,6 @@ impl unique_ptr_abec {
 impl unique_ptr_PlatformEmbeddedFileWriterBase {
     #[inline]
     pub unsafe fn get(self) -> *mut PlatformEmbeddedFileWriterBase { self.__ptr_ }
-}
-
-impl unique_ptr_8042 {
-    #[inline]
-    pub unsafe fn get_deleter(this: *mut Self) -> *mut __hash_node_destructor_c977 { &raw mut (*this).__deleter_ }
 }
 
 impl unique_ptr_abec {
@@ -465,15 +416,6 @@ impl unique_ptr_PlatformEmbeddedFileWriterZOS {
     #[inline]
     pub unsafe fn get_deleter(this: *mut Self) -> *mut default_delete_PlatformEmbeddedFileWriterZOS {
         this as *mut default_delete_PlatformEmbeddedFileWriterZOS
-    }
-}
-
-impl unique_ptr_8042 {
-    #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut __hash_node_e202 {
-        let t = (*this).__ptr_;
-        (*this).__ptr_ = std::ptr::null_mut::<__hash_node_e202>();
-        t
     }
 }
 
@@ -528,17 +470,6 @@ impl unique_ptr_PlatformEmbeddedFileWriterZOS {
         let t = (*this).__ptr_;
         (*this).__ptr_ = std::ptr::null_mut::<PlatformEmbeddedFileWriterZOS>();
         t
-    }
-}
-
-impl unique_ptr_8042 {
-    #[inline]
-    pub unsafe fn reset(this: *mut Self, __p: *mut __hash_node_e202) {
-        let tmp = (*this).__ptr_;
-        (*this).__ptr_ = __p;
-        if !tmp.is_null() {
-            __hash_node_destructor_c977::call(&raw mut (*this).__deleter_, tmp);
-        }
     }
 }
 
@@ -615,63 +546,6 @@ impl unique_ptr_PlatformEmbeddedFileWriterZOS {
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
             (*(this as *const default_delete_PlatformEmbeddedFileWriterZOS)).call(tmp);
-        }
-    }
-}
-
-impl __unique_ptr_array_bounds_stateless {
-    #[inline]
-    pub unsafe fn __in_bounds_92e7(self, p1: *mut *mut __hash_node_base_9c0e, p2: usize) -> bool { true }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct unique_ptr_2362 {
-    pub __ptr_: *mut *mut __hash_node_base_9c0e,
-    pub __deleter_: __bucket_list_deallocator_7561,
-}
-
-impl unique_ptr_2362 {
-    #[inline]
-    pub unsafe fn new_aa9b() -> Self {
-        Self {
-            __ptr_: std::ptr::null_mut::<*mut __hash_node_base_9c0e>(),
-            __deleter_: __bucket_list_deallocator_7561::new(),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::reset(this, std::ptr::null_mut::<rt::c_void>()); }
-
-    #[inline]
-    pub unsafe fn op_index(this: *const Self, __i: usize) -> *mut *mut __hash_node_base_9c0e {
-        rt::check!((*(this as *const __unique_ptr_array_bounds_stateless)).__in_bounds_92e7((*this).__ptr_, __i), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"unique_ptr.h:535: libc++ Hardening assertion __checker_.__in_bounds<deleter_type>(std::__to_address(__ptr_), __i) failed: unique_ptr<T[]>::operator[](index): index out of range\n".as_ptr()));
-        (*this).__ptr_.add(__i)
-    }
-
-    #[inline]
-    pub unsafe fn get_deleter(this: *mut Self) -> *mut __bucket_list_deallocator_7561 { &raw mut (*this).__deleter_ }
-
-    #[inline]
-    pub unsafe fn get_deleter_const(this: *const Self) -> *const __bucket_list_deallocator_7561 {
-        &raw const (*this).__deleter_
-    }
-
-    #[inline]
-    pub unsafe fn reset_cfd5(this: *mut Self, __ptr: *mut *mut __hash_node_base_9c0e) {
-        let tmp = (*this).__ptr_;
-        (*this).__ptr_ = __ptr;
-        if !tmp.is_null() {
-            __bucket_list_deallocator_7561::call(&raw mut (*this).__deleter_, tmp);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn reset(this: *mut Self, p1: *mut rt::c_void) {
-        let tmp = (*this).__ptr_;
-        (*this).__ptr_ = std::ptr::null_mut::<*mut __hash_node_base_9c0e>();
-        if !tmp.is_null() {
-            __bucket_list_deallocator_7561::call(&raw mut (*this).__deleter_, tmp);
         }
     }
 }

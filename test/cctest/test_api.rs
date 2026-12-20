@@ -435,7 +435,7 @@ use crate::test_::cctest::heap::heap_utils::{
 };
 use crate::test_::cctest::test_api_interceptors::{ArrayLike, PreprocessExceptionTestConfig};
 use crate::test_::cctest::wasm::wasm_runner::{WasmRunner_i32, WasmRunner_i32_i32_i32};
-use crate::test_::common::copies::src::base::logging::CmpGEImpl_usize_u32;
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f64_f64, CmpGEImpl_usize_u32};
 use crate::test_::common::flag_utils::{FlagScope_bool, FlagScope_i32};
 use crate::test_::common::streaming_helper::TestSourceStream;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
@@ -450,9 +450,9 @@ use crate::test_::shared::copies::lib::initializer_list::{initializer_list_u16, 
 use crate::test_::shared::copies::src::base::logging::{
     CmpEQImpl_12b8, CmpEQImpl_34ac, CmpEQImpl_FeedbackSlotKind_073e, CmpEQImpl_GCCallbackFlags_GCCallbackFlags,
     CmpEQImpl_Status_Status, CmpEQImpl_c160, CmpEQImpl_cac3, CmpEQImpl_const_i8_ptr_string_ref, CmpEQImpl_f32_f64,
-    CmpEQImpl_f64_f64, CmpEQImpl_f64_u32, CmpEQImpl_i32_i16, CmpEQImpl_i32_ptr_void_ptr, CmpEQImpl_i32_u8,
-    CmpEQImpl_i8_u16, CmpEQImpl_mutrtcvoid_void_ptr, CmpEQImpl_string_ref_string_ref,
-    CmpEQImpl_string_view_ref_const_i8_ptr, CmpEQImpl_u32_f64, CmpNEImpl_isize_isize,
+    CmpEQImpl_f64_u32, CmpEQImpl_i32_i16, CmpEQImpl_i32_ptr_void_ptr, CmpEQImpl_i32_u8, CmpEQImpl_i8_u16,
+    CmpEQImpl_mutrtcvoid_void_ptr, CmpEQImpl_string_ref_string_ref, CmpEQImpl_string_view_ref_const_i8_ptr,
+    CmpEQImpl_u32_f64, CmpNEImpl_isize_isize,
 };
 use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_i32;
 use crate::third_party::libc__::src::src::string::to_string_f64;

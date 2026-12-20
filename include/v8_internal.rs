@@ -377,32 +377,53 @@ pub unsafe fn ToString(tag: ExternalPointerTag) -> *const i8 {
 }
 
 #[cfg(feature = "v8")]
-pub const kAnyExternalPointerTagRange: ExternalPointerTagRange = ExternalPointerTagRange { first: 0, last: 127 };
+pub const kAnyExternalPointerTagRange: ExternalPointerTagRange =
+    ExternalPointerTagRange { first: kFirstExternalPointerTag, last: kLastExternalPointerTag };
+
+pub const kFirstForeignExternalPointerTag: ExternalPointerTag = kGenericForeignTag;
+
+pub const kLastForeignExternalPointerTag: ExternalPointerTag = kIcuCollatorTag;
 
 #[cfg(feature = "v8")]
 pub const kAnyForeignExternalPointerTagRange: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: kGenericForeignTag, last: kIcuCollatorTag };
+    ExternalPointerTagRange { first: kFirstForeignExternalPointerTag, last: kLastForeignExternalPointerTag };
 
 #[cfg(feature = "v8")]
-pub const kAnyInterceptorInfoExternalPointerTagRange: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: 61, last: 76 };
+pub const kAnyInterceptorInfoExternalPointerTagRange: ExternalPointerTagRange = ExternalPointerTagRange {
+    first: kFirstInterceptorInfoExternalPointerTag,
+    last: kLastInterceptorInfoExternalPointerTag,
+};
+
+pub const kFirstManagedExternalPointerTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
+
+pub const kLastManagedExternalPointerTag: ExternalPointerTag = kIcuCollatorTag;
 
 #[cfg(feature = "v8")]
 pub const kAnyManagedExternalPointerTagRange: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: kWasmFutexManagedObjectWaitListTag, last: kIcuCollatorTag };
+    ExternalPointerTagRange { first: kFirstManagedExternalPointerTag, last: kLastManagedExternalPointerTag };
 
 #[cfg(feature = "v8")]
-pub const kAnyMaybeReadOnlyExternalPointerTagRange: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: 58, last: 76 };
+pub const kAnyMaybeReadOnlyExternalPointerTagRange: ExternalPointerTagRange = ExternalPointerTagRange {
+    first: kFirstMaybeReadOnlyExternalPointerTag,
+    last: kLastMaybeReadOnlyExternalPointerTag,
+};
+
+pub const kFirstManagedResourceTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
 
 // kLastManagedResourceTag defined in the enum.
 #[cfg(feature = "v8")]
 pub const kAnyManagedResourceExternalPointerTag: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: kWasmFutexManagedObjectWaitListTag, last: 97 };
+    ExternalPointerTagRange { first: kFirstManagedResourceTag, last: kLastManagedResourceTag };
+
+pub const kFirstSharedManagedExternalPointerTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
+
+pub const kLastSharedManagedExternalPointerTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag;
 
 #[cfg(feature = "v8")]
-pub const kAnySharedManagedExternalPointerTagRange: ExternalPointerTagRange =
-    ExternalPointerTagRange { first: kWasmFutexManagedObjectWaitListTag, last: kWasmFutexManagedObjectWaitListTag };
+pub const kAnySharedManagedExternalPointerTagRange: ExternalPointerTagRange = ExternalPointerTagRange {
+    first: kFirstSharedManagedExternalPointerTag,
+    last: kLastSharedManagedExternalPointerTag,
+};
 
 #[cfg(feature = "v8")]
 #[inline(always)]
@@ -410,7 +431,8 @@ pub unsafe fn IsSharedExternalPointerType(tag_range: ExternalPointerTagRange) ->
     // This range should only be used together with
     // kAnySharedManagedExternalPointerTagRange in this predicate. Therefore
     // it is defined in this scope.
-    let kAnySharedExternalPointerTagRange = ExternalPointerTagRange { first: 1, last: 1 };
+    let kAnySharedExternalPointerTagRange =
+        ExternalPointerTagRange { first: kFirstSharedExternalPointerTag, last: kLastSharedExternalPointerTag };
     kAnySharedExternalPointerTagRange.Contains_ExternalPointerTagRange(tag_range)
         || kAnySharedManagedExternalPointerTagRange.Contains_ExternalPointerTagRange(tag_range)
 }
@@ -657,22 +679,8 @@ pub struct Internals_StaticReadOnlyRoot {
 }
 
 impl Internals_StaticReadOnlyRoot {
-    pub const kEmptyString: u32 = 0x49;
-
-    pub const kFalseValue: u32 = 0x55;
-
-    pub const kNullValue: u32 = 0x2d;
-
-    pub const kTheHoleValue: u32 = 0xfffd;
-
-    pub const kTrueValue: u32 = 0x71;
-
-    pub const kUndefinedValue: u32 = 0x11;
-
     // Use 0 for kStringMapLowerBound since string maps are the first maps.
     pub const kStringMapLowerBound: u32 = 0;
-
-    pub const kStringMapUpperBound: u32 = 0x425;
 }
 
 impl Internals {
@@ -696,19 +704,13 @@ impl Internals {
 
     pub const kNodeStateIsWeakValue: i32 = 2;
 
-    pub const kJSSpecialApiObjectType: i32 = 0x410;
-
-    pub const kJSObjectType: i32 = 0x421;
-
-    pub const kFirstJSApiObjectType: i32 = 0x422;
-
-    pub const kLastJSApiObjectType: i32 = 0x80A;
-
     // Defines a range [kFirstEmbedderJSApiObjectType, kJSApiObjectTypesCount]
     // of JSApiObject instance type values that an embedder can use.
     pub const kFirstEmbedderJSApiObjectType: i32 = 0;
 
-    pub const kLastEmbedderJSApiObjectType: i32 = Self::kLastJSApiObjectType - Self::kFirstJSApiObjectType;
+    #[cfg(feature = "v8")]
+    pub const kLastEmbedderJSApiObjectType: i32 =
+        crate::instance_types::api::kLastJSApiObjectType - crate::instance_types::api::kFirstJSApiObjectType;
 
     // Constants used by PropertyCallbackInfo to check if we should throw when an
     // error occurs.
@@ -774,12 +776,13 @@ impl Internals {
         representation == Self::kExternalOneByteRepresentationTag
     }
 
+    #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn CanHaveInternalField(instance_type: i32) -> bool {
         // Check for IsJSObject() || IsJSSpecialApiObject() || IsJSApiObject()
-        instance_type == Self::kJSSpecialApiObjectType
-            || (instance_type as u32).wrapping_sub(Self::kJSObjectType as u32)
-                <= (Self::kLastJSApiObjectType - Self::kJSObjectType) as u32
+        instance_type == crate::instance_types::api::kJSSpecialApiObjectType
+            || (instance_type as u32).wrapping_sub(crate::instance_types::api::kJSObjectType as u32)
+                <= (crate::instance_types::api::kLastJSApiObjectType - crate::instance_types::api::kJSObjectType) as u32
     }
 
     #[inline(always)]
@@ -834,18 +837,12 @@ impl Internals {
     pub unsafe fn GetRoot(isolate: *mut Isolate, index: i32) -> usize {
         let base = *((isolate as usize).wrapping_add(Self::kIsolateCageBaseOffset as usize) as *mut usize);
         match index {
-            Self::kUndefinedValueRootIndex => {
-                return base.wrapping_add(Internals_StaticReadOnlyRoot::kUndefinedValue as usize);
-            }
-            Self::kNullValueRootIndex => return base.wrapping_add(Internals_StaticReadOnlyRoot::kNullValue as usize),
-            Self::kTrueValueRootIndex => return base.wrapping_add(Internals_StaticReadOnlyRoot::kTrueValue as usize),
-            Self::kFalseValueRootIndex => return base.wrapping_add(Internals_StaticReadOnlyRoot::kFalseValue as usize),
-            Self::kEmptyStringRootIndex => {
-                return base.wrapping_add(Internals_StaticReadOnlyRoot::kEmptyString as usize);
-            }
-            Self::kTheHoleValueRootIndex => {
-                return base.wrapping_add(Internals_StaticReadOnlyRoot::kTheHoleValue as usize);
-            }
+            Self::kUndefinedValueRootIndex => return base.wrapping_add(crate::static_roots::UndefinedValue as usize),
+            Self::kNullValueRootIndex => return base.wrapping_add(crate::static_roots::NullValue as usize),
+            Self::kTrueValueRootIndex => return base.wrapping_add(crate::static_roots::TrueValue as usize),
+            Self::kFalseValueRootIndex => return base.wrapping_add(crate::static_roots::FalseValue as usize),
+            Self::kEmptyStringRootIndex => return base.wrapping_add(crate::static_roots::empty_string as usize),
+            Self::kTheHoleValueRootIndex => return base.wrapping_add(crate::static_roots::TheHoleValue as usize),
             _ => {}
         }
         *Self::GetRootSlot(isolate, index)

@@ -183,23 +183,13 @@ pub unsafe fn AllocateNativeModule(isolate: *mut Isolate, code_size: usize) -> s
     native_module
 }
 
-#[cfg(not(any(
-    feature = "v8_simple_inspector_fuzzer",
-    feature = "v8_simple_json_fuzzer",
-    feature = "v8_simple_parser_fuzzer",
-    feature = "v8_simple_regexp_fuzzer"
-)))]
+#[cfg(feature = "v8_simple_multi_return_fuzzer")]
 pub unsafe fn LLVMFuzzerInitialize(argc: *mut i32, argv: *mut *mut *mut i8) -> i32 {
     FuzzerSupport::InitializeFuzzerSupport(argc, argv);
     0
 }
 
-#[cfg(not(any(
-    feature = "v8_simple_inspector_fuzzer",
-    feature = "v8_simple_json_fuzzer",
-    feature = "v8_simple_parser_fuzzer",
-    feature = "v8_simple_regexp_fuzzer"
-)))]
+#[cfg(feature = "v8_simple_multi_return_fuzzer")]
 pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let support = FuzzerSupport::Get();
     let isolate = FuzzerSupport::GetIsolate(support);

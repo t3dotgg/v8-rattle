@@ -27,7 +27,6 @@ use crate::src::common::globals::{kSystemPointerSize, kTaggedSize, save_fp_regs_
 use crate::src::common::operation::{Operation, operation};
 use crate::src::execution::frame_constants::{BaselineFrameConstants, StandardFrameConstants, UnoptimizedFrameConstants};
 use crate::src::execution::frames::StackFrame;
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRoot;
 use crate::src::handles::handles::{
     Handle_HeapObject, Handle_Name, Handle_ObjectBoilerplateDescription, Handle_ScopeInfo, Handle_SharedFunctionInfo,
 };
@@ -486,7 +485,7 @@ impl BaselineAssembler {
         Assembler::cmp_tagged_Register_Immediate(
             (*this).masm_ as *mut Assembler,
             value,
-            Immediate::new(StaticReadOnlyRoot::kTrueValue as i32),
+            Immediate::new(crate::static_roots::TrueValue as i32),
         );
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kUnsignedLessThan, false_target, false_distance);
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kEqual, true_target, true_distance);

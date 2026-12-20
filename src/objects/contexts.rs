@@ -6,6 +6,7 @@
 //
 // From src/objects/contexts-inl.h, src/objects/contexts.cc, src/objects/contexts.h
 
+use crate::instance_types;
 use crate::imports::stdout;
 use crate::include::v8_internal::kHeapObjectTag;
 use crate::include::v8_maybe::{
@@ -68,10 +69,6 @@ use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
     HeapObject, IsContext, IsEphemeronHashTable, IsHeapNumber, IsJSContextExtensionObject_Tagged_HeapObject,
     IsJSReceiver, IsNativeContext_Tagged_HeapObject, op_eq,
-};
-use crate::src::objects::instance_type::{
-    BLOCK_CONTEXT_TYPE, CATCH_CONTEXT_TYPE, DEBUG_EVALUATE_CONTEXT_TYPE, EVAL_CONTEXT_TYPE, FUNCTION_CONTEXT_TYPE,
-    MODULE_CONTEXT_TYPE, SCRIPT_CONTEXT_TYPE, WITH_CONTEXT_TYPE,
 };
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalObject, JSReceiver};
@@ -355,42 +352,44 @@ impl Context {
 
     #[inline]
     pub unsafe fn IsFunctionContext(this: *const Self) -> bool {
-        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == FUNCTION_CONTEXT_TYPE
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow())
+            == instance_types::FUNCTION_CONTEXT_TYPE
     }
 
     #[inline]
     pub unsafe fn IsCatchContext(this: *const Self) -> bool {
-        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == CATCH_CONTEXT_TYPE
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == instance_types::CATCH_CONTEXT_TYPE
     }
 
     #[inline]
     pub unsafe fn IsWithContext(this: *const Self) -> bool {
-        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == WITH_CONTEXT_TYPE
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == instance_types::WITH_CONTEXT_TYPE
     }
 
     #[inline]
     pub unsafe fn IsDebugEvaluateContext(this: *const Self) -> bool {
-        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == DEBUG_EVALUATE_CONTEXT_TYPE
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow())
+            == instance_types::DEBUG_EVALUATE_CONTEXT_TYPE
     }
 
     #[inline]
     pub unsafe fn IsBlockContext(this: *const Self) -> bool {
-        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == BLOCK_CONTEXT_TYPE
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == instance_types::BLOCK_CONTEXT_TYPE
     }
 
     #[inline]
     pub unsafe fn IsModuleContext(this: *const Self) -> bool {
-        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == MODULE_CONTEXT_TYPE
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == instance_types::MODULE_CONTEXT_TYPE
     }
 
     #[inline]
     pub unsafe fn IsEvalContext(this: *const Self) -> bool {
-        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == EVAL_CONTEXT_TYPE
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == instance_types::EVAL_CONTEXT_TYPE
     }
 
     #[inline]
     pub unsafe fn IsScriptContext(this: *const Self) -> bool {
-        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == SCRIPT_CONTEXT_TYPE
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == instance_types::SCRIPT_CONTEXT_TYPE
     }
 
     #[inline]

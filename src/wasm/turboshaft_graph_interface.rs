@@ -5,6 +5,7 @@
 //
 // From src/wasm/turboshaft-graph-interface-inl.h, src/wasm/turboshaft-graph-interface.cc, src/wasm/turboshaft-graph-interface.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_fast_api_calls::FastApiCallbackOptions;
 use crate::include::v8_internal::{Is64, kExternalPointerNullTag, kSmiShiftSize, kSmiTagSize, kWasmStackMemoryTag};
@@ -271,9 +272,6 @@ use crate::src::logging::counters::DelayedCounterUpdates;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::WeakFixedArray;
 use crate::src::objects::fixed_primitive_array::FixedIntegerArrayBase_usize_TrustedByteArray;
-use crate::src::objects::instance_type::{
-    JS_DATA_VIEW_TYPE, JS_RAB_GSAB_DATA_VIEW_TYPE, TUPLE2_TYPE, WASM_TRUSTED_INSTANCE_DATA_TYPE,
-};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::smi::Smi;
@@ -2301,7 +2299,7 @@ impl TurboshaftGraphBuildingInterface {
                                         .base
                                         .base,
                                     V_Object::new_WasmTrustedInstanceData(trusted_instance_data),
-                                    WASM_TRUSTED_INSTANCE_DATA_TYPE,
+                                    instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE,
                                     SharedFlag::base_new_bool_ref_758fd(false),
                                 ),
                                 branch_hint::kTrue,
@@ -6001,7 +5999,7 @@ impl TurboshaftGraphBuildingInterface {
                                     .base
                                     .base,
                                 dataview,
-                                JS_DATA_VIEW_TYPE,
+                                instance_types::JS_DATA_VIEW_TYPE,
                                 SharedFlag::base_new_bool_ref_758fd(false),
                             ),
                             branch_hint::kTrue,
@@ -6094,7 +6092,7 @@ impl TurboshaftGraphBuildingInterface {
                         .base
                         .base,
                     dataview,
-                    JS_RAB_GSAB_DATA_VIEW_TYPE,
+                    instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE,
                     SharedFlag::base_new_bool_ref_758fd(false),
                 ),
                 branch_hint::kTrue,
@@ -15494,43 +15492,180 @@ impl TurboshaftGraphBuildingInterface {
                 values as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
                 i,
             );
-            let on_1 = FunctionSig::GetParam(sig, i).base.kind() as i32;
+            let on_1 = FunctionSig::GetParam(sig, i).base.kind();
             match on_1 {
-                3 /* kF32 */ | 1 /* kI32 */ => {
-                    if on_1 == 3 /* kF32 */ {
-                        value = AssemblerOpInterface_14cc::BitcastFloat32ToWord32(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Float32_f32::new_OpIndex(value)).base;
+                kF32 | kI32 => {
+                    if on_1 == kF32 {
+                        value = AssemblerOpInterface_14cc::BitcastFloat32ToWord32(
+                            &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                                .base_SelectLoweringReducer_49ed
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            ConstOrV_Float32_f32::new_OpIndex(value),
+                        )
+                        .base;
                     }
                     Self::BuildEncodeException32BitValue(this, values_array, index, V_Word32::new_OpIndex(value));
                     // We need 2 Smis to encode a 32-bit value.
                     index = index.wrapping_add(2);
                 }
-                4 /* kF64 */ | 2 /* kI64 */ => {
-                    if on_1 == 4 /* kF64 */ {
-                        value = AssemblerOpInterface_14cc::BitcastFloat64ToWord64(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Float64_f64::new_OpIndex(value)).base;
+                kF64 | kI64 => {
+                    if on_1 == kF64 {
+                        value = AssemblerOpInterface_14cc::BitcastFloat64ToWord64(
+                            &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                                .base_SelectLoweringReducer_49ed
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            ConstOrV_Float64_f64::new_OpIndex(value),
+                        )
+                        .base;
                     }
-                    let upper_half = AssemblerOpInterface_14cc::TruncateWord64ToWord32(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_14cc::Word64ShiftRightLogical(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word64_usize::new_OpIndex(value), ConstOrV_Word32_u32::new(32)))).base;
+                    let upper_half = AssemblerOpInterface_14cc::TruncateWord64ToWord32(
+                        &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                            .base_SelectLoweringReducer_49ed
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        ConstOrV_Word64_usize::new_Word64(AssemblerOpInterface_14cc::Word64ShiftRightLogical(
+                            &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                                .base_SelectLoweringReducer_49ed
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            ConstOrV_Word64_usize::new_OpIndex(value),
+                            ConstOrV_Word32_u32::new(32),
+                        )),
+                    )
+                    .base;
                     Self::BuildEncodeException32BitValue(this, values_array, index, V_Word32::new_OpIndex(upper_half));
                     index = index.wrapping_add(2);
-                    let lower_half = AssemblerOpInterface_14cc::TruncateWord64ToWord32(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word64_usize::new_OpIndex(value)).base;
+                    let lower_half = AssemblerOpInterface_14cc::TruncateWord64ToWord32(
+                        &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                            .base_SelectLoweringReducer_49ed
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        ConstOrV_Word64_usize::new_OpIndex(value),
+                    )
+                    .base;
                     Self::BuildEncodeException32BitValue(this, values_array, index, V_Word32::new_OpIndex(lower_half));
                     index = index.wrapping_add(2);
                 }
-                9 /* kRef */ | 10 /* kRefNull */ => {
-                    AssemblerOpInterface_14cc::StoreFixedArrayElement(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, values_array, index as i32, V_Object::new_OpIndex(value), kFullWriteBarrier, true);
+                kRef | kRefNull => {
+                    AssemblerOpInterface_14cc::StoreFixedArrayElement(
+                        &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                            .base_SelectLoweringReducer_49ed
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base
+                            .base,
+                        values_array,
+                        index as i32,
+                        V_Object::new_OpIndex(value),
+                        kFullWriteBarrier,
+                        true,
+                    );
                     index = index.wrapping_add(1);
                 }
-                5 /* kS128 */ => {
+                kS128 => {
                     let value_s128 = V_Simd128::Cast(value);
-                    Self::BuildEncodeException32BitValue(this, values_array, index, V_Word32::Cast_Any(AssemblerOpInterface_14cc::Simd128ExtractLane(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, value_s128, simd128_extract_lane_op_kind::kI32x4, 0)));
+                    Self::BuildEncodeException32BitValue(
+                        this,
+                        values_array,
+                        index,
+                        V_Word32::Cast_Any(AssemblerOpInterface_14cc::Simd128ExtractLane(
+                            &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                                .base_SelectLoweringReducer_49ed
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            value_s128,
+                            simd128_extract_lane_op_kind::kI32x4,
+                            0,
+                        )),
+                    );
                     index = index.wrapping_add(2);
-                    Self::BuildEncodeException32BitValue(this, values_array, index, V_Word32::Cast_Any(AssemblerOpInterface_14cc::Simd128ExtractLane(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, value_s128, simd128_extract_lane_op_kind::kI32x4, 1)));
+                    Self::BuildEncodeException32BitValue(
+                        this,
+                        values_array,
+                        index,
+                        V_Word32::Cast_Any(AssemblerOpInterface_14cc::Simd128ExtractLane(
+                            &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                                .base_SelectLoweringReducer_49ed
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            value_s128,
+                            simd128_extract_lane_op_kind::kI32x4,
+                            1,
+                        )),
+                    );
                     index = index.wrapping_add(2);
-                    Self::BuildEncodeException32BitValue(this, values_array, index, V_Word32::Cast_Any(AssemblerOpInterface_14cc::Simd128ExtractLane(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, value_s128, simd128_extract_lane_op_kind::kI32x4, 2)));
+                    Self::BuildEncodeException32BitValue(
+                        this,
+                        values_array,
+                        index,
+                        V_Word32::Cast_Any(AssemblerOpInterface_14cc::Simd128ExtractLane(
+                            &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                                .base_SelectLoweringReducer_49ed
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            value_s128,
+                            simd128_extract_lane_op_kind::kI32x4,
+                            2,
+                        )),
+                    );
                     index = index.wrapping_add(2);
-                    Self::BuildEncodeException32BitValue(this, values_array, index, V_Word32::Cast_Any(AssemblerOpInterface_14cc::Simd128ExtractLane(&raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, value_s128, simd128_extract_lane_op_kind::kI32x4, 3)));
+                    Self::BuildEncodeException32BitValue(
+                        this,
+                        values_array,
+                        index,
+                        V_Word32::Cast_Any(AssemblerOpInterface_14cc::Simd128ExtractLane(
+                            &raw mut (*WasmGraphBuilderBase_a1a2::Asm(this as *mut WasmGraphBuilderBase_a1a2))
+                                .base_SelectLoweringReducer_49ed
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base
+                                .base,
+                            value_s128,
+                            simd128_extract_lane_op_kind::kI32x4,
+                            3,
+                        )),
+                    );
                     index = index.wrapping_add(2);
                 }
-                6 /* kI8 */ | 7 /* kI16 */ | 8 /* kF16 */ | 0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ => {
+                kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
                 _ => {}
@@ -20040,7 +20175,7 @@ impl TurboshaftGraphBuildingInterface {
                             .base
                             .base,
                         ConstOrV_Word32_u32::new_Word32(instance_type),
-                        ConstOrV_Word32_u32::new(TUPLE2_TYPE as u32),
+                        ConstOrV_Word32_u32::new(instance_types::TUPLE2_TYPE as u32),
                     ),
                     branch_hint::kFalse,
                 ),

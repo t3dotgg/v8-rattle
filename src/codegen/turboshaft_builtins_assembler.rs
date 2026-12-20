@@ -4,6 +4,7 @@
 //
 // From src/codegen/turboshaft-builtins-assembler-inl.h
 
+use crate::instance_types;
 use crate::include::v8_internal::Is64;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
@@ -59,7 +60,6 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::heap::factory::Factory;
 use crate::src::objects::elements_kind::{ElementsKind, ElementsKindToShiftSize, HOLEY_ELEMENTS};
 use crate::src::objects::feedback_vector::{FeedbackVector, UpdateFeedbackMode, update_feedback_mode};
-use crate::src::objects::instance_type::{BIGINT_TYPE, ODDBALL_TYPE};
 use crate::src::objects::objects::{
     SKIP_WRITE_BARRIER, SKIP_WRITE_BARRIER_FOR_GC, SKIP_WRITE_BARRIER_SCOPE, UNSAFE_SKIP_WRITE_BARRIER,
     UPDATE_EPHEMERON_KEY_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode, object_conversion,
@@ -624,7 +624,7 @@ impl BuiltinsReducer_3ab1 {
 
     #[inline]
     pub unsafe fn IsBigIntInstanceType(this: *mut Self, instance_type: ConstOrV_Word32_u32) -> V_Word32 {
-        Self::InstanceTypeEqual(this, instance_type, ConstOrV_Word32_u32::new(BIGINT_TYPE as u32))
+        Self::InstanceTypeEqual(this, instance_type, ConstOrV_Word32_u32::new(instance_types::BIGINT_TYPE as u32))
     }
 
     #[inline]
@@ -1170,7 +1170,7 @@ impl BuiltinsReducer_3ab1 {
                                     Self::InstanceTypeEqual(
                                         this,
                                         ConstOrV_Word32_u32::new_Word32(instance_type),
-                                        ConstOrV_Word32_u32::new(ODDBALL_TYPE as u32),
+                                        ConstOrV_Word32_u32::new(instance_types::ODDBALL_TYPE as u32),
                                     ),
                                     branch_hint::kNone,
                                 ),

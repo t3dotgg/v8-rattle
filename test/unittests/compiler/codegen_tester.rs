@@ -45,9 +45,9 @@ use crate::test_::common::call_tester::{
     CallHelper_i8, CallHelper_isize, CallHelper_u16, CallHelper_u32, CallHelper_u8, CallHelper_usize, CallHelper_void,
     CallHelper_void_ptr,
 };
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::shared::copies::lib::array::{array_MachineType_0, array_MachineType_2};
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::unittests::copies::lib::array::{array_MachineType_1, array_MachineType_3, array_MachineType_4};
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_i16_i16, CmpEQImpl_i8_i8};
 use crate::test_::unittests::copies::test_::common::c_signature::{

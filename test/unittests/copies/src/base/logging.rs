@@ -104,9 +104,8 @@ use crate::src::wasm::value_type::{CanonicalTypeIndex, HeapType};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 use crate::src::wasm::wasm_tier::ExecutionTier;
-use crate::test_::shared::copies::src::base::logging::{
-    CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpEQImpl_f64_f64, CmpEQImpl_i32_u8,
-};
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpEQImpl_i32_u8};
 use crate::test_::unittests::base::logging_unittest::{
     TestClass1, TestClass2, TestEnum1, TestEnum2, TestEnum3, TestEnum4, TestEnum5, TestEnum6, TestEnum7, TestEnum8,
 };

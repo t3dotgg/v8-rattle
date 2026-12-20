@@ -187,19 +187,19 @@ pub static __Cr_source_location___impl_value_05b6f: rt::Const<source_location___
         _M_column: 38,
     });
 
-pub static __Cr_source_location___impl_value_8046c: rt::Const<source_location___impl> =
+pub static __Cr_source_location___impl_value_a961f: rt::Const<source_location___impl> =
     rt::Const::new(source_location___impl {
         _M_file_name: c"../../src/execution/isolate.cc".as_ptr(),
         _M_function_name: c"v8::internal::Isolate::Isolate(IsolateGroup *)".as_ptr(),
-        _M_line: 4855,
+        _M_line: 4854,
         _M_column: 10,
     });
 
-pub static __Cr_source_location___impl_value_056df: rt::Const<source_location___impl> =
+pub static __Cr_source_location___impl_value_0c669: rt::Const<source_location___impl> =
     rt::Const::new(source_location___impl {
         _M_file_name: c"../../src/execution/isolate.cc".as_ptr(),
         _M_function_name: c"void v8::internal::Isolate::RegisterMicrotaskQueue(MicrotaskQueue *)".as_ptr(),
-        _M_line: 5118,
+        _M_line: 5117,
         _M_column: 31,
     });
 

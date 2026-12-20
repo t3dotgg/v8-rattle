@@ -1686,34 +1686,57 @@ pub unsafe fn EstimateElementCount(isolate: *mut Isolate, array: DirectHandle_JS
     let length: u32 =
         rt::f64_to_u32(Object::NumberValue_Tagged_Number(JSArray::length(array.op_arrow().op_arrow().op_arrow())));
     let mut element_count: i32 = 0;
-    match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) as i32 {
-        0 /* PACKED_SMI_ELEMENTS */ | 1 /* HOLEY_SMI_ELEMENTS */ | 2 /* PACKED_ELEMENTS */ | 10 /* PACKED_FROZEN_ELEMENTS */ | 8 /* PACKED_SEALED_ELEMENTS */ | 6 /* PACKED_NONEXTENSIBLE_ELEMENTS */ | 11 /* HOLEY_FROZEN_ELEMENTS */ | 9 /* HOLEY_SEALED_ELEMENTS */ | 7 /* HOLEY_NONEXTENSIBLE_ELEMENTS */ | 3 /* HOLEY_ELEMENTS */ => {
+    match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) {
+        PACKED_SMI_ELEMENTS
+        | HOLEY_SMI_ELEMENTS
+        | PACKED_ELEMENTS
+        | PACKED_FROZEN_ELEMENTS
+        | PACKED_SEALED_ELEMENTS
+        | PACKED_NONEXTENSIBLE_ELEMENTS
+        | HOLEY_FROZEN_ELEMENTS
+        | HOLEY_SEALED_ELEMENTS
+        | HOLEY_NONEXTENSIBLE_ELEMENTS
+        | HOLEY_ELEMENTS => {
             // Fast elements can't have lengths that are not representable by
             // a 32-bit signed integer.
             let fast_length = length as i32;
-            let elements = Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug());
+            let elements = Cast_FixedArray_FixedArrayBase_Tagged(
+                JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                SourceLocation::CurrentIfDebug(),
+            );
             for i in 0..fast_length {
-                if !IsTheHole(TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i as u32)) {
+                if !IsTheHole(TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i as u32,
+                )) {
                     element_count = element_count.wrapping_add(1);
                 }
             }
         }
-        4 /* PACKED_DOUBLE_ELEMENTS */ | 5 /* HOLEY_DOUBLE_ELEMENTS */ => 'switch: {
+        PACKED_DOUBLE_ELEMENTS | HOLEY_DOUBLE_ELEMENTS => 'switch: {
             // Fast elements can't have lengths that are not representable by
             // a 32-bit signed integer.
             let fast_length = length as i32;
-            if IsFixedArray_Tagged_HeapObject(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject).base) {
+            if IsFixedArray_Tagged_HeapObject(
+                JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject).base,
+            ) {
                 break 'switch;
             }
-            let elements = Cast_FixedDoubleArray_e8c4(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug());
+            let elements = Cast_FixedDoubleArray_e8c4(
+                JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                SourceLocation::CurrentIfDebug(),
+            );
             for i in 0..fast_length {
                 if !FixedDoubleArray::is_the_hole(elements.op_arrow(), i as u32) {
                     element_count = element_count.wrapping_add(1);
                 }
             }
         }
-        12 /* DICTIONARY_ELEMENTS */ => {
-            let dictionary = Cast_NumberDictionary_16ea(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug());
+        DICTIONARY_ELEMENTS => {
+            let dictionary = Cast_NumberDictionary_16ea(
+                JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                SourceLocation::CurrentIfDebug(),
+            );
             let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
             let mut range_1 = HashTableBase::IterateEntries(&raw const (*dictionary.op_arrow()).base.base.base);
             let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
@@ -1727,12 +1750,39 @@ pub unsafe fn EstimateElementCount(isolate: *mut Isolate, array: DirectHandle_JS
                 InternalIndex::op_inc(&raw mut begin_1);
             }
         }
-        17 /* UINT8_ELEMENTS */ | 18 /* INT8_ELEMENTS */ | 19 /* UINT16_ELEMENTS */ | 20 /* INT16_ELEMENTS */ | 21 /* UINT32_ELEMENTS */ | 22 /* INT32_ELEMENTS */ | 23 /* BIGUINT64_ELEMENTS */ | 24 /* BIGINT64_ELEMENTS */ | 25 /* UINT8_CLAMPED_ELEMENTS */ | 26 /* FLOAT32_ELEMENTS */ | 27 /* FLOAT64_ELEMENTS */ | 28 /* FLOAT16_ELEMENTS */ | 29 /* RAB_GSAB_UINT8_ELEMENTS */ | 30 /* RAB_GSAB_INT8_ELEMENTS */ | 31 /* RAB_GSAB_UINT16_ELEMENTS */ | 32 /* RAB_GSAB_INT16_ELEMENTS */ | 33 /* RAB_GSAB_UINT32_ELEMENTS */ | 34 /* RAB_GSAB_INT32_ELEMENTS */ | 35 /* RAB_GSAB_BIGUINT64_ELEMENTS */ | 36 /* RAB_GSAB_BIGINT64_ELEMENTS */ | 37 /* RAB_GSAB_UINT8_CLAMPED_ELEMENTS */ | 38 /* RAB_GSAB_FLOAT32_ELEMENTS */ | 39 /* RAB_GSAB_FLOAT64_ELEMENTS */ | 40 /* RAB_GSAB_FLOAT16_ELEMENTS */ => {
+        UINT8_ELEMENTS
+        | INT8_ELEMENTS
+        | UINT16_ELEMENTS
+        | INT16_ELEMENTS
+        | UINT32_ELEMENTS
+        | INT32_ELEMENTS
+        | BIGUINT64_ELEMENTS
+        | BIGINT64_ELEMENTS
+        | UINT8_CLAMPED_ELEMENTS
+        | FLOAT32_ELEMENTS
+        | FLOAT64_ELEMENTS
+        | FLOAT16_ELEMENTS
+        | RAB_GSAB_UINT8_ELEMENTS
+        | RAB_GSAB_INT8_ELEMENTS
+        | RAB_GSAB_UINT16_ELEMENTS
+        | RAB_GSAB_INT16_ELEMENTS
+        | RAB_GSAB_UINT32_ELEMENTS
+        | RAB_GSAB_INT32_ELEMENTS
+        | RAB_GSAB_BIGUINT64_ELEMENTS
+        | RAB_GSAB_BIGINT64_ELEMENTS
+        | RAB_GSAB_UINT8_CLAMPED_ELEMENTS
+        | RAB_GSAB_FLOAT32_ELEMENTS
+        | RAB_GSAB_FLOAT64_ELEMENTS
+        | RAB_GSAB_FLOAT16_ELEMENTS => {
             // External arrays are always dense.
             return length;
         }
-        42 /* NO_ELEMENTS */ => return 0,
-        13 /* FAST_SLOPPY_ARGUMENTS_ELEMENTS */ | 14 /* SLOW_SLOPPY_ARGUMENTS_ELEMENTS */ | 15 /* FAST_STRING_WRAPPER_ELEMENTS */ | 16 /* SLOW_STRING_WRAPPER_ELEMENTS */ | 41 /* WASM_ARRAY_ELEMENTS */ => {
+        NO_ELEMENTS => return 0,
+        FAST_SLOPPY_ARGUMENTS_ELEMENTS
+        | SLOW_SLOPPY_ARGUMENTS_ELEMENTS
+        | FAST_STRING_WRAPPER_ELEMENTS
+        | SLOW_STRING_WRAPPER_ELEMENTS
+        | WASM_ARRAY_ELEMENTS => {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         _ => {}
@@ -2058,15 +2108,30 @@ pub unsafe fn IterateElements(
         return IterateElementsSlow(isolate, receiver, length, visitor);
     }
     let array = Cast_JSArray_JSReceiver_DirectHandle(receiver, SourceLocation::CurrentIfDebug());
-    match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) as i32 {
-        0 /* PACKED_SMI_ELEMENTS */ | 2 /* PACKED_ELEMENTS */ | 10 /* PACKED_FROZEN_ELEMENTS */ | 8 /* PACKED_SEALED_ELEMENTS */ | 6 /* PACKED_NONEXTENSIBLE_ELEMENTS */ | 1 /* HOLEY_SMI_ELEMENTS */ | 11 /* HOLEY_FROZEN_ELEMENTS */ | 9 /* HOLEY_SEALED_ELEMENTS */ | 7 /* HOLEY_NONEXTENSIBLE_ELEMENTS */ | 3 /* HOLEY_ELEMENTS */ => {
+    match JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject) {
+        PACKED_SMI_ELEMENTS
+        | PACKED_ELEMENTS
+        | PACKED_FROZEN_ELEMENTS
+        | PACKED_SEALED_ELEMENTS
+        | PACKED_NONEXTENSIBLE_ELEMENTS
+        | HOLEY_SMI_ELEMENTS
+        | HOLEY_FROZEN_ELEMENTS
+        | HOLEY_SEALED_ELEMENTS
+        | HOLEY_NONEXTENSIBLE_ELEMENTS
+        | HOLEY_ELEMENTS => {
             // Disallow execution so the cached elements won't change mid execution.
             rt::local!(no_js, DisallowJavascriptExecution);
             DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
             let _no_js = rt::guard(no_js);
             // Run through the elements FixedArray and use HasElement and GetElement
             // to check the prototype for missing elements.
-            let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(Cast_FixedArray_FixedArrayBase_Tagged(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug()), isolate);
+            let elements = DirectHandle_FixedArray::new_Tagged_FixedArray_Isolate_ptr(
+                Cast_FixedArray_FixedArrayBase_Tagged(
+                    JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            );
             let for_with_handle_isolate = isolate;
             let mut j: u32 = 0;
             let mut should_exit: bool = j >= length;
@@ -2077,22 +2142,40 @@ pub unsafe fn IterateElements(
             } {
                 {
                     let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
-                    while j < length && (j < for_with_handle_limit || {
-                        should_exit = false;
-                        false
-                    }) {
-                        let mut element_value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(TaggedArrayBase_FixedArray_Object::get(elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object, j), isolate);
+                    while j < length
+                        && (j < for_with_handle_limit || {
+                            should_exit = false;
+                            false
+                        })
+                    {
+                        let mut element_value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                            TaggedArrayBase_FixedArray_Object::get(
+                                elements.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                                j,
+                            ),
+                            isolate,
+                        );
                         if !IsTheHole(element_value.op_deref()) {
                             if !ArrayConcatVisitor::visit(visitor, j, element_value) {
                                 return false;
                             }
                         } else {
-                            let maybe = JSReceiver::HasElement(isolate, DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array), j);
+                            let maybe = JSReceiver::HasElement(
+                                isolate,
+                                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array),
+                                j,
+                            );
                             if maybe.IsNothing() {
                                 return false;
                             }
                             if Maybe_bool::FromJust_const(&raw const maybe) {
-                                if !JSReceiver::GetElement(isolate, DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array), j).To_Object_DirectHandle_Object_ptr(&raw mut element_value) {
+                                if !JSReceiver::GetElement(
+                                    isolate,
+                                    DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array),
+                                    j,
+                                )
+                                .To_Object_DirectHandle_Object_ptr(&raw mut element_value)
+                                {
                                     return false;
                                 }
                                 if !ArrayConcatVisitor::visit(visitor, j, element_value) {
@@ -2106,7 +2189,7 @@ pub unsafe fn IterateElements(
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
             }
         }
-        5 /* HOLEY_DOUBLE_ELEMENTS */ | 4 /* PACKED_DOUBLE_ELEMENTS */ => 'switch: {
+        HOLEY_DOUBLE_ELEMENTS | PACKED_DOUBLE_ELEMENTS => 'switch: {
             // Disallow execution so the cached elements won't change mid execution.
             rt::local!(no_js, DisallowJavascriptExecution);
             DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
@@ -2117,10 +2200,18 @@ pub unsafe fn IterateElements(
             }
             // Run through the elements FixedArray and use HasElement and GetElement
             // to check the prototype for missing elements.
-            if IsFixedArray_Tagged_HeapObject(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject).base) {
+            if IsFixedArray_Tagged_HeapObject(
+                JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject).base,
+            ) {
                 break 'switch;
             }
-            let elements = DirectHandle_FixedDoubleArray::new(Cast_FixedDoubleArray_e8c4(JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject), SourceLocation::CurrentIfDebug()), isolate);
+            let elements = DirectHandle_FixedDoubleArray::new(
+                Cast_FixedDoubleArray_e8c4(
+                    JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                isolate,
+            );
             let for_with_handle_isolate = isolate;
             let mut j: u32 = 0;
             let mut should_exit: bool = j >= length;
@@ -2131,12 +2222,18 @@ pub unsafe fn IterateElements(
             } {
                 {
                     let _loop_scope_2 = rt::scoped(HandleScope::new(for_with_handle_isolate));
-                    while j < length && (j < for_with_handle_limit || {
-                        should_exit = false;
-                        false
-                    }) {
+                    while j < length
+                        && (j < for_with_handle_limit || {
+                            should_exit = false;
+                            false
+                        })
+                    {
                         if FixedDoubleArray::is_the_hole(elements.op_arrow().op_arrow().op_arrow(), j) {
-                            let maybe = JSReceiver::HasElement(isolate, DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array), j);
+                            let maybe = JSReceiver::HasElement(
+                                isolate,
+                                DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array),
+                                j,
+                            );
                             if maybe.IsNothing() {
                                 return false;
                             }
@@ -2144,7 +2241,13 @@ pub unsafe fn IterateElements(
                                 // Call GetElement on array, not its prototype, or getters won't
                                 // have the correct receiver.
                                 let mut element_value = DirectHandle_Object::new();
-                                if !JSReceiver::GetElement(isolate, DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array), j).To_Object_DirectHandle_Object_ptr(&raw mut element_value) {
+                                if !JSReceiver::GetElement(
+                                    isolate,
+                                    DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array),
+                                    j,
+                                )
+                                .To_Object_DirectHandle_Object_ptr(&raw mut element_value)
+                                {
                                     return false;
                                 }
                                 if !ArrayConcatVisitor::visit(visitor, j, element_value) {
@@ -2152,13 +2255,20 @@ pub unsafe fn IterateElements(
                                 }
                             }
                         } else if FixedDoubleArray::is_undefined(elements.op_arrow().op_arrow().op_arrow(), j) {
-                            let mut element_value = DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(Isolate::factory(isolate) as *mut FactoryBase_Factory));
+                            let mut element_value =
+                                DirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+                                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                                ));
                             if !ArrayConcatVisitor::visit(visitor, j, element_value) {
                                 return false;
                             }
                         } else {
-                            let double_value = FixedDoubleArray::get_scalar(elements.op_arrow().op_arrow().op_arrow(), j);
-                            let mut element_value = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(Isolate::factory(isolate) as *mut FactoryBase_Factory, double_value));
+                            let double_value =
+                                FixedDoubleArray::get_scalar(elements.op_arrow().op_arrow().op_arrow(), j);
+                            let mut element_value = DirectHandle_Object::new_Number(FactoryBase_Factory::NewNumber_0(
+                                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                                double_value,
+                            ));
                             if !ArrayConcatVisitor::visit(visitor, j, element_value) {
                                 return false;
                             }
@@ -2169,18 +2279,30 @@ pub unsafe fn IterateElements(
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
             }
         }
-        12 /* DICTIONARY_ELEMENTS */ => {
+        DICTIONARY_ELEMENTS => {
             // Disallow execution so the cached dictionary won't change mid execution.
             rt::local!(no_js, DisallowJavascriptExecution);
             DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
             let _no_js_3 = rt::guard(no_js);
-            let dict = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(JSObject::element_dictionary(array.op_arrow().op_arrow().op_arrow() as *const JSObject), isolate);
+            let dict = DirectHandle_NumberDictionary::new_Tagged_NumberDictionary(
+                JSObject::element_dictionary(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                isolate,
+            );
             let mut indices = vector_u32::new();
             let _indices = rt::guard(&raw mut indices);
-            vector_u32::reserve(&raw mut indices, (HashTableBase::Capacity(&raw const (*dict.op_arrow().op_arrow().op_arrow()).base.base.base) / 2) as usize);
+            vector_u32::reserve(
+                &raw mut indices,
+                (HashTableBase::Capacity(&raw const (*dict.op_arrow().op_arrow().op_arrow()).base.base.base) / 2)
+                    as usize,
+            );
             // Collect all indices in the object and the prototypes less
             // than length. This might introduce duplicates in the indices list.
-            CollectElementIndices(isolate, DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array), length, &raw mut indices);
+            CollectElementIndices(
+                isolate,
+                DirectHandle_JSObject::new_JSArray_DirectHandle_JSArray(array),
+                length,
+                &raw mut indices,
+            );
             sort___wrap_iter_u32_ptr(vector_u32::begin(&raw mut indices), vector_u32::end(&raw mut indices));
             let n = vector_u32::size(&raw const indices);
             let for_with_handle_isolate = isolate;
@@ -2193,13 +2315,21 @@ pub unsafe fn IterateElements(
             } {
                 {
                     let _loop_scope_3 = rt::scoped(HandleScope::new(for_with_handle_isolate));
-                    while j < n && (j < for_with_handle_limit || {
-                        should_exit = false;
-                        false
-                    }) {
+                    while j < n
+                        && (j < for_with_handle_limit || {
+                            should_exit = false;
+                            false
+                        })
+                    {
                         let mut index = *vector_u32::op_index(&raw mut indices, j);
                         let mut element = DirectHandle_Object::new();
-                        if !JSReceiver::GetElement(isolate, DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array), index).To_Object_DirectHandle_Object_ptr(&raw mut element) {
+                        if !JSReceiver::GetElement(
+                            isolate,
+                            DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array),
+                            index,
+                        )
+                        .To_Object_DirectHandle_Object_ptr(&raw mut element)
+                        {
                             return false;
                         }
                         if !ArrayConcatVisitor::visit(visitor, index, element) {
@@ -2217,7 +2347,7 @@ pub unsafe fn IterateElements(
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
             }
         }
-        13 /* FAST_SLOPPY_ARGUMENTS_ELEMENTS */ | 14 /* SLOW_SLOPPY_ARGUMENTS_ELEMENTS */ => {
+        FAST_SLOPPY_ARGUMENTS_ELEMENTS | SLOW_SLOPPY_ARGUMENTS_ELEMENTS => {
             let for_with_handle_isolate = isolate;
             let mut index: u32 = 0;
             let mut should_exit: bool = index >= length;
@@ -2228,12 +2358,20 @@ pub unsafe fn IterateElements(
             } {
                 {
                     let _loop_scope_4 = rt::scoped(HandleScope::new(for_with_handle_isolate));
-                    while index < length && (index < for_with_handle_limit || {
-                        should_exit = false;
-                        false
-                    }) {
+                    while index < length
+                        && (index < for_with_handle_limit || {
+                            should_exit = false;
+                            false
+                        })
+                    {
                         let mut element = DirectHandle_Object::new();
-                        if !JSReceiver::GetElement(isolate, DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array), index).To_Object_DirectHandle_Object_ptr(&raw mut element) {
+                        if !JSReceiver::GetElement(
+                            isolate,
+                            DirectHandle_JSReceiver::new_JSArray_DirectHandle_JSArray(array),
+                            index,
+                        )
+                        .To_Object_DirectHandle_Object_ptr(&raw mut element)
+                        {
                             return false;
                         }
                         if !ArrayConcatVisitor::visit(visitor, index, element) {
@@ -2245,11 +2383,36 @@ pub unsafe fn IterateElements(
                 for_with_handle_limit = for_with_handle_limit.wrapping_add(1024);
             }
         }
-        41 /* WASM_ARRAY_ELEMENTS */ => {
+        WASM_ARRAY_ELEMENTS => {
             FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
         }
-        42 /* NO_ELEMENTS */ => {}
-        17 /* UINT8_ELEMENTS */ | 18 /* INT8_ELEMENTS */ | 19 /* UINT16_ELEMENTS */ | 20 /* INT16_ELEMENTS */ | 21 /* UINT32_ELEMENTS */ | 22 /* INT32_ELEMENTS */ | 23 /* BIGUINT64_ELEMENTS */ | 24 /* BIGINT64_ELEMENTS */ | 25 /* UINT8_CLAMPED_ELEMENTS */ | 26 /* FLOAT32_ELEMENTS */ | 27 /* FLOAT64_ELEMENTS */ | 28 /* FLOAT16_ELEMENTS */ | 29 /* RAB_GSAB_UINT8_ELEMENTS */ | 30 /* RAB_GSAB_INT8_ELEMENTS */ | 31 /* RAB_GSAB_UINT16_ELEMENTS */ | 32 /* RAB_GSAB_INT16_ELEMENTS */ | 33 /* RAB_GSAB_UINT32_ELEMENTS */ | 34 /* RAB_GSAB_INT32_ELEMENTS */ | 35 /* RAB_GSAB_BIGUINT64_ELEMENTS */ | 36 /* RAB_GSAB_BIGINT64_ELEMENTS */ | 37 /* RAB_GSAB_UINT8_CLAMPED_ELEMENTS */ | 38 /* RAB_GSAB_FLOAT32_ELEMENTS */ | 39 /* RAB_GSAB_FLOAT64_ELEMENTS */ | 40 /* RAB_GSAB_FLOAT16_ELEMENTS */ | 15 /* FAST_STRING_WRAPPER_ELEMENTS */ | 16 /* SLOW_STRING_WRAPPER_ELEMENTS */ => {
+        NO_ELEMENTS => {}
+        UINT8_ELEMENTS
+        | INT8_ELEMENTS
+        | UINT16_ELEMENTS
+        | INT16_ELEMENTS
+        | UINT32_ELEMENTS
+        | INT32_ELEMENTS
+        | BIGUINT64_ELEMENTS
+        | BIGINT64_ELEMENTS
+        | UINT8_CLAMPED_ELEMENTS
+        | FLOAT32_ELEMENTS
+        | FLOAT64_ELEMENTS
+        | FLOAT16_ELEMENTS
+        | RAB_GSAB_UINT8_ELEMENTS
+        | RAB_GSAB_INT8_ELEMENTS
+        | RAB_GSAB_UINT16_ELEMENTS
+        | RAB_GSAB_INT16_ELEMENTS
+        | RAB_GSAB_UINT32_ELEMENTS
+        | RAB_GSAB_INT32_ELEMENTS
+        | RAB_GSAB_BIGUINT64_ELEMENTS
+        | RAB_GSAB_BIGINT64_ELEMENTS
+        | RAB_GSAB_UINT8_CLAMPED_ELEMENTS
+        | RAB_GSAB_FLOAT32_ELEMENTS
+        | RAB_GSAB_FLOAT64_ELEMENTS
+        | RAB_GSAB_FLOAT16_ELEMENTS
+        | FAST_STRING_WRAPPER_ELEMENTS
+        | SLOW_STRING_WRAPPER_ELEMENTS => {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         _ => {}

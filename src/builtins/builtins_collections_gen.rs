@@ -5,6 +5,7 @@
 //
 // From src/builtins/builtins-collections-gen.cc, src/builtins/builtins-collections-gen.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::csa_types::{
     TorqueStructIteratorRecord, TorqueStructKeyIndexPair, TorqueStructKeyValueIndexTuple, TorqueStructKeyValuePair,
@@ -213,11 +214,7 @@ use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{ElementsKind, HOLEY_ELEMENTS, PACKED_ELEMENTS};
 use crate::src::objects::hash_table::{EphemeronHashTable, HashTableBase, HashTable_0777, ObjectHashTableShapeBase};
-use crate::src::objects::instance_type::{
-    JS_MAP_KEY_ITERATOR_TYPE, JS_MAP_KEY_VALUE_ITERATOR_TYPE, JS_MAP_TYPE, JS_MAP_VALUE_ITERATOR_TYPE,
-    JS_SET_KEY_VALUE_ITERATOR_TYPE, JS_SET_TYPE, JS_SET_VALUE_ITERATOR_TYPE, JS_WEAK_MAP_TYPE, JS_WEAK_SET_TYPE,
-    kThinStringTagBit,
-};
+use crate::src::objects::instance_type::kThinStringTagBit;
 use crate::src::objects::js_collection::{
     JSCollection, JSMap, JSMapIterator, JSSet, JSSetIterator, JSWeakCollection, JSWeakMap, JSWeakSet,
 };
@@ -2841,7 +2838,7 @@ impl CollectionsBuiltinsAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base,
                 TNode_Int32T::new_Uint16T(instance_type),
-                JS_MAP_KEY_ITERATOR_TYPE as i32,
+                instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32,
             )),
             if_key_or_value_iterator,
             goto_hint::kNone,
@@ -2851,7 +2848,7 @@ impl CollectionsBuiltinsAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base,
                 TNode_Int32T::new_Uint16T(instance_type),
-                JS_MAP_VALUE_ITERATOR_TYPE as i32,
+                instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32,
             )),
             if_key_or_value_iterator,
             if_false,
@@ -3026,7 +3023,7 @@ impl CollectionsBuiltinsAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base,
                 TNode_Int32T::new_Uint16T(instance_type),
-                JS_SET_TYPE as i32,
+                instance_types::JS_SET_TYPE as i32,
             )),
             if_set,
             goto_hint::kNone,
@@ -3036,7 +3033,7 @@ impl CollectionsBuiltinsAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base,
                 TNode_Int32T::new_Uint16T(instance_type),
-                JS_SET_VALUE_ITERATOR_TYPE as i32,
+                instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32,
             )),
             if_value_iterator,
             if_false,
@@ -3190,7 +3187,7 @@ impl CollectionsBuiltinsAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base,
                 TNode_Int32T::new_Uint16T(instance_type),
-                JS_SET_TYPE as i32,
+                instance_types::JS_SET_TYPE as i32,
             )),
             if_set,
             if_iterator,
@@ -3394,7 +3391,7 @@ impl CollectionsBuiltinsAssembler {
                     &raw mut (*this).base.base,
                     TNode_HeapObject::new_JSMapIterator(iterator),
                 )),
-                JS_MAP_KEY_ITERATOR_TYPE as i32,
+                instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32,
             )),
             write_key,
             write_value,
@@ -5962,7 +5959,7 @@ impl MapPrototypeGetAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.get".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSMap_JSMap(&mut CodeAssembler::Cast_JSAny(
@@ -6139,7 +6136,7 @@ impl MapPrototypeHasAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.has".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSMap_JSMap(&mut CodeAssembler::Cast_JSAny(
@@ -6993,7 +6990,7 @@ impl MapPrototypeSetAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.set".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSMap_JSMap(&mut CodeAssembler::Cast_JSAny(
@@ -7164,7 +7161,7 @@ impl MapPrototypeGetOrInsertAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.getOrInsert".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSMap_JSMap(&mut CodeAssembler::Cast_JSAny(
@@ -7445,7 +7442,7 @@ impl MapPrototypeGetOrInsertComputedAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.getOrInsertComputed".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSMap_JSMap(&mut CodeAssembler::Cast_JSAny(
@@ -8082,7 +8079,7 @@ impl MapPrototypeDeleteAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.delete".as_ptr(),
         );
         let table = CodeStubAssembler::LoadObjectField_OrderedHashMap(
@@ -8379,7 +8376,7 @@ impl SetPrototypeAddAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
             c"Set.prototype.add".as_ptr(),
         );
         rt::local!(grow, __Cr_function_fn_e5973);
@@ -8792,7 +8789,7 @@ impl SetPrototypeDeleteAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
             c"Set.prototype.delete".as_ptr(),
         );
         {
@@ -9135,7 +9132,7 @@ impl MapPrototypeEntriesAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.entries".as_ptr(),
         );
         CodeAssembler::Return_TNode_Object(
@@ -9285,7 +9282,7 @@ impl MapPrototypeGetSizeAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"get Map.prototype.size".as_ptr(),
         );
         let table = CodeStubAssembler::LoadObjectField_OrderedHashMap(
@@ -9444,7 +9441,7 @@ impl MapPrototypeForEachAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(receiver),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             kMethodName,
         );
         // Ensure that {callback} is actually callable.
@@ -9736,7 +9733,7 @@ impl MapPrototypeKeysAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.keys".as_ptr(),
         );
         CodeAssembler::Return_TNode_Object(
@@ -9886,7 +9883,7 @@ impl MapPrototypeValuesAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
             c"Map.prototype.values".as_ptr(),
         );
         CodeAssembler::Return_TNode_Object(
@@ -10067,7 +10064,7 @@ impl MapIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32,
+                instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
             goto_hint::kNone,
@@ -10077,7 +10074,7 @@ impl MapIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_MAP_KEY_ITERATOR_TYPE as i32,
+                instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
             goto_hint::kNone,
@@ -10087,7 +10084,7 @@ impl MapIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_MAP_VALUE_ITERATOR_TYPE as i32,
+                instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
             if_receiver_invalid,
@@ -10191,7 +10188,7 @@ impl MapIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_MAP_KEY_ITERATOR_TYPE as i32,
+                instance_types::JS_MAP_KEY_ITERATOR_TYPE as i32,
             )),
             return_value,
             goto_hint::kNone,
@@ -10210,7 +10207,7 @@ impl MapIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_MAP_VALUE_ITERATOR_TYPE as i32,
+                instance_types::JS_MAP_VALUE_ITERATOR_TYPE as i32,
             )),
             return_value,
             return_entry,
@@ -10385,7 +10382,7 @@ impl SetPrototypeHasAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
             c"Set.prototype.has".as_ptr(),
         );
         let table = CodeAssembler_CheckedNode_Object_1::to_TNode_OrderedHashSet_OrderedHashSet(
@@ -10610,7 +10607,7 @@ impl SetPrototypeEntriesAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
             c"Set.prototype.entries".as_ptr(),
         );
         CodeAssembler::Return_TNode_Object(
@@ -10760,7 +10757,7 @@ impl SetPrototypeGetSizeAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
             c"get Set.prototype.size".as_ptr(),
         );
         let table = CodeStubAssembler::LoadObjectField_OrderedHashSet(
@@ -10919,7 +10916,7 @@ impl SetPrototypeForEachAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(receiver),
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
             kMethodName,
         );
         // Ensure that {callback} is actually callable.
@@ -11203,7 +11200,7 @@ impl SetPrototypeValuesAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_SET_TYPE,
+            instance_types::JS_SET_TYPE,
             c"Set.prototype.values".as_ptr(),
         );
         CodeAssembler::Return_TNode_Object(
@@ -11384,7 +11381,7 @@ impl SetIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_SET_VALUE_ITERATOR_TYPE as i32,
+                instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
             goto_hint::kNone,
@@ -11394,7 +11391,7 @@ impl SetIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_SET_KEY_VALUE_ITERATOR_TYPE as i32,
+                instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE as i32,
             )),
             if_receiver_valid,
             if_receiver_invalid,
@@ -11498,7 +11495,7 @@ impl SetIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 &raw mut (*this).base.base.base,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_SET_VALUE_ITERATOR_TYPE as i32,
+                instance_types::JS_SET_VALUE_ITERATOR_TYPE as i32,
             )),
             return_value,
             return_entry,
@@ -13937,7 +13934,7 @@ impl WeakMapPrototypeGetAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_WEAK_MAP_TYPE,
+            instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.get".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSWeakMap_JSWeakMap(&mut CodeAssembler::Cast_JSAny(
@@ -14124,7 +14121,7 @@ impl WeakMapPrototypeHasAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_WEAK_MAP_TYPE,
+            instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.has".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSWeakMap_JSWeakMap(&mut CodeAssembler::Cast_JSAny(
@@ -14782,7 +14779,7 @@ impl WeakMapPrototypeDeleteAssembler {
             this as *mut CodeStubAssembler,
             context,
             receiver,
-            JS_WEAK_MAP_TYPE,
+            instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.delete".as_ptr(),
         );
         {
@@ -14974,7 +14971,7 @@ impl WeakMapPrototypeSetAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_WEAK_MAP_TYPE,
+            instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.set".as_ptr(),
         );
         rt::local!(throw_invalid_key, CodeAssemblerLabel);
@@ -15157,7 +15154,7 @@ impl WeakMapPrototypeGetOrInsertAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_WEAK_MAP_TYPE,
+            instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.getOrInsert".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSWeakMap_JSWeakMap(&mut CodeAssembler::Cast_JSAny(
@@ -15406,7 +15403,7 @@ impl WeakMapPrototypeGetOrInsertComputedAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_WEAK_MAP_TYPE,
+            instance_types::JS_WEAK_MAP_TYPE,
             c"WeakMap.prototype.getOrInsertComputed".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSWeakMap_JSWeakMap(&mut CodeAssembler::Cast_JSAny(
@@ -15637,7 +15634,7 @@ impl WeakSetPrototypeAddAssembler {
             &raw mut (*this).base.base.base,
             context,
             receiver,
-            JS_WEAK_SET_TYPE,
+            instance_types::JS_WEAK_SET_TYPE,
             c"WeakSet.prototype.add".as_ptr(),
         );
         rt::local!(throw_invalid_value, CodeAssemblerLabel);
@@ -15747,7 +15744,7 @@ impl WeakSetPrototypeDeleteAssembler {
             this as *mut CodeStubAssembler,
             context,
             receiver,
-            JS_WEAK_SET_TYPE,
+            instance_types::JS_WEAK_SET_TYPE,
             c"WeakSet.prototype.delete".as_ptr(),
         );
         {
@@ -15941,7 +15938,7 @@ impl WeakSetPrototypeHasAssembler {
             &raw mut (*this).base.base.base,
             context,
             TNode_Object::new_JSAny(orig_receiver),
-            JS_WEAK_SET_TYPE,
+            instance_types::JS_WEAK_SET_TYPE,
             c"WeakSet.prototype.has".as_ptr(),
         );
         let receiver = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSWeakSet_JSWeakSet(&mut CodeAssembler::Cast_JSAny(

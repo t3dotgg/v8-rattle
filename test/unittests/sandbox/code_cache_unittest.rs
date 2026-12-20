@@ -4,6 +4,7 @@
 //
 // From test/unittests/sandbox/code-cache-unittest.cc
 
+use crate::instance_types;
 use crate::include::v8_container::Map;
 use crate::include::v8_internal::{Internals, MB};
 use crate::include::v8_local_handle::{
@@ -50,7 +51,6 @@ use crate::src::objects::casting::{Cast_HeapObject_Object_Tagged, Cast_Script_He
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::heap_object::{HeapObject, IsSeqOneByteString_Tagged_HeapObject};
-use crate::src::objects::instance_type::{JS_MAP_TYPE, MAP_TYPE, NAME_DICTIONARY_TYPE};
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
@@ -2265,7 +2265,7 @@ impl CodeCacheUntrustedSectionTest_DisallowedSpaces_Test {
         let mut meta_map = SnapshotByteSink::new();
         let _meta_map = rt::guard(&raw mut meta_map);
         SnapshotByteSink::Put(&raw mut meta_map, SerializerDeserializer::kNewContextlessMetaMap, rt::EMPTY.as_ptr());
-        SnapshotByteSink::PutUint30(&raw mut meta_map, MAP_TYPE as u32, rt::EMPTY.as_ptr());
+        SnapshotByteSink::PutUint30(&raw mut meta_map, instance_types::MAP_TYPE as u32, rt::EMPTY.as_ptr());
         {
             rt::temp!(t_3, vector_u8);
             CodeCacheUntrustedSectionTest::MakeCodeCache(
@@ -3112,7 +3112,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
         );
         let _cmp = CmpEQImpl_InstanceType_InstanceType(
             crate::src::objects::map::Map::instance_type(custom_map.op_arrow().op_arrow().op_arrow()),
-            JS_MAP_TYPE,
+            instance_types::JS_MAP_TYPE,
         );
         rt::check!(_cmp, V8_Fatal, c"custom_map->instance_type() == JS_MAP_TYPE");
         let size_in_tagged =
@@ -3247,7 +3247,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
                                 {
                                     crate::src::objects::map::Map::set_instance_type(
                                         custom_map.op_arrow().op_arrow().op_arrow(),
-                                        NAME_DICTIONARY_TYPE,
+                                        instance_types::NAME_DICTIONARY_TYPE,
                                     );
                                     RootsTable::slot(
                                         Isolate::roots_table(v8_TestWithIsolate::i_isolate(
@@ -3298,7 +3298,7 @@ impl CodeCacheUntrustedSectionTest_OffThreadRehashJSMap_Test {
                                     );
                                     crate::src::objects::map::Map::set_instance_type(
                                         custom_map.op_arrow().op_arrow().op_arrow(),
-                                        JS_MAP_TYPE,
+                                        instance_types::JS_MAP_TYPE,
                                     );
                                     rt::check!(
                                         SynchronizationPointSupport::Resume(

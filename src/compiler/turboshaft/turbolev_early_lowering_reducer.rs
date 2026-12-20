@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/turbolev-early-lowering-reducer-inl.h
 
+use crate::instance_types;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::tuple::tuple;
 use crate::src::base::bit_field::{BitField_bool_24_1, BitField_bool_2_1_u8, BitField_bool_3_1_u8, BitField_i32_10_20};
@@ -53,10 +54,9 @@ use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::elements_kind::IsSimpleMapChangeTransition;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
 use crate::src::objects::instance_type::{
-    FIRST_TYPE, InstanceType, JS_ARRAY_TYPE, JS_PROXY_TYPE, LAST_SPECIAL_RECEIVER_TYPE, UniqueMapOfInstanceType,
-    UniqueMapRangeOfInstanceTypeRange, kIsNotInternalizedMask, kIsNotStringMask, kThinStringTagBit,
+    InstanceType, UniqueMapOfInstanceType, UniqueMapRangeOfInstanceTypeRange, kIsNotInternalizedMask, kIsNotStringMask,
+    kThinStringTagBit,
 };
-use crate::src::objects::instance_type_checker::kNonJsReceiverMapLimit;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_generator::JSGeneratorObject;
@@ -1706,7 +1706,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                 .base
                 .base
                 .base,
-            ConstOrV_Word32_u32::new(kNonJsReceiverMapLimit),
+            ConstOrV_Word32_u32::new(crate::static_roots::NonJsReceiverMapLimit),
             ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_62f8::TruncateWordPtrToWord32(
                 &raw mut (*Self::Asm(this))
                     .base_BlockOriginTrackingReducer_7550
@@ -1911,8 +1911,8 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                                     Self::CheckInstanceTypeIsInRange(
                                         this,
                                         *map,
-                                        FIRST_TYPE,
-                                        LAST_SPECIAL_RECEIVER_TYPE,
+                                        instance_types::FIRST_TYPE,
+                                        instance_types::LAST_SPECIAL_RECEIVER_TYPE,
                                     ),
                                     branch_hint::kFalse,
                                 ),
@@ -1972,7 +1972,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                                             .base
                                             .base,
                                         ConstOrV_Word32_u32::new_Word32(instance_type),
-                                        ConstOrV_Word32_u32::new(JS_PROXY_TYPE as u32),
+                                        ConstOrV_Word32_u32::new(instance_types::JS_PROXY_TYPE as u32),
                                     ),
                                     branch_hint::kNone,
                                 ),
@@ -3282,7 +3282,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(instance_type),
-                    ConstOrV_Word32_u32::new(JS_ARRAY_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::JS_ARRAY_TYPE as u32),
                 ),
                 branch_hint::kNone,
             ),
@@ -3317,7 +3317,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(instance_type),
-                    ConstOrV_Word32_u32::new(JS_PROXY_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::JS_PROXY_TYPE as u32),
                 ),
                 branch_hint::kNone,
             ),

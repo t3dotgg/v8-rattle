@@ -4,6 +4,7 @@
 //
 // From src/ic/ic-inl.h, src/ic/ic.cc, src/ic/ic.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_maybe::{
@@ -125,9 +126,8 @@ use crate::src::objects::heap_object::{
     IsString_Tagged_HeapObject, IsSymbol, IsThinString, IsWasmObject, IsWasmObject_Tagged_HeapObject,
 };
 use crate::src::objects::instance_type::{
-    FIRST_JS_RECEIVER_TYPE, FIRST_NONSTRING_TYPE, IsAnyWasmObjectMap, IsHeapNumberMap, IsJSApiObject_InstanceType,
-    IsJSArgumentsObjectMap, IsJSArrayMap, IsJSObjectMap, IsJSProxyMap, IsJSTypedArrayMap, IsStringMap,
-    IsWasmObject_InstanceType, JS_ARRAY_TYPE, JS_OBJECT_TYPE, JS_PRIMITIVE_WRAPPER_TYPE, JS_PROXY_TYPE,
+    IsAnyWasmObjectMap, IsHeapNumberMap, IsJSApiObject_InstanceType, IsJSArgumentsObjectMap, IsJSArrayMap,
+    IsJSObjectMap, IsJSProxyMap, IsJSTypedArrayMap, IsStringMap, IsWasmObject_InstanceType,
 };
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::JSArray;
@@ -2361,11 +2361,11 @@ impl KeyedLoadIC {
             if map.is_null() {
                 continue;
             }
-            if Map::instance_type(map.op_arrow().op_arrow().op_arrow()) == JS_PRIMITIVE_WRAPPER_TYPE {
+            if Map::instance_type(map.op_arrow().op_arrow().op_arrow()) == instance_types::JS_PRIMITIVE_WRAPPER_TYPE {
                 IC::set_slow_stub_reason(this as *mut IC, c"JSPrimitiveWrapper".as_ptr());
                 return;
             }
-            if Map::instance_type(map.op_arrow().op_arrow().op_arrow()) == JS_PROXY_TYPE {
+            if Map::instance_type(map.op_arrow().op_arrow().op_arrow()) == instance_types::JS_PROXY_TYPE {
                 IC::set_slow_stub_reason(this as *mut IC, c"JSProxy".as_ptr());
                 return;
             }
@@ -2597,7 +2597,7 @@ impl KeyedLoadIC {
         maybe_transition_target: MaybeDirectHandle_Map,
     ) -> Handle_Object {
         let instance_type = Map::instance_type(receiver_map.op_arrow().op_arrow().op_arrow());
-        if instance_type < FIRST_NONSTRING_TYPE {
+        if instance_type < instance_types::FIRST_NONSTRING_TYPE {
             if IC::IsAnyHas(this as *const IC) {
                 return Handle_Object::new_Smi(LoadHandler::LoadSlow(IC::isolate(this as *const IC)));
             }
@@ -2606,10 +2606,10 @@ impl KeyedLoadIC {
                 new_load_mode,
             ));
         }
-        if instance_type < FIRST_JS_RECEIVER_TYPE {
+        if instance_type < instance_types::FIRST_JS_RECEIVER_TYPE {
             return Handle_Object::new_Smi(LoadHandler::LoadSlow(IC::isolate(this as *const IC)));
         }
-        if instance_type == JS_PROXY_TYPE {
+        if instance_type == instance_types::JS_PROXY_TYPE {
             return Handle_Object::new_Smi(LoadHandler::LoadProxy(IC::isolate(this as *const IC)));
         }
         if Map::is_access_check_needed(receiver_map.op_arrow().op_arrow().op_arrow()) {
@@ -2656,7 +2656,7 @@ impl KeyedLoadIC {
                 )
             });
         }
-        let is_js_array: bool = instance_type == JS_ARRAY_TYPE;
+        let is_js_array: bool = instance_type == instance_types::JS_ARRAY_TYPE;
         if elements_kind == DICTIONARY_ELEMENTS {
             return Handle_Object::new_Smi(LoadHandler::LoadElement(
                 IC::isolate(this as *const IC),
@@ -4028,7 +4028,9 @@ impl KeyedStoreIC {
         }
         let range_1 = MapsAndHandlers::maps(target_maps_and_handlers);
         for map in rt::values(range_1.begin(), range_1.end()) {
-            if !map.is_null() && Map::instance_type(map.op_arrow().op_arrow().op_arrow()) == JS_PRIMITIVE_WRAPPER_TYPE {
+            if !map.is_null()
+                && Map::instance_type(map.op_arrow().op_arrow().op_arrow()) == instance_types::JS_PRIMITIVE_WRAPPER_TYPE
+            {
                 IC::set_slow_stub_reason(this as *mut IC, c"JSPrimitiveWrapper".as_ptr());
                 return;
             }
@@ -4307,7 +4309,8 @@ impl KeyedStoreIC {
             let old_handler: *mut MaybeObjectDirectHandle = get_1_54c7(&raw mut parts);
             let mut handler = DirectHandle_Object::new();
             let mut transition = DirectHandle_Map::new();
-            if Map::instance_type((*receiver_map).op_arrow().op_arrow().op_arrow()) < FIRST_JS_RECEIVER_TYPE
+            if Map::instance_type((*receiver_map).op_arrow().op_arrow().op_arrow())
+                < instance_types::FIRST_JS_RECEIVER_TYPE
                 || Map::ShouldCheckForReadOnlyElementsInPrototypeChain(
                     (*receiver_map).op_arrow().op_arrow().op_arrow(),
                     IC::isolate(this as *const IC),
@@ -5753,7 +5756,8 @@ pub unsafe fn GetCloneModeForMap(
     // instance of the object function, have the default prototype and not be a
     // prototype itself. Only if the source map fits that criterion we can
     // directly use it as the target map.
-    let mut mode: FastCloneObjectMode = if Map::instance_type(map.op_arrow().op_arrow().op_arrow()) == JS_OBJECT_TYPE
+    let mut mode: FastCloneObjectMode = if Map::instance_type(map.op_arrow().op_arrow().op_arrow())
+        == instance_types::JS_OBJECT_TYPE
         && !IsAnyNonextensibleElementsKind(Map::elements_kind(map.op_arrow().op_arrow().op_arrow()))
         && Map::GetConstructor(map.op_arrow().op_arrow().op_arrow())
             .base
@@ -5831,8 +5835,8 @@ pub unsafe fn CanFastCloneObjectToObjectLiteral(
     // Ensure source and target have identical binary representation of properties
     // and elements as the IC relies on copying the raw bytes. This also excludes
     // cases with non-enumerable properties or accessors on the source object.
-    if Map::instance_type(source_map.op_arrow().op_arrow().op_arrow()) != JS_OBJECT_TYPE
-        || Map::instance_type(target_map.op_arrow().op_arrow().op_arrow()) != JS_OBJECT_TYPE
+    if Map::instance_type(source_map.op_arrow().op_arrow().op_arrow()) != instance_types::JS_OBJECT_TYPE
+        || Map::instance_type(target_map.op_arrow().op_arrow().op_arrow()) != instance_types::JS_OBJECT_TYPE
         || !Map::OnlyHasSimpleProperties(target_map.op_arrow().op_arrow().op_arrow())
         || !Map::has_fast_elements(target_map.op_arrow().op_arrow().op_arrow())
     {

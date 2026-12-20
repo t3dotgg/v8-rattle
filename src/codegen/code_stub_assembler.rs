@@ -5,6 +5,7 @@
 //
 // From src/codegen/code-stub-assembler-inl.h, src/codegen/code-stub-assembler.cc, src/codegen/code-stub-assembler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::csa_types::{
     TorqueStructArguments, TorqueStructInt64AsInt32Pair, TorqueStructXorShift128State,
@@ -497,7 +498,6 @@ use crate::src::execution::isolate_data::{IsolateData, JSBuiltinDispatchHandleRo
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::execution::protectors::Protectors;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRoot;
 use crate::src::handles::handles::{Handle_Name, Handle_String_};
 use crate::src::heap::base_page::BasePage;
 use crate::src::heap::factory_base::FactoryBase_Factory;
@@ -567,32 +567,13 @@ use crate::src::objects::hash_table::{
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{
-    BIGINT_TYPE, BYTECODE_ARRAY_TYPE, CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, CODE_TYPE, EPHEMERON_HASH_TABLE_TYPE,
-    FIRST_FIXED_ARRAY_TYPE, FIRST_HASH_TABLE_TYPE, FIRST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE,
-    FIRST_JS_FUNCTION_TYPE, FIRST_JS_FUNCTION_WITH_PROTOTYPE_TYPE, FIRST_JS_OBJECT_TYPE, FIRST_JS_RECEIVER_TYPE,
-    FIRST_NONSTRING_TYPE, FIRST_PROMISE_REACTION_JOB_TASK_TYPE, FIRST_WASM_OBJECT_TYPE, FIRST_WEAK_FIXED_ARRAY_TYPE,
-    FIXED_ARRAY_TYPE, FOR_IN_ENUMERATOR_HOLDER_TYPE, FUNCTION_TEMPLATE_INFO_TYPE, GLOBAL_DICTIONARY_TYPE,
-    HEAP_NUMBER_TYPE, HOLE_TYPE, INTERPRETER_DATA_TYPE, InstanceType, JS_API_OBJECT_TYPE, JS_ARRAY_BUFFER_TYPE,
-    JS_ARRAY_ITERATOR_TYPE, JS_ARRAY_TYPE, JS_ASYNC_GENERATOR_OBJECT_TYPE, JS_BOUND_FUNCTION_TYPE, JS_DATA_VIEW_TYPE,
-    JS_DETACHED_TYPED_ARRAY_TYPE, JS_FINALIZATION_REGISTRY_TYPE, JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE,
-    JS_GENERATOR_OBJECT_TYPE, JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE, JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_TYPE,
-    JS_PROXY_TYPE, JS_RAB_GSAB_DATA_VIEW_TYPE, JS_REG_EXP_STRING_ITERATOR_TYPE, JS_REG_EXP_TYPE, JS_SHADOW_REALM_TYPE,
-    JS_STRING_ITERATOR_TYPE, JS_TEMPORAL_INSTANT_TYPE, JS_TYPED_ARRAY_TYPE, JS_WRAPPED_FUNCTION_TYPE,
-    LAST_CUSTOM_ELEMENTS_RECEIVER, LAST_FIXED_ARRAY_TYPE, LAST_HASH_TABLE_TYPE,
-    LAST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE, LAST_JS_FUNCTION_TYPE,
-    LAST_JS_FUNCTION_WITH_PROTOTYPE_TYPE, LAST_NAME_TYPE, LAST_PRIMITIVE_HEAP_OBJECT_TYPE,
-    LAST_PROMISE_REACTION_JOB_TASK_TYPE, LAST_SPECIAL_RECEIVER_TYPE, LAST_WASM_OBJECT_TYPE, LAST_WEAK_FIXED_ARRAY_TYPE,
-    MAP_TYPE, NAME_DICTIONARY_TYPE, NUMBER_DICTIONARY_TYPE, ODDBALL_TYPE, ORDERED_NAME_DICTIONARY_TYPE,
-    PROPERTY_ARRAY_TYPE, PROPERTY_DESCRIPTOR_OBJECT_TYPE, PROPERTY_DICTIONARY_TYPE, SYMBOL_TYPE,
-    UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE, UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, UniqueMapOfInstanceType,
-    WASM_CAPI_FUNCTION_DATA_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_EXPORTED_FUNCTION_DATA_TYPE, WASM_RESUME_DATA_TYPE,
-    kConsStringTag, kExternalStringTag, kInternalizedTag, kIsIndirectStringMask, kIsNotInternalizedMask,
-    kIsNotStringMask, kOneByteStringMapBit, kOneByteStringTag, kSeqOneByteStringTag, kSeqStringTag, kSharedStringMask,
-    kSharedStringTag, kStringEncodingMask, kStringMapEncodingMask, kStringRepresentationAndEncodingMask,
-    kStringRepresentationMask, kStringTag, kThinStringTagBit, kUncachedExternalStringMask, kUniqueMapRangeOfStringType,
+    InstanceType, PROPERTY_DICTIONARY_TYPE, UniqueMapOfInstanceType, kConsStringTag, kExternalStringTag,
+    kInternalizedTag, kIsIndirectStringMask, kIsNotInternalizedMask, kIsNotStringMask, kOneByteStringMapBit,
+    kOneByteStringTag, kSeqOneByteStringTag, kSeqStringTag, kSharedStringMask, kSharedStringTag, kStringEncodingMask,
+    kStringMapEncodingMask, kStringRepresentationAndEncodingMask, kStringRepresentationMask, kStringTag,
+    kThinStringTagBit, kUncachedExternalStringMask, kUniqueMapRangeOfStringType,
 };
-use crate::src::objects::instance_type_checker::{kNonJsReceiverMapLimit, kStringMapUpperBound};
+use crate::src::objects::instance_type_checker::kStringMapUpperBound;
 use crate::src::objects::js_array::{JSArray, JSArrayIterator};
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
 use crate::src::objects::js_function::{
@@ -11727,7 +11708,7 @@ impl CodeStubAssembler {
             ));
             let true_as_word32 = TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                StaticReadOnlyRoot::kTrueValue as i32,
+                crate::static_roots::TrueValue as i32,
             ));
             CodeAssembler::GotoIf(
                 this as *mut CodeAssembler,
@@ -13385,7 +13366,7 @@ impl CodeStubAssembler {
             TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                 this,
                 TNode_Int32T::new_Uint16T(properties_instance_type),
-                PROPERTY_ARRAY_TYPE as i32,
+                instance_types::PROPERTY_ARRAY_TYPE as i32,
             )),
             if_property_array,
             goto_hint::kNone,
@@ -13395,7 +13376,7 @@ impl CodeStubAssembler {
             TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                 this,
                 TNode_Int32T::new_Uint16T(properties_instance_type),
-                NAME_DICTIONARY_TYPE as i32,
+                instance_types::NAME_DICTIONARY_TYPE as i32,
             )),
             if_property_dictionary,
             if_fixed_array,
@@ -16622,7 +16603,7 @@ impl CodeStubAssembler {
             if_default,
             if_default,
             &initializer_list_a159 {
-                __begin_: &[pair_InstanceType_2abb::new_InstanceType_0394(CODE_TYPE, if_code)]
+                __begin_: &[pair_InstanceType_2abb::new_InstanceType_0394(instance_types::CODE_TYPE, if_code)]
                     as *const [pair_InstanceType_2abb; 1] as *const pair_InstanceType_2abb,
                 __size_: 1,
             },
@@ -16678,9 +16659,12 @@ impl CodeStubAssembler {
             std::ptr::null_mut::<CodeAssemblerLabel>(),
             &initializer_list_a159 {
                 __begin_: &[
-                    pair_InstanceType_2abb::new_InstanceType_0394(BYTECODE_ARRAY_TYPE, done),
-                    pair_InstanceType_2abb::new_InstanceType_0394(INTERPRETER_DATA_TYPE, is_interpreter_data),
-                    pair_InstanceType_2abb::new_InstanceType_0394(CODE_TYPE, is_code),
+                    pair_InstanceType_2abb::new_InstanceType_0394(instance_types::BYTECODE_ARRAY_TYPE, done),
+                    pair_InstanceType_2abb::new_InstanceType_0394(
+                        instance_types::INTERPRETER_DATA_TYPE,
+                        is_interpreter_data,
+                    ),
+                    pair_InstanceType_2abb::new_InstanceType_0394(instance_types::CODE_TYPE, is_code),
                 ] as *const [pair_InstanceType_2abb; 3] as *const pair_InstanceType_2abb,
                 __size_: 3,
             },
@@ -16722,7 +16706,11 @@ impl CodeStubAssembler {
             let _not_interp_data = rt::guard(not_interp_data);
             CodeAssembler::Branch_TNode_IntegralT(
                 this as *mut CodeAssembler,
-                TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, baseline_data, INTERPRETER_DATA_TYPE)),
+                TNode_IntegralT::new_BoolT(Self::HasInstanceType(
+                    this,
+                    baseline_data,
+                    instance_types::INTERPRETER_DATA_TYPE,
+                )),
                 is_interp_data,
                 not_interp_data,
                 branch_hint::kNone,
@@ -16742,7 +16730,7 @@ impl CodeStubAssembler {
             );
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
             Self::Bind(this, not_interp_data);
-            Self::FastCheck(this, Self::HasInstanceType(this, baseline_data, BYTECODE_ARRAY_TYPE));
+            Self::FastCheck(this, Self::HasInstanceType(this, baseline_data, instance_types::BYTECODE_ARRAY_TYPE));
             TypedCodeAssemblerVariable_Object::op_assign(var_result, TNode_Object::new_HeapObject(baseline_data));
             CodeAssembler::Goto(this as *mut CodeAssembler, done);
         }
@@ -24318,7 +24306,7 @@ impl CodeStubAssembler {
                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                     this,
                     TNode_Int32T::new_Uint16T(instance_type),
-                    ODDBALL_TYPE as i32,
+                    instance_types::ODDBALL_TYPE as i32,
                 )),
                 is_oddball,
                 goto_hint::kNone,
@@ -24605,7 +24593,7 @@ impl CodeStubAssembler {
                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                     this,
                     TNode_Int32T::new_Uint16T(instance_type),
-                    ODDBALL_TYPE as i32,
+                    instance_types::ODDBALL_TYPE as i32,
                 )),
                 is_oddball,
                 goto_hint::kNone,
@@ -26391,7 +26379,7 @@ impl CodeStubAssembler {
                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                     this,
                     TNode_Int32T::new_Uint16T(value_instance_type),
-                    JS_PRIMITIVE_WRAPPER_TYPE as i32,
+                    instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32,
                 )),
                 if_valueiswrapper,
                 if_valueisnotwrapper,
@@ -26691,7 +26679,7 @@ impl CodeStubAssembler {
                 TNode_Word32T::new_Uint16T(value_instance_type),
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                     this as *mut CodeAssembler,
-                    JS_DETACHED_TYPED_ARRAY_TYPE as i32,
+                    instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32,
                 )),
             )),
             if_marked_detached,
@@ -27452,7 +27440,7 @@ impl CodeStubAssembler_TaggedIsCode_Lambda_8554 {
 
 impl CodeStubAssembler {
     pub unsafe fn IsCode(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, CODE_TYPE)
+        Self::HasInstanceType(this, object, instance_types::CODE_TYPE)
     }
 
     pub unsafe fn IsConstructorMap(this: *mut Self, map: TNode_Map) -> TNode_BoolT {
@@ -27469,7 +27457,7 @@ impl CodeStubAssembler {
             TNode_Word32T::new_Int32T(instance_type),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                LAST_SPECIAL_RECEIVER_TYPE as i32,
+                instance_types::LAST_SPECIAL_RECEIVER_TYPE as i32,
             )),
         )
     }
@@ -27480,7 +27468,7 @@ impl CodeStubAssembler {
             TNode_Word32T::new_Int32T(instance_type),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                LAST_CUSTOM_ELEMENTS_RECEIVER as i32,
+                instance_types::LAST_CUSTOM_ELEMENTS_RECEIVER as i32,
             )),
         )
     }
@@ -27491,13 +27479,13 @@ impl CodeStubAssembler {
             TNode_Word32T::new_Int32T(instance_type),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                FIRST_NONSTRING_TYPE as i32,
+                instance_types::FIRST_NONSTRING_TYPE as i32,
             )),
         )
     }
 
     pub unsafe fn IsTemporalInstantInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, JS_TEMPORAL_INSTANT_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::JS_TEMPORAL_INSTANT_TYPE as i32)
     }
 
     pub unsafe fn IsOneByteStringInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
@@ -27590,7 +27578,7 @@ impl CodeStubAssembler {
             TNode_Word32T::new_Int32T(instance_type),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                FIRST_JS_RECEIVER_TYPE as i32,
+                instance_types::FIRST_JS_RECEIVER_TYPE as i32,
             )),
         )
     }
@@ -27604,7 +27592,7 @@ impl CodeStubAssembler {
             )),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                StaticReadOnlyRoot::kSeqOneByteStringMap as i32,
+                crate::static_roots::SeqOneByteStringMap as i32,
             )),
         )
     }
@@ -27680,7 +27668,7 @@ impl CodeStubAssembler {
             )),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                kNonJsReceiverMapLimit as i32,
+                crate::static_roots::NonJsReceiverMapLimit as i32,
             )),
         )
     }
@@ -27743,7 +27731,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsJSGlobalProxyInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, JS_GLOBAL_PROXY_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::JS_GLOBAL_PROXY_TYPE as i32)
     }
 
     pub unsafe fn IsJSGlobalProxyMap(this: *mut Self, map: TNode_Map) -> TNode_BoolT {
@@ -27758,7 +27746,7 @@ impl CodeStubAssembler {
         Self::InstanceTypeEqual(
             this,
             TNode_Int32T::new_Uint16T(Self::LoadMapInstanceType(this, map)),
-            JS_GENERATOR_OBJECT_TYPE as i32,
+            instance_types::JS_GENERATOR_OBJECT_TYPE as i32,
         )
     }
 
@@ -27768,13 +27756,13 @@ impl CodeStubAssembler {
             TNode_Word32T::new_Int32T(instance_type),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                FIRST_JS_OBJECT_TYPE as i32,
+                instance_types::FIRST_JS_OBJECT_TYPE as i32,
             )),
         )
     }
 
     pub unsafe fn IsJSApiObjectInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, JS_API_OBJECT_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::JS_API_OBJECT_TYPE as i32)
     }
 
     pub unsafe fn IsJSObjectMap(this: *mut Self, map: TNode_Map) -> TNode_BoolT {
@@ -27797,7 +27785,7 @@ impl CodeStubAssembler {
         Self::InstanceTypeEqual(
             this,
             TNode_Int32T::new_Uint16T(Self::LoadMapInstanceType(this, map)),
-            JS_FINALIZATION_REGISTRY_TYPE as i32,
+            instance_types::JS_FINALIZATION_REGISTRY_TYPE as i32,
         )
     }
 
@@ -27809,7 +27797,7 @@ impl CodeStubAssembler {
         Self::InstanceTypeEqual(
             this,
             TNode_Int32T::new_Uint16T(Self::LoadMapInstanceType(this, map)),
-            JS_PROMISE_TYPE as i32,
+            instance_types::JS_PROMISE_TYPE as i32,
         )
     }
 
@@ -27818,19 +27806,19 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsJSProxy(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_PROXY_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_PROXY_TYPE)
     }
 
     pub unsafe fn IsJSStringIterator(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_STRING_ITERATOR_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_STRING_ITERATOR_TYPE)
     }
 
     pub unsafe fn IsJSShadowRealm(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_SHADOW_REALM_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_SHADOW_REALM_TYPE)
     }
 
     pub unsafe fn IsJSRegExpStringIterator(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_REG_EXP_STRING_ITERATOR_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE)
     }
 
     pub unsafe fn IsMapMap(this: *mut Self, map: TNode_Map) -> TNode_BoolT {
@@ -27842,7 +27830,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsMapInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, MAP_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::MAP_TYPE as i32)
     }
 
     pub unsafe fn IsMapOrCustomMap(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -27851,13 +27839,13 @@ impl CodeStubAssembler {
             CodeAssembler::Word32Or(
                 this as *mut CodeAssembler,
                 Self::IsMap(this, object),
-                Self::HasInstanceType(this, object, WASM_CUSTOM_MAP_TYPE),
+                Self::HasInstanceType(this, object, instance_types::WASM_CUSTOM_MAP_TYPE),
             ),
         )
     }
 
     pub unsafe fn IsJSPrimitiveWrapperInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, JS_PRIMITIVE_WRAPPER_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::JS_PRIMITIVE_WRAPPER_TYPE as i32)
     }
 
     pub unsafe fn IsJSPrimitiveWrapper(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -27869,11 +27857,11 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsJSWrappedFunction(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_WRAPPED_FUNCTION_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_WRAPPED_FUNCTION_TYPE)
     }
 
     pub unsafe fn IsJSArrayInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, JS_ARRAY_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::JS_ARRAY_TYPE as i32)
     }
 
     pub unsafe fn IsJSArray(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -27885,15 +27873,15 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsJSArrayIterator(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_ARRAY_ITERATOR_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_ARRAY_ITERATOR_TYPE)
     }
 
     pub unsafe fn IsJSAsyncGeneratorObject(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_ASYNC_GENERATOR_OBJECT_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE)
     }
 
     pub unsafe fn IsFixedArray(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, FIXED_ARRAY_TYPE)
+        Self::HasInstanceType(this, object, instance_types::FIXED_ARRAY_TYPE)
     }
 
     pub unsafe fn IsFixedArraySubclass(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -27907,7 +27895,7 @@ impl CodeStubAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         this as *mut CodeAssembler,
-                        FIRST_FIXED_ARRAY_TYPE as i32,
+                        instance_types::FIRST_FIXED_ARRAY_TYPE as i32,
                     )),
                 ),
                 CodeAssembler::Int32LessThanOrEqual(
@@ -27915,7 +27903,7 @@ impl CodeStubAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         this as *mut CodeAssembler,
-                        LAST_FIXED_ARRAY_TYPE as i32,
+                        instance_types::LAST_FIXED_ARRAY_TYPE as i32,
                     )),
                 ),
             ),
@@ -27933,7 +27921,7 @@ impl CodeStubAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         this as *mut CodeAssembler,
-                        FIRST_WEAK_FIXED_ARRAY_TYPE as i32,
+                        instance_types::FIRST_WEAK_FIXED_ARRAY_TYPE as i32,
                     )),
                 ),
                 CodeAssembler::Int32GreaterThan(
@@ -27941,7 +27929,7 @@ impl CodeStubAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         this as *mut CodeAssembler,
-                        LAST_WEAK_FIXED_ARRAY_TYPE as i32,
+                        instance_types::LAST_WEAK_FIXED_ARRAY_TYPE as i32,
                     )),
                 ),
             ),
@@ -27949,7 +27937,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsPropertyArray(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, PROPERTY_ARRAY_TYPE)
+        Self::HasInstanceType(this, object, instance_types::PROPERTY_ARRAY_TYPE)
     }
 
     pub unsafe fn IsPromiseReactionJobTask(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -27957,8 +27945,8 @@ impl CodeStubAssembler {
         Self::IsInRange_InstanceType(
             this,
             TNode_Word32T::new_Uint16T(instance_type),
-            FIRST_PROMISE_REACTION_JOB_TASK_TYPE,
-            LAST_PROMISE_REACTION_JOB_TASK_TYPE,
+            instance_types::FIRST_PROMISE_REACTION_JOB_TASK_TYPE,
+            instance_types::LAST_PROMISE_REACTION_JOB_TASK_TYPE,
         )
     }
 
@@ -28044,7 +28032,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsHeapNumberInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, HEAP_NUMBER_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::HEAP_NUMBER_TYPE as i32)
     }
 
     pub unsafe fn IsNotAnyHole(this: *mut Self, object: TNode_Object) -> TNode_BoolT {
@@ -28115,7 +28103,7 @@ impl CodeStubAssembler_IsNotAnyHole_Lambda_9010 {
 
 impl CodeStubAssembler {
     pub unsafe fn IsHoleInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, HOLE_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::HOLE_TYPE as i32)
     }
 
     pub unsafe fn IsOddball(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -28123,7 +28111,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsOddballInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, ODDBALL_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::ODDBALL_TYPE as i32)
     }
 
     pub unsafe fn IsName(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -28134,7 +28122,7 @@ impl CodeStubAssembler {
             map_as_word32,
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                StaticReadOnlyRoot::kSymbolMap as i32,
+                crate::static_roots::SymbolMap as i32,
             )),
         )
     }
@@ -28143,7 +28131,10 @@ impl CodeStubAssembler {
         CodeAssembler::Int32LessThanOrEqual(
             this as *mut CodeAssembler,
             TNode_Word32T::new_Int32T(instance_type),
-            TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(this as *mut CodeAssembler, LAST_NAME_TYPE as i32)),
+            TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
+                this as *mut CodeAssembler,
+                instance_types::LAST_NAME_TYPE as i32,
+            )),
         )
     }
 
@@ -28179,7 +28170,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsSymbolInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, SYMBOL_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::SYMBOL_TYPE as i32)
     }
 
     pub unsafe fn IsInternalizedStringInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
@@ -28445,7 +28436,7 @@ impl CodeStubAssembler_IsUniqueNameNoCachedIndex_Lambda_9167 {
 
 impl CodeStubAssembler {
     pub unsafe fn IsBigIntInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, BIGINT_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::BIGINT_TYPE as i32)
     }
 
     pub unsafe fn IsBigInt(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -28547,7 +28538,7 @@ impl CodeStubAssembler {
             TNode_Word32T::new_Int32T(instance_type),
             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                 this as *mut CodeAssembler,
-                LAST_PRIMITIVE_HEAP_OBJECT_TYPE as i32,
+                instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE as i32,
             )),
         )
     }
@@ -28582,7 +28573,7 @@ impl CodeStubAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         this as *mut CodeAssembler,
-                        FIRST_HASH_TABLE_TYPE as i32,
+                        instance_types::FIRST_HASH_TABLE_TYPE as i32,
                     )),
                 ),
                 CodeAssembler::Int32LessThanOrEqual(
@@ -28590,7 +28581,7 @@ impl CodeStubAssembler {
                     TNode_Word32T::new_Uint16T(instance_type),
                     TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                         this as *mut CodeAssembler,
-                        LAST_HASH_TABLE_TYPE as i32,
+                        instance_types::LAST_HASH_TABLE_TYPE as i32,
                     )),
                 ),
             ),
@@ -28598,7 +28589,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsEphemeronHashTable(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, EPHEMERON_HASH_TABLE_TYPE)
+        Self::HasInstanceType(this, object, instance_types::EPHEMERON_HASH_TABLE_TYPE)
     }
 
     pub unsafe fn IsPropertyDictionary(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
@@ -28606,27 +28597,27 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsOrderedNameDictionary(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, ORDERED_NAME_DICTIONARY_TYPE)
+        Self::HasInstanceType(this, object, instance_types::ORDERED_NAME_DICTIONARY_TYPE)
     }
 
     pub unsafe fn IsGlobalDictionary(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, GLOBAL_DICTIONARY_TYPE)
+        Self::HasInstanceType(this, object, instance_types::GLOBAL_DICTIONARY_TYPE)
     }
 
     pub unsafe fn IsNumberDictionary(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, NUMBER_DICTIONARY_TYPE)
+        Self::HasInstanceType(this, object, instance_types::NUMBER_DICTIONARY_TYPE)
     }
 
     pub unsafe fn IsJSGeneratorObject(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_GENERATOR_OBJECT_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_GENERATOR_OBJECT_TYPE)
     }
 
     pub unsafe fn IsFunctionInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
         Self::IsInRange_InstanceType(
             this,
             TNode_Word32T::new_Int32T(instance_type),
-            FIRST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE,
-            LAST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE,
+            instance_types::FIRST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE,
+            instance_types::LAST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE,
         )
     }
 
@@ -28634,8 +28625,8 @@ impl CodeStubAssembler {
         Self::IsInRange_InstanceType(
             this,
             TNode_Word32T::new_Int32T(instance_type),
-            FIRST_JS_FUNCTION_TYPE,
-            LAST_JS_FUNCTION_TYPE,
+            instance_types::FIRST_JS_FUNCTION_TYPE,
+            instance_types::LAST_JS_FUNCTION_TYPE,
         )
     }
 
@@ -28643,15 +28634,15 @@ impl CodeStubAssembler {
         this: *mut Self,
         instance_type: TNode_Int32T,
     ) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE as i32)
     }
 
     pub unsafe fn IsJSFunctionWithPrototypeInstanceType(this: *mut Self, instance_type: TNode_Int32T) -> TNode_BoolT {
         Self::IsInRange_InstanceType(
             this,
             TNode_Word32T::new_Int32T(instance_type),
-            FIRST_JS_FUNCTION_WITH_PROTOTYPE_TYPE,
-            LAST_JS_FUNCTION_WITH_PROTOTYPE_TYPE,
+            instance_types::FIRST_JS_FUNCTION_WITH_PROTOTYPE_TYPE,
+            instance_types::LAST_JS_FUNCTION_WITH_PROTOTYPE_TYPE,
         )
     }
 
@@ -28659,8 +28650,8 @@ impl CodeStubAssembler {
         Self::IsInRange_InstanceType(
             this,
             TNode_Word32T::new_Int32T(instance_type),
-            FIRST_WASM_OBJECT_TYPE,
-            LAST_WASM_OBJECT_TYPE,
+            instance_types::FIRST_WASM_OBJECT_TYPE,
+            instance_types::LAST_WASM_OBJECT_TYPE,
         )
     }
 
@@ -28677,7 +28668,7 @@ impl CodeStubAssembler {
     }
 
     pub unsafe fn IsJSBoundFunction(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_BOUND_FUNCTION_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_BOUND_FUNCTION_TYPE)
     }
 
     pub unsafe fn IsJSFunctionMap(this: *mut Self, map: TNode_Map) -> TNode_BoolT {
@@ -28702,7 +28693,7 @@ impl CodeStubAssembler {
         this: *mut Self,
         instance_type: TNode_Int32T,
     ) -> TNode_BoolT {
-        Self::InstanceTypeEqual(this, instance_type, JS_TYPED_ARRAY_TYPE as i32)
+        Self::InstanceTypeEqual(this, instance_type, instance_types::JS_TYPED_ARRAY_TYPE as i32)
     }
 
     pub unsafe fn IsJSTypedArrayMap(this: *mut Self, map: TNode_Map) -> TNode_BoolT {
@@ -28717,25 +28708,25 @@ impl CodeStubAssembler {
         Self::IsInRange_InstanceType(
             this,
             TNode_Word32T::new_Int32T(instance_type),
-            JS_TYPED_ARRAY_TYPE,
-            JS_DETACHED_TYPED_ARRAY_TYPE,
+            instance_types::JS_TYPED_ARRAY_TYPE,
+            instance_types::JS_DETACHED_TYPED_ARRAY_TYPE,
         )
     }
 
     pub unsafe fn IsJSArrayBuffer(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_ARRAY_BUFFER_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_ARRAY_BUFFER_TYPE)
     }
 
     pub unsafe fn IsJSDataView(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_DATA_VIEW_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_DATA_VIEW_TYPE)
     }
 
     pub unsafe fn IsJSRabGsabDataView(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_RAB_GSAB_DATA_VIEW_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE)
     }
 
     pub unsafe fn IsJSRegExp(this: *mut Self, object: TNode_HeapObject) -> TNode_BoolT {
-        Self::HasInstanceType(this, object, JS_REG_EXP_TYPE)
+        Self::HasInstanceType(this, object, instance_types::JS_REG_EXP_TYPE)
     }
 
     pub unsafe fn IsNumeric(this: *mut Self, object: TNode_Object) -> TNode_BoolT {
@@ -30965,7 +30956,7 @@ impl CodeStubAssembler {
             TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                 this,
                 TNode_Int32T::new_Uint16T(input_instance_type),
-                ODDBALL_TYPE as i32,
+                instance_types::ODDBALL_TYPE as i32,
             )),
             if_bailout,
             goto_hint::kNone,
@@ -31531,7 +31522,7 @@ impl CodeStubAssembler {
                 TNode_Word32T::new_Uint16T(instance_type),
                 TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                     this as *mut CodeAssembler,
-                    ODDBALL_TYPE as i32,
+                    instance_types::ODDBALL_TYPE as i32,
                 )),
             )),
             is_oddball,
@@ -32429,7 +32420,7 @@ impl CodeStubAssembler {
                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                     this,
                     TypedCodeAssemblerVariable_Int32T::value(var_instance_type),
-                    ODDBALL_TYPE as i32,
+                    instance_types::ODDBALL_TYPE as i32,
                 )),
                 if_bailout,
                 goto_hint::kNone,
@@ -36255,19 +36246,31 @@ impl CodeStubAssembler {
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(this, instance_type, JS_PROXY_TYPE as i32)),
+            TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
+                this,
+                instance_type,
+                instance_types::JS_PROXY_TYPE as i32,
+            )),
             if_proxy,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(this, instance_type, JS_BOUND_FUNCTION_TYPE as i32)),
+            TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
+                this,
+                instance_type,
+                instance_types::JS_BOUND_FUNCTION_TYPE as i32,
+            )),
             if_bound_function,
             goto_hint::kNone,
         );
         CodeAssembler::GotoIf(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(this, instance_type, JS_WRAPPED_FUNCTION_TYPE as i32)),
+            TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
+                this,
+                instance_type,
+                instance_types::JS_WRAPPED_FUNCTION_TYPE as i32,
+            )),
             if_wrapped_function,
             goto_hint::kNone,
         );
@@ -36638,7 +36641,11 @@ impl CodeStubAssembler {
         // Handle global object here and bailout for other special objects.
         CodeAssembler::GotoIfNot(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(this, instance_type, JS_GLOBAL_OBJECT_TYPE as i32)),
+            TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
+                this,
+                instance_type,
+                instance_types::JS_GLOBAL_OBJECT_TYPE as i32,
+            )),
             if_bailout,
             goto_hint::kNone,
         );
@@ -38033,7 +38040,7 @@ impl CodeStubAssembler {
             size_of::<PropertyDescriptorObject>() as i32,
             Flags_AllocationFlag_u8::new_AllocationFlag(code_stub_assembler_allocation_flag::kNone),
         );
-        let map = Self::GetInstanceTypeMap(this, PROPERTY_DESCRIPTOR_OBJECT_TYPE);
+        let map = Self::GetInstanceTypeMap(this, instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE);
         Self::StoreMapNoWriteBarrier_TNode_Map(this, result, map);
         let zero = CodeAssembler::SmiConstant(this as *mut CodeAssembler, 0);
         Self::StoreObjectFieldNoWriteBarrier_Smi(
@@ -38120,7 +38127,7 @@ impl CodeStubAssembler {
                     this,
                     Self::LoadMap(this, TNode_HeapObject::new_Name(name)),
                 )),
-                SYMBOL_TYPE as i32,
+                instance_types::SYMBOL_TYPE as i32,
             )),
             return_false,
             goto_hint::kNone,
@@ -38276,7 +38283,7 @@ impl CodeStubAssembler {
                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                     this,
                     TNode_Int32T::new_Uint16T(Self::LoadMapInstanceType(this, holder_map)),
-                    JS_PROXY_TYPE as i32,
+                    instance_types::JS_PROXY_TYPE as i32,
                 )),
                 lookup,
                 goto_hint::kNone,
@@ -38852,7 +38859,7 @@ impl CodeStubAssembler {
                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                     this,
                     TNode_Int32T::new_Uint16T(instance_type),
-                    JS_PROXY_TYPE as i32,
+                    instance_types::JS_PROXY_TYPE as i32,
                 )),
                 if_proxy,
                 goto_hint::kNone,
@@ -39160,7 +39167,7 @@ impl CodeStubAssembler {
                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                     this,
                     TNode_Int32T::new_Uint16T(object_instance_type),
-                    JS_PROXY_TYPE as i32,
+                    instance_types::JS_PROXY_TYPE as i32,
                 )),
                 return_runtime,
                 goto_hint::kNone,
@@ -39720,7 +39727,7 @@ impl CodeStubAssembler {
             TNode_IntegralT::new_BoolT(Self::HasInstanceType(
                 this,
                 TypedCodeAssemblerVariable_HeapObject::value(feedback_cell_array),
-                CLOSURE_FEEDBACK_CELL_ARRAY_TYPE,
+                instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE,
             )),
             end,
             goto_hint::kNone,
@@ -41220,7 +41227,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, heap_object, ODDBALL_TYPE)),
+            TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, heap_object, instance_types::ODDBALL_TYPE)),
             if_heapnumber_or_oddball,
             convert,
             branch_hint::kNone,
@@ -41362,7 +41369,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, heap_object, ODDBALL_TYPE)),
+            TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, heap_object, instance_types::ODDBALL_TYPE)),
             if_heapnumber_or_oddball,
             convert,
             branch_hint::kNone,
@@ -41471,7 +41478,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, heap_object, ODDBALL_TYPE)),
+            TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, heap_object, instance_types::ODDBALL_TYPE)),
             if_heapnumber_or_oddball,
             convert,
             branch_hint::kNone,
@@ -41586,7 +41593,7 @@ impl CodeStubAssembler {
         );
         CodeAssembler::Branch_TNode_IntegralT(
             this as *mut CodeAssembler,
-            TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, heap_object, ODDBALL_TYPE)),
+            TNode_IntegralT::new_BoolT(Self::HasInstanceType(this, heap_object, instance_types::ODDBALL_TYPE)),
             if_heapnumber_or_oddball,
             convert,
             branch_hint::kNone,
@@ -45449,7 +45456,7 @@ impl CodeStubAssembler {
                             Self::InstanceTypeEqual(
                                 this,
                                 TNode_Int32T::new_Uint16T(right_instance_type),
-                                ODDBALL_TYPE as i32,
+                                instance_types::ODDBALL_TYPE as i32,
                             ),
                             CompareOperationFeedback::kNumberOrOddball as i32,
                             CompareOperationFeedback::kAny as i32,
@@ -45591,7 +45598,7 @@ impl CodeStubAssembler {
                                 Self::InstanceTypeEqual(
                                     this,
                                     TNode_Int32T::new_Uint16T(left_instance_type),
-                                    ODDBALL_TYPE as i32,
+                                    instance_types::ODDBALL_TYPE as i32,
                                 ),
                                 CompareOperationFeedback::kNumberOrOddball as i32,
                                 CompareOperationFeedback::kAny as i32,
@@ -45790,7 +45797,7 @@ impl CodeStubAssembler {
                                     Self::InstanceTypeEqual(
                                         this,
                                         TNode_Int32T::new_Uint16T(right_instance_type),
-                                        ODDBALL_TYPE as i32,
+                                        instance_types::ODDBALL_TYPE as i32,
                                     ),
                                     CompareOperationFeedback::kNumberOrOddball as i32,
                                     CompareOperationFeedback::kAny as i32,
@@ -46180,7 +46187,7 @@ impl CodeStubAssembler {
                                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                                     this,
                                     TNode_Int32T::new_Uint16T(left_instance_type),
-                                    ODDBALL_TYPE as i32,
+                                    instance_types::ODDBALL_TYPE as i32,
                                 )),
                                 collect_any_feedback,
                                 goto_hint::kNone,
@@ -46203,7 +46210,7 @@ impl CodeStubAssembler {
                                 TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                                     this,
                                     TNode_Int32T::new_Uint16T(right_instance_type),
-                                    ODDBALL_TYPE as i32,
+                                    instance_types::ODDBALL_TYPE as i32,
                                 )),
                                 collect_oddball_feedback,
                                 collect_any_feedback,
@@ -51169,7 +51176,7 @@ impl CodeStubAssembler {
                                             TNode_Word32T::new_Uint16T(rhs_instance_type),
                                             TNode_Word32T::new_Int32T(CodeAssembler::Int32Constant(
                                                 this as *mut CodeAssembler,
-                                                ODDBALL_TYPE as i32,
+                                                instance_types::ODDBALL_TYPE as i32,
                                             )),
                                         )),
                                         if_not_equivalent_types,
@@ -52090,7 +52097,7 @@ impl CodeStubAssembler {
             TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                 this,
                 TNode_Int32T::new_Uint16T(instance_type),
-                MAP_TYPE as i32,
+                instance_types::MAP_TYPE as i32,
             )),
             if_fast,
             goto_hint::kNone,
@@ -52100,7 +52107,7 @@ impl CodeStubAssembler {
             TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                 this,
                 TNode_Int32T::new_Uint16T(instance_type),
-                FOR_IN_ENUMERATOR_HOLDER_TYPE as i32,
+                instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32,
             )),
             if_holder,
             goto_hint::kNone,
@@ -52347,7 +52354,7 @@ impl CodeStubAssembler {
             TNode_IntegralT::new_BoolT(Self::InstanceTypeEqual(
                 this,
                 TNode_Int32T::new_Uint16T(instance_type),
-                ODDBALL_TYPE as i32,
+                instance_types::ODDBALL_TYPE as i32,
             )),
             if_oddball,
             goto_hint::kNone,
@@ -55851,30 +55858,39 @@ impl CodeStubAssembler {
             unknown_data,
             &initializer_list_a159 {
                 __begin_: &[
-                    pair_InstanceType_2abb::new_InstanceType_0394(BYTECODE_ARRAY_TYPE, check_is_bytecode_array),
-                    pair_InstanceType_2abb::new_InstanceType_0394(CODE_TYPE, check_is_baseline_data),
-                    pair_InstanceType_2abb::new_InstanceType_0394(INTERPRETER_DATA_TYPE, check_is_interpreter_data),
                     pair_InstanceType_2abb::new_InstanceType_0394(
-                        UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
+                        instance_types::BYTECODE_ARRAY_TYPE,
+                        check_is_bytecode_array,
+                    ),
+                    pair_InstanceType_2abb::new_InstanceType_0394(instance_types::CODE_TYPE, check_is_baseline_data),
+                    pair_InstanceType_2abb::new_InstanceType_0394(
+                        instance_types::INTERPRETER_DATA_TYPE,
+                        check_is_interpreter_data,
+                    ),
+                    pair_InstanceType_2abb::new_InstanceType_0394(
+                        instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
                         check_is_uncompiled_data,
                     ),
                     pair_InstanceType_2abb::new_InstanceType_0394(
-                        UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE,
+                        instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE,
                         check_is_uncompiled_data,
                     ),
                     pair_InstanceType_2abb::new_InstanceType_0394(
-                        UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE,
+                        instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE,
                         check_is_uncompiled_data,
                     ),
                     pair_InstanceType_2abb::new_InstanceType_0394(
-                        UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
+                        instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
                         check_is_uncompiled_data,
                     ),
                     pair_InstanceType_2abb::new_InstanceType_0394(
-                        WASM_EXPORTED_FUNCTION_DATA_TYPE,
+                        instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE,
                         unexpected_wasm_data,
                     ),
-                    pair_InstanceType_2abb::new_InstanceType_0394(WASM_CAPI_FUNCTION_DATA_TYPE, unexpected_wasm_data),
+                    pair_InstanceType_2abb::new_InstanceType_0394(
+                        instance_types::WASM_CAPI_FUNCTION_DATA_TYPE,
+                        unexpected_wasm_data,
+                    ),
                 ] as *const [pair_InstanceType_2abb; 9] as *const pair_InstanceType_2abb,
                 __size_: 9,
             },
@@ -55987,7 +56003,8 @@ impl CodeStubAssembler {
             if !data_type_out.is_null() {
                 TypedCodeAssemblerVariable_Uint16T::op_assign(data_type_out, data_type);
             }
-            let mut case_values: [i32; 2] = [FUNCTION_TEMPLATE_INFO_TYPE as i32, WASM_RESUME_DATA_TYPE as i32];
+            let mut case_values: [i32; 2] =
+                [instance_types::FUNCTION_TEMPLATE_INFO_TYPE as i32, instance_types::WASM_RESUME_DATA_TYPE as i32];
             rt::local!(check_is_function_template_info, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(
                 check_is_function_template_info,

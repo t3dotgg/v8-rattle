@@ -49,6 +49,11 @@ impl MaybeHandle_WasmExportedFunction {
     // Ex. Handle<JSArray> can be passed when MaybeHandle<Object> is expected.
     #[inline(always)]
     pub unsafe fn new_WasmExportedFunction(handle: Handle_WasmExportedFunction) -> Self { Self { base: handle.base } }
+
+    #[inline(always)]
+    pub unsafe fn Check(self) {
+        rt::check!(!self.base.is_null(), V8_Fatal, c"!is_null()");
+    }
 }
 
 impl MaybeHandle_WasmMemoryObject {
@@ -56,7 +61,17 @@ impl MaybeHandle_WasmMemoryObject {
     pub unsafe fn Check(self) {
         rt::check!(!self.base.is_null(), V8_Fatal, c"!is_null()");
     }
+}
 
+impl MaybeHandle_WasmExportedFunction {
+    #[inline(always)]
+    pub unsafe fn ToHandleChecked(self) -> Handle_WasmExportedFunction {
+        self.Check();
+        Handle_WasmExportedFunction::new_usize_ptr(self.base.location_)
+    }
+}
+
+impl MaybeHandle_WasmMemoryObject {
     #[inline(always)]
     pub unsafe fn ToHandleChecked(self) -> Handle_WasmMemoryObject {
         self.Check();
@@ -77,6 +92,11 @@ impl MaybeDirectHandle_WasmExportedFunction {
     #[inline(always)]
     pub unsafe fn new_WasmExportedFunction(handle: Handle_WasmExportedFunction) -> Self {
         Self { handle_: MaybeHandle_WasmExportedFunction::new_WasmExportedFunction(handle) }
+    }
+
+    #[inline(always)]
+    pub unsafe fn ToHandleChecked(self) -> DirectHandle_WasmExportedFunction {
+        DirectHandle_WasmExportedFunction::new_WasmExportedFunction(self.handle_.ToHandleChecked())
     }
 }
 

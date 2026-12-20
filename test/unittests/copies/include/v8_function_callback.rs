@@ -5,7 +5,6 @@
 // From include/v8-function-callback.h
 
 use crate::include::v8_function_callback::{ReturnValue_Boolean, ReturnValue_Value};
-use crate::include::v8_internal::Internals_StaticReadOnlyRoot;
 use crate::include::v8_local_handle::Local_Value;
 
 impl ReturnValue_Value {
@@ -17,7 +16,5 @@ impl ReturnValue_Value {
 
 impl ReturnValue_Boolean {
     #[inline(always)]
-    pub unsafe fn SetFalse(this: *mut Self) {
-        Self::SetInternal(this, Internals_StaticReadOnlyRoot::kFalseValue as usize);
-    }
+    pub unsafe fn SetFalse(this: *mut Self) { Self::SetInternal(this, crate::static_roots::FalseValue as usize); }
 }

@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-array-gen.cc, src/builtins/builtins-array-gen.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -175,7 +176,6 @@ use crate::src::objects::elements_kind::{
     RAB_GSAB_UINT32_ELEMENTS, RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND,
     UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS,
 };
-use crate::src::objects::instance_type::{JS_ARRAY_ITERATOR_TYPE, JS_ARRAY_TYPE, JS_DETACHED_TYPED_ARRAY_TYPE};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
@@ -5124,7 +5124,7 @@ impl ArrayIteratorPrototypeNextAssembler {
             this as *mut CodeStubAssembler,
             context,
             maybe_iterator,
-            JS_ARRAY_ITERATOR_TYPE,
+            instance_types::JS_ARRAY_ITERATOR_TYPE,
             method_name,
         );
         let iterator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSArrayIterator_JSArrayIterator(
@@ -5160,7 +5160,7 @@ impl ArrayIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 this as *mut CodeStubAssembler,
                 TNode_Int32T::new_Uint16T(array_type),
-                JS_ARRAY_TYPE as i32,
+                instance_types::JS_ARRAY_TYPE as i32,
             )),
             if_array,
             goto_hint::kNone,
@@ -5335,7 +5335,7 @@ impl ArrayIteratorPrototypeNextAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 this as *mut CodeStubAssembler,
                 TNode_Int32T::new_Uint16T(array_type),
-                JS_DETACHED_TYPED_ARRAY_TYPE as i32,
+                instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32,
             )),
             if_detached_typed_array,
             goto_hint::kNone,

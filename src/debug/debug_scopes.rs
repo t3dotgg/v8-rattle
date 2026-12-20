@@ -12,9 +12,10 @@ use crate::src::base::logging::{CmpLTImpl_i32_i32, V8_Fatal};
 use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
 use crate::src::builtins::accessors::Accessors;
 use crate::src::common::globals::{
-    AllocationHint, CONTEXT, EVAL_SCOPE, InitializationFlag, LOCAL, LOOKUP, MODULE, MaybeAssignedFlag, PARAMETER,
-    REPL_GLOBAL, UNALLOCATED, VariableAllocationInfo, VariableMode, allocation_type, kAcquireLoad, kDontThrow,
-    kNoSourcePosition, kNotAssigned, variable_allocation_info, variable_mode,
+    AllocationHint, BLOCK_SCOPE, CATCH_SCOPE, CLASS_SCOPE, CONTEXT, EVAL_SCOPE, FUNCTION_SCOPE, InitializationFlag,
+    LOCAL, LOOKUP, MODULE, MODULE_SCOPE, MaybeAssignedFlag, PARAMETER, REPL_GLOBAL, REPL_MODE_SCOPE, SCRIPT_SCOPE,
+    SHADOW_REALM_SCOPE, UNALLOCATED, VariableAllocationInfo, VariableMode, WITH_SCOPE, allocation_type, kAcquireLoad,
+    kDontThrow, kNoSourcePosition, kNotAssigned, variable_allocation_info, variable_mode,
 };
 use crate::src::copies::base::logging::{CmpGEImpl_i32_i32, CmpLTImpl_u32_u32};
 use crate::src::copies::lib::__functional::function::__Cr_function_fn_a6b8c;
@@ -746,15 +747,19 @@ impl ScopeIterator {
     // Return the type of the current scope.
     pub unsafe fn Type(this: *const Self) -> ScopeIterator_ScopeType {
         if Self::HasScope(this) {
-            match DebugScriptScope::scope_type(&Self::current_scope(this)) as i32 {
-                5 /* FUNCTION_SCOPE */ => return if Self::InInnerScope(this) { Self::ScopeTypeLocal } else { Self::ScopeTypeClosure },
-                3 /* MODULE_SCOPE */ => return Self::ScopeTypeModule,
-                0 /* SCRIPT_SCOPE */ | 1 /* REPL_MODE_SCOPE */ => return Self::ScopeTypeScript,
-                8 /* WITH_SCOPE */ => return Self::ScopeTypeWith,
-                6 /* CATCH_SCOPE */ => return Self::ScopeTypeCatch,
-                7 /* BLOCK_SCOPE */ | 4 /* CLASS_SCOPE */ => return Self::ScopeTypeBlock,
-                2 /* EVAL_SCOPE */ => return if Self::InInnerScope(this) { Self::ScopeTypeEval } else { Self::ScopeTypeClosure },
-                9 /* SHADOW_REALM_SCOPE */ => {
+            match DebugScriptScope::scope_type(&Self::current_scope(this)) {
+                FUNCTION_SCOPE => {
+                    return if Self::InInnerScope(this) { Self::ScopeTypeLocal } else { Self::ScopeTypeClosure };
+                }
+                MODULE_SCOPE => return Self::ScopeTypeModule,
+                SCRIPT_SCOPE | REPL_MODE_SCOPE => return Self::ScopeTypeScript,
+                WITH_SCOPE => return Self::ScopeTypeWith,
+                CATCH_SCOPE => return Self::ScopeTypeCatch,
+                BLOCK_SCOPE | CLASS_SCOPE => return Self::ScopeTypeBlock,
+                EVAL_SCOPE => {
+                    return if Self::InInnerScope(this) { Self::ScopeTypeEval } else { Self::ScopeTypeClosure };
+                }
+                SHADOW_REALM_SCOPE => {
                     // TODO(v8:11989): New ScopeType for ShadowRealms?
                     return Self::ScopeTypeScript;
                 }

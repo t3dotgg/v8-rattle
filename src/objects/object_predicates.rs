@@ -4,6 +4,7 @@
 //
 // From src/objects/object-predicates-inl.h, src/objects/object-predicates.h
 
+use crate::instance_types;
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::flags::flags::FlagValues;
 use crate::src::heap::heap_layout::HeapLayout;
@@ -11,14 +12,6 @@ use crate::src::objects::casting::Cast_HeapObject_Object_Tagged;
 use crate::src::objects::heap_object::{
     HeapObject, IsBigInt_Tagged_HeapObject, IsHeapNumber_Tagged_HeapObject, IsJSObject_Tagged_HeapObject,
     IsWasmObject_Tagged_HeapObject,
-};
-use crate::src::objects::instance_type::{
-    EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE, HEAP_NUMBER_TYPE,
-    INTERNALIZED_ONE_BYTE_STRING_TYPE, INTERNALIZED_TWO_BYTE_STRING_TYPE, SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE, SHARED_SEQ_ONE_BYTE_STRING_TYPE, SHARED_SEQ_TWO_BYTE_STRING_TYPE,
-    SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE, SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    WASM_ARRAY_TYPE, WASM_STRUCT_TYPE,
 };
 use crate::src::objects::map::Map;
 use crate::src::objects::smi::Smi;
@@ -88,25 +81,25 @@ pub unsafe fn IsShared(obj: Tagged_Object) -> bool {
     // Check if this object is already shared.
     let instance_type = Map::instance_type(HeapObject::map(object.op_arrow()).op_arrow());
     match instance_type {
-        SHARED_SEQ_TWO_BYTE_STRING_TYPE
-        | SHARED_SEQ_ONE_BYTE_STRING_TYPE
-        | SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE
-        | SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE
-        | SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE
-        | SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => true,
-        WASM_STRUCT_TYPE | WASM_ARRAY_TYPE => HeapLayout::InAnySharedSpace(object),
-        INTERNALIZED_TWO_BYTE_STRING_TYPE
-        | INTERNALIZED_ONE_BYTE_STRING_TYPE
-        | EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
-        | EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
-        | UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
-        | UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+        instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE
+        | instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE
+        | instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE
+        | instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE
+        | instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE
+        | instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => true,
+        instance_types::WASM_STRUCT_TYPE | instance_types::WASM_ARRAY_TYPE => HeapLayout::InAnySharedSpace(object),
+        instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE
+        | instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE
+        | instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+        | instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+        | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+        | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
             if FlagValues::shared_string_table.to_bool() {
                 return true;
             }
             false
         }
-        HEAP_NUMBER_TYPE => HeapLayout::InWritableSharedSpace(object),
+        instance_types::HEAP_NUMBER_TYPE => HeapLayout::InWritableSharedSpace(object),
         _ => false,
     }
 }

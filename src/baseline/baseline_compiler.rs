@@ -4,6 +4,7 @@
 //
 // From src/baseline/baseline-compiler.cc, src/baseline/baseline-compiler.h
 
+use crate::instance_types;
 use crate::include::v8_internal::KB;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__bit::bit_ceil::bit_ceil_usize;
@@ -134,10 +135,6 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_TrustedByteArray_4388;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::instance_type::{
-    BIGINT_TYPE, CONTEXT_CELL_TYPE, FEEDBACK_VECTOR_TYPE, FIRST_JS_RECEIVER_TYPE, FIRST_NONSTRING_TYPE,
-    HEAP_NUMBER_TYPE, SYMBOL_TYPE,
-};
 use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionInfo};
@@ -9832,7 +9829,7 @@ impl BaselineCompiler {
                     &raw mut (*this).basm_,
                     kEqual,
                     scratch,
-                    FEEDBACK_VECTOR_TYPE,
+                    instance_types::FEEDBACK_VECTOR_TYPE,
                     &raw mut is_ok,
                     Label::kFar,
                 );
@@ -12369,7 +12366,7 @@ impl BaselineCompiler {
             &raw mut (*this).basm_,
             kNotEqual,
             kInterpreterAccumulatorRegister,
-            CONTEXT_CELL_TYPE,
+            instance_types::CONTEXT_CELL_TYPE,
             &raw mut done,
             Label::kNear,
         );
@@ -12423,7 +12420,7 @@ impl BaselineCompiler {
             &raw mut (*this).basm_,
             kNotEqual,
             kInterpreterAccumulatorRegister,
-            CONTEXT_CELL_TYPE,
+            instance_types::CONTEXT_CELL_TYPE,
             &raw mut done,
             Label::kNear,
         );
@@ -17068,7 +17065,7 @@ impl BaselineCompiler {
                     &raw mut (*this).basm_,
                     kEqual,
                     kInterpreterAccumulatorRegister,
-                    HEAP_NUMBER_TYPE,
+                    instance_types::HEAP_NUMBER_TYPE,
                     &raw mut is_heap_number,
                     Label::kNear,
                 );
@@ -17099,7 +17096,7 @@ impl BaselineCompiler {
                     &raw mut (*this).basm_,
                     kGreaterThanEqual,
                     kInterpreterAccumulatorRegister,
-                    FIRST_NONSTRING_TYPE,
+                    instance_types::FIRST_NONSTRING_TYPE,
                     BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope),
                     &raw mut bad_instance_type,
                     Label::kNear,
@@ -17131,7 +17128,7 @@ impl BaselineCompiler {
                     &raw mut (*this).basm_,
                     kNotEqual,
                     kInterpreterAccumulatorRegister,
-                    SYMBOL_TYPE,
+                    instance_types::SYMBOL_TYPE,
                     &raw mut bad_instance_type,
                     Label::kNear,
                 );
@@ -17193,7 +17190,7 @@ impl BaselineCompiler {
                     &raw mut (*this).basm_,
                     kNotEqual,
                     kInterpreterAccumulatorRegister,
-                    BIGINT_TYPE,
+                    instance_types::BIGINT_TYPE,
                     &raw mut bad_instance_type,
                     Label::kNear,
                 );
@@ -17334,7 +17331,7 @@ impl BaselineCompiler {
                     &raw mut (*this).basm_,
                     kLessThan,
                     kInterpreterAccumulatorRegister,
-                    FIRST_JS_RECEIVER_TYPE,
+                    instance_types::FIRST_JS_RECEIVER_TYPE,
                     map,
                     &raw mut bad_instance_type,
                     Label::kNear,

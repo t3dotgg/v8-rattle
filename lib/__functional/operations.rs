@@ -34,6 +34,12 @@ pub struct equal_to {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct not_equal_to {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct less_i32 {
     pub _empty: u8,
 }

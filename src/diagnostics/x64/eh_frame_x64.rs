@@ -5,7 +5,7 @@
 // From src/diagnostics/x64/eh-frame-x64.cc
 
 use crate::src::base::logging::{FatalNoSecurityImpact, kUnimplementedCodeMessage};
-use crate::src::codegen::x64::register_x64::{Register, rsp};
+use crate::src::codegen::x64::register_x64::{Register, RegisterCode, kRegCode_rax, kRegCode_rbp, kRegCode_rsp, rsp};
 use crate::src::common::globals::kSystemPointerSize;
 use crate::src::diagnostics::eh_frame::EhFrameWriter;
 
@@ -32,10 +32,10 @@ impl EhFrameWriter {
 
     // static
     pub unsafe fn RegisterToDwarfCode(name: Register) -> i32 {
-        match name.base.code() {
-            5 /* kRegCode_rbp */ => kRbpDwarfCode,
-            4 /* kRegCode_rsp */ => kRspDwarfCode,
-            0 /* kRegCode_rax */ => kRaxDwarfCode,
+        match name.base.code() as RegisterCode {
+            kRegCode_rbp => kRbpDwarfCode,
+            kRegCode_rsp => kRspDwarfCode,
+            kRegCode_rax => kRaxDwarfCode,
             _ => FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!()),
         }
     }

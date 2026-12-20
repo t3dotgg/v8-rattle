@@ -186,19 +186,21 @@ impl MemoryChunk {
 
     pub const kAllFlagsMask: Flags_Flag_usize = Flags_Flag_usize { mask_: usize::MAX };
 
-    pub const kPointersToHereAreInterestingMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 2 };
+    pub const kPointersToHereAreInterestingMask: Flags_Flag_usize =
+        Flags_Flag_usize { mask_: Self::POINTERS_TO_HERE_ARE_INTERESTING };
 
-    pub const kPointersFromHereAreInterestingMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 4 };
+    pub const kPointersFromHereAreInterestingMask: Flags_Flag_usize =
+        Flags_Flag_usize { mask_: Self::POINTERS_FROM_HERE_ARE_INTERESTING };
 
-    pub const kEvacuationCandidateMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 256 };
+    pub const kEvacuationCandidateMask: Flags_Flag_usize = Flags_Flag_usize { mask_: Self::EVACUATION_CANDIDATE };
 
     pub const kIsInYoungGenerationMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 24 };
 
-    pub const kIsLargePageMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 128 };
+    pub const kIsLargePageMask: Flags_Flag_usize = Flags_Flag_usize { mask_: Self::LARGE_PAGE };
 
-    pub const kInSharedHeap: Flags_Flag_usize = Flags_Flag_usize { mask_: 1 };
+    pub const kInSharedHeap: Flags_Flag_usize = Flags_Flag_usize { mask_: Self::IN_WRITABLE_SHARED_SPACE };
 
-    pub const kIncrementalMarking: Flags_Flag_usize = Flags_Flag_usize { mask_: 32 };
+    pub const kIncrementalMarking: Flags_Flag_usize = Flags_Flag_usize { mask_: Self::INCREMENTAL_MARKING };
 
     pub const kSkipEvacuationSlotsRecordingMask: Flags_Flag_usize = Flags_Flag_usize { mask_: 280 };
 

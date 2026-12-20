@@ -68,6 +68,7 @@ use crate::src::zone::zone::Zone;
 use crate::test_::common::c_signature::{
     MachineTypeForC_f32, MachineTypeForC_f64, MachineTypeForC_i32, MachineTypeForC_isize,
 };
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::flag_utils::FlagScope_i32;
 use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
@@ -75,7 +76,6 @@ use crate::test_::common::wasm::wasm_macro_gen::{LoadStoreOpcodeOf, ToByte, ToBy
 use crate::test_::common::wasm::wasm_run_utils::{
     IsSameNan, TestExecutionTier, TestingModuleBuilder, WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
 };
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::{
     CommonWasmRunner_i32, CommonWasmRunner_i32_i32_i32,
 };

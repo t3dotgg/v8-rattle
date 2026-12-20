@@ -320,7 +320,7 @@ use crate::src::copies::lib::__type_traits::invoke::{
     __invoke_Lambda_ref_WeakScriptHandle_ref, __invoke_Lambda_ref_Zone_ptr_ref, __invoke_Lambda_ref_a27c,
     __invoke_Lambda_ref_a593, __invoke_Lambda_ref_b12e, __invoke_Lambda_ref_c38c, __invoke_Lambda_ref_c3ba,
     __invoke_Lambda_ref_ca18, __invoke_Lambda_ref_cda5, __invoke_Lambda_ref_cee3, __invoke_Lambda_ref_d7d2,
-    __invoke_Lambda_ref_d9c3, __invoke_Lambda_ref_d9f3, __invoke_Lambda_ref_ef50, __invoke_Lambda_ref_f180,
+    __invoke_Lambda_ref_d9c3, __invoke_Lambda_ref_e552, __invoke_Lambda_ref_ef50, __invoke_Lambda_ref_f180,
     __invoke_Lambda_ref_f1ec, __invoke_Lambda_ref_f8fd, __invoke_Lambda_ref_ff33, __invoke_Lambda_ref_fn_ref,
     __invoke_Lambda_ref_i8_ref, __invoke_Lambda_ref_string_ref, __invoke___identity_ref_05c9,
     __invoke___identity_ref_085f, __invoke___identity_ref_0862, __invoke___identity_ref_1045,
@@ -1962,7 +1962,7 @@ pub unsafe fn __find_if_3f5c(
 }
 
 #[inline]
-pub unsafe fn __find_if_d286(
+pub unsafe fn __find_if_8d63(
     mut __first: __wrap_iter_eba5,
     mut __last: __wrap_iter_eba5,
     __pred: *mut Isolate_CompactMicrotaskQueues_Lambda,
@@ -1970,7 +1970,7 @@ pub unsafe fn __find_if_d286(
 ) -> __wrap_iter_eba5 {
     __assume_valid_range_ecc8(&raw mut __first, &raw mut __last);
     while !op_eq___wrap_iter_eba5_ref(__first, __last) {
-        if __invoke_Lambda_ref_d9f3(__pred, __invoke___identity_ref_085f(__proj, __first.op_deref())) {
+        if __invoke_Lambda_ref_e552(__pred, __invoke___identity_ref_085f(__proj, __first.op_deref())) {
             break;
         }
         __wrap_iter_eba5::op_inc(&raw mut __first);
@@ -4431,12 +4431,12 @@ pub unsafe fn find_if_17ef(
 }
 
 #[inline]
-pub unsafe fn find_if_f6fc(
+pub unsafe fn find_if_c6cb(
     __first: __wrap_iter_eba5,
     __last: __wrap_iter_eba5,
     __pred: *mut Isolate_CompactMicrotaskQueues_Lambda,
 ) -> __wrap_iter_eba5 {
-    __find_if_d286(__first, __last, __pred, rt::zeroed!(__identity))
+    __find_if_8d63(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]

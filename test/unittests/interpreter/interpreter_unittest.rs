@@ -114,8 +114,9 @@ use crate::src::parsing::token::{Token, Token_Value};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::utils::utils::{FeedbackSlot, GetCurrentStackPosition, Modulo};
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::shared::copies::src::base::logging::{
-    CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpEQImpl_f64_f64, CmpEQImpl_string_ref_string_ref,
+    CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpEQImpl_string_ref_string_ref,
 };
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_0cd5_712_e0cd5, __Cr_make_unique_163e_712_5163e, __Cr_make_unique_1845_712_21845,

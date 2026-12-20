@@ -48,8 +48,8 @@ use crate::test_::common::c_signature::{
     CSignature, MachineTypeForC_f32, MachineTypeForC_f64, MachineTypeForC_i32, MachineTypeForC_isize,
 };
 use crate::test_::common::call_tester::{CallHelper_i32, CodeRunner_i32};
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::unittests::compiler::codegen_tester::{
     BufferedRawMachineAssemblerTester_f32, BufferedRawMachineAssemblerTester_f64,
     BufferedRawMachineAssemblerTester_i32, BufferedRawMachineAssemblerTester_isize,
@@ -2071,7 +2071,7 @@ pub unsafe fn RunSelect_f64_0(isolate: *mut Isolate, desc: *mut CallDescriptor) 
         desc,
         Some(Build_Select_0),
         Some(Compute_Select_f64_0),
-        (1044 + 0 + 3 * size_of::<f64>()) as i32,
+        (1044 + 3 * size_of::<f64>()) as i32,
     );
 }
 
@@ -2155,7 +2155,7 @@ pub unsafe fn RunSelect_f32_0(isolate: *mut Isolate, desc: *mut CallDescriptor) 
         desc,
         Some(Build_Select_0),
         Some(Compute_Select_f32_0),
-        (1044 + 0 + 3 * size_of::<f32>()) as i32,
+        (1044 + 3 * size_of::<f32>()) as i32,
     );
 }
 
@@ -2239,7 +2239,7 @@ pub unsafe fn RunSelect_i32_0(isolate: *mut Isolate, desc: *mut CallDescriptor) 
         desc,
         Some(Build_Select_0),
         Some(Compute_Select_i32_0),
-        (1044 + 0 + 3 * size_of::<i32>()) as i32,
+        (1044 + 3 * size_of::<i32>()) as i32,
     );
 }
 
@@ -2421,7 +2421,7 @@ pub unsafe fn RunSelect_isize_0(isolate: *mut Isolate, desc: *mut CallDescriptor
         desc,
         Some(Build_Select_0),
         Some(Compute_Select_isize_0),
-        (1044 + 0 + 3 * size_of::<isize>()) as i32,
+        (1044 + 3 * size_of::<isize>()) as i32,
     );
 }
 

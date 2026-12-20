@@ -47,7 +47,7 @@ use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::type_hints::compare_operation_hint;
 use crate::src::utils::utils::{BytecodeOffset, FeedbackSlot};
 use crate::src::zone::zone::Zone;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::unittests::compiler::graph_unittest::{GraphTest, TypedGraphTest};
 use crate::test_::unittests::compiler::js_heap_broker_base::JSHeapBrokerTestBase;
 use crate::test_::unittests::compiler::node_test_utils::{

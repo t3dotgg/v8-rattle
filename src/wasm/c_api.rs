@@ -3766,34 +3766,42 @@ impl Global {
         let isolate = RefImpl_Global_WasmGlobalObject::isolate(impl__Global_256(this));
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate as *mut crate::include::v8_isolate::Isolate));
         let v8_global = RefImpl_Global_WasmGlobalObject::v8_object(impl__Global_256(this));
-        match WasmGlobalObject::unsafe_type(v8_global.op_arrow().op_arrow().op_arrow()).base.kind() as i32 {
-            1 /* kI32 */ => {
+        match WasmGlobalObject::unsafe_type(v8_global.op_arrow().op_arrow().op_arrow()).base.kind() {
+            kI32 => {
                 *ret = Val::new_i32(WasmGlobalObject::GetI32(v8_global.op_arrow().op_arrow().op_arrow()));
                 return;
             }
-            2 /* kI64 */ => {
+            kI64 => {
                 *ret = Val::new_isize(WasmGlobalObject::GetI64(v8_global.op_arrow().op_arrow().op_arrow()));
                 return;
             }
-            3 /* kF32 */ => {
+            kF32 => {
                 *ret = Val::new_f32(WasmGlobalObject::GetF32(v8_global.op_arrow().op_arrow().op_arrow()));
                 return;
             }
-            4 /* kF64 */ => {
+            kF64 => {
                 *ret = Val::new_f64(WasmGlobalObject::GetF64(v8_global.op_arrow().op_arrow().op_arrow()));
                 return;
             }
-            9 /* kRef */ | 10 /* kRefNull */ => {
+            kRef | kRefNull => {
                 // TODO(14034): Handle types other than funcref and externref if needed.
                 let store = RefImpl_Global_WasmGlobalObject::store(impl__Global_256(this));
                 let _scope = rt::scoped(HandleScope::new(StoreImpl::i_isolate(store)));
-                *ret = { Val::new_unique_ptr_Ref_destroyer_ref(&mut rt::scoped(V8RefValueToWasm(store, WasmGlobalObject::GetRef(v8_global.op_arrow().op_arrow().op_arrow()))).0) };
+                *ret = {
+                    Val::new_unique_ptr_Ref_destroyer_ref(
+                        &mut rt::scoped(V8RefValueToWasm(
+                            store,
+                            WasmGlobalObject::GetRef(v8_global.op_arrow().op_arrow().op_arrow()),
+                        ))
+                        .0,
+                    )
+                };
                 return;
             }
-            5 /* kS128 */ => {
+            kS128 => {
                 FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!());
             }
-            6 /* kI8 */ | 7 /* kI16 */ | 8 /* kF16 */ | 0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ => {
+            kI8 | kI16 | kF16 | kVoid | kTop | kBottom => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
             _ => {}

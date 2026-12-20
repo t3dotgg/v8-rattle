@@ -3,7 +3,8 @@
 //! object file of `rattle object`, before the link, so the linker still fills in all addresses. See tools/profile/README.md.
 //!
 //! layout count OBJECT PROFILE NEW      puts a counter into each block of the functions that ran, by the profile
-//! layout plan OBJECT PROFILE COUNTS    prints the best order, as lines of a profile, from the sums of those counters
+//! layout plan OBJECT PROFILE COUNTS [STARTS]    prints the best order, as lines of a profile, from the sums of those counters. STARTS are the
+//!                                      sums of programs that only start and end: what these run lies together
 //! layout apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] OBJECT PROFILE NEW      puts the code into that order
 //! layout check NEW PROGRAM             fails unless each part of the code is where `apply` expected it to be
 //!
@@ -171,15 +172,22 @@ fn setting(name: &str, usual: u64) -> u64 {
     std::env::var(name).ok().and_then(|it| it.parse().ok()).unwrap_or(usual)
 }
 
-fn plan(input: &str, profile: &str, counts: &str) {
-    let (file, profile, counts) = (read(input), String::from_utf8(read(profile)).unwrap(), read(counts));
-    let mut counts: Vec<u64> = (0..counts.len() / 8).map(|i| object::word64(&counts, 8 * i)).collect();
+fn plan(input: &str, profile: &str, counts: &str, starts: Option<&str>) {
+    let (file, profile) = (read(input), String::from_utf8(read(profile)).unwrap());
+    let numbers = |path: &str| {
+        let words = read(path);
+        (0..words.len() / 8).map(|i| object::word64(&words, 8 * i)).collect::<Vec<u64>>()
+    };
+    let mut counts = numbers(counts);
+    let mut starts = starts.map_or_else(|| vec![0; counts.len()], numbers);
     let object = Object::read(&file);
     let blocks = fold::read_all(&object);
     let ran = ran(&profile);
     // Code that ran more often than `often` is hot, and what ran more often than `ever` is warm. A group of functions stays within
     // `largest` bytes. A block is only hot if its function wasn't entered more than `share` times as often.
     let (often, ever, largest, share) = (setting("OFTEN", 10_000), setting("EVER", 0), setting("GROUP", 65536), setting("SHARE", u64::MAX));
+    // The first `hottest` bytes are in the caches and in memory anyway, so what is there may stay there, also if a start runs it.
+    let hottest = setting("HOTTEST", 1 << 20);
 
     // Where each function's counters are, as `count` has given them out.
     let (mut first, mut counted, mut rows) = (0, Vec::new(), HashMap::new());
@@ -190,7 +198,7 @@ fn plan(input: &str, profile: &str, counts: &str) {
             counted.push((it.symbol, function));
         }
     }
-    assert!(first == counts.len(), "these counts are from another program");
+    assert!(first == counts.len() && first == starts.len(), "these counts are from another program");
     // One of several functions with the same code stays, and gets the counts of all.
     let runs = |it: Symbol| rows.get(&it).map_or(0, |row| counts[row.start]);
     let same = fold::same(&blocks, |it| usize::MAX - runs(it) as usize);
@@ -198,6 +206,7 @@ fn plan(input: &str, profile: &str, counts: &str) {
         if let (Some(from), Some(to)) = (rows.get(one), rows.get(other)) {
             for i in 0..from.len().min(to.len()) {
                 counts[to.start + i] += counts[from.start + i];
+                starts[to.start + i] += starts[from.start + i];
             }
         }
     }
@@ -206,17 +215,19 @@ fn plan(input: &str, profile: &str, counts: &str) {
     struct Ran {
         symbol: Symbol,
         line: String,
+        /// Whether a start runs something of its hot part, and of its warm part.
+        starts: [bool; 2],
     }
     let (mut found, mut numbers) = (Vec::new(), HashMap::new());
     let (mut hot, mut warm, mut all_calls) = (Vec::new(), Vec::new(), [Vec::new(), Vec::new()]);
     let (mut sizes, mut all_sizes, mut most) = ([0u64; 2], 0, 0u64);
     for (symbol, function) in counted.iter().filter(|it| !same.contains_key(&it.0)) {
-        let runs = &counts[rows[symbol].clone()];
+        let (runs, starts) = (&counts[rows[symbol].clone()], &starts[rows[symbol].clone()]);
         let blocks = function.blocks.len();
         let mut is_hot: Vec<bool> = runs[..blocks].iter().map(|it| *it > often && *it > runs[0] / share).collect();
         let has_hot = is_hot.iter().any(|it| *it);
         is_hot[0] = has_hot;
-        let mut is_warm: Vec<bool> = (0..blocks).map(|i| !is_hot[i] && runs[i] > ever).collect();
+        let mut is_warm: Vec<bool> = (0..blocks).map(|i| !is_hot[i] && (runs[i] > ever || starts[i] > 0)).collect();
         if !has_hot {
             if !is_warm.iter().any(|it| *it) {
                 continue;
@@ -250,7 +261,7 @@ fn plan(input: &str, profile: &str, counts: &str) {
             }
         }
         let line = format!("o {:x}{:016x} {:x} {} {}", symbol.kind, symbol.id, function.shape(), list(&orders[0]), list(&orders[1]));
-        found.push(Ran { symbol: *symbol, line });
+        found.push(Ran { symbol: *symbol, line, starts: [&is_hot, &is_warm].map(|it| (0..blocks).any(|i| it[i] && starts[i] > 0)) });
         let [one, other] = units;
         hot.push(one);
         warm.push(other);
@@ -272,21 +283,37 @@ fn plan(input: &str, profile: &str, counts: &str) {
     }
     let hot_order = plan::order_functions(&hot, largest);
     let (often_run, seldom_run): (Vec<u32>, Vec<u32>) = hot_order.into_iter().partition(|it| hot[*it as usize].size > 0);
-    for number in often_run.iter().chain(&seldom_run) {
+    // PERF: a start reads each page of code from the file or finds it in the system's cache, 16 pages at a time, and that is most of what it waits for.
+    // So what it runs lies side by side: the last of the hot code, and behind it the first of the warm code.
+    let mut size = 0;
+    let (mut at_start, others): (Vec<u32>, Vec<u32>) = often_run.into_iter().partition(|it| {
+        size += hot[*it as usize].size;
+        size > hottest && found[*it as usize].starts[0]
+    });
+    let size_of = |list: &[u32], units: &[plan::Unit]| list.iter().map(|it| units[*it as usize].size).sum::<u64>();
+    let mut start_sizes = [size_of(&at_start, &hot), 0];
+    for number in others.iter().chain(&at_start).chain(&seldom_run) {
         println!("{}", found[*number as usize].line);
     }
-    for number in plan::order_functions(&warm, largest).into_iter().filter(|it| warm[*it as usize].size > 0) {
-        let symbol = found[number as usize].symbol;
+    let often_count = others.len() + at_start.len();
+    let warm_order = plan::order_functions(&warm, largest).into_iter().filter(|it| warm[*it as usize].size > 0);
+    let (first, others): (Vec<u32>, Vec<u32>) = warm_order.partition(|it| found[*it as usize].starts[1]);
+    start_sizes[1] = size_of(&first, &warm);
+    at_start.extend(&first);
+    for number in first.iter().chain(&others) {
+        let symbol = found[*number as usize].symbol;
         println!("w {:x}{:016x}", symbol.kind, symbol.id);
     }
     eprintln!(
-        "layout: {} functions ran, {} of them often. Of their {all_sizes} bytes, {} are hot and {} warm; the largest has {most} hot ones; {} functions \
-         are the same as another",
+        "layout: {} functions ran, {often_count} of them often. Of their {all_sizes} bytes, {} are hot and {} warm; the largest has {most} hot ones; {} functions \
+         are the same as another; {} parts lie together for a start, {} bytes hot and {} warm",
         found.len(),
-        often_run.len(),
         sizes[0],
         sizes[1],
-        same.len()
+        same.len(),
+        at_start.len(),
+        start_sizes[0],
+        start_sizes[1]
     );
 }
 
@@ -647,11 +674,12 @@ fn main() {
     let rest: Vec<&str> = words.iter().copied().filter(|it| !it.starts_with("--")).collect();
     match rest[..] {
         ["count", input, profile, output] => count(input, profile, output),
-        ["plan", input, profile, counts] => plan(input, profile, counts),
+        ["plan", input, profile, counts] => plan(input, profile, counts, None),
+        ["plan", input, profile, counts, starts] => plan(input, profile, counts, Some(starts)),
         ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread),
         ["check", input, program] => check(input, program),
         _ => {
-            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS, layout check NEW PROGRAM");
+            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM");
             std::process::exit(2);
         }
     }

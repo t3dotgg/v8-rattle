@@ -14,7 +14,7 @@ use crate::lib::__filesystem::path::path;
 use crate::test_::common::copies::lib::__memory::shared_ptr::shared_ptr_ExpectationBase;
 use crate::test_::common::copies::lib::__memory::unique_ptr::{default_delete_string, unique_ptr_SetupGlobalTask};
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::test_::inspector::frontend_channel::FrontendChannelImpl;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::CardinalityInterface;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
@@ -81,6 +81,13 @@ pub unsafe fn swap_unique_ptr_SetupGlobalTask_ptr(
     __x: *mut *mut unique_ptr_SetupGlobalTask,
     __y: *mut *mut unique_ptr_SetupGlobalTask,
 ) {
+    let t = *__x;
+    *__x = *__y;
+    *__y = t;
+}
+
+#[inline]
+pub unsafe fn swap_variant_i32_string_ptr(__x: *mut *mut variant_i32_string, __y: *mut *mut variant_i32_string) {
     let t = *__x;
     *__x = *__y;
     *__y = t;

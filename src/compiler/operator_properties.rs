@@ -1077,15 +1077,104 @@ impl OperatorProperties {
 
     // static
     pub unsafe fn HasFrameStateInput(op: *const Operator) -> bool {
-        match Operator::opcode(op) {
-            979 /* kJSSetPrototypeProperties */ => true,
-            39 /* kCheckpoint */ | 42 /* kFrameState */ => true,
-            1011 /* kJSCallRuntime */ => {
+        match Operator::opcode(op) as IrOpcode_Value {
+            IrOpcode::kJSSetPrototypeProperties => true,
+            IrOpcode::kCheckpoint | IrOpcode::kFrameState => true,
+            IrOpcode::kJSCallRuntime => {
                 let p: *const CallRuntimeParameters = CallRuntimeParametersOf(op);
                 Linkage::NeedsFrameStateInput((*p).id())
             }
-            914 /* kJSStrictEqual */ => false,
-            925 /* kJSAdd */ | 926 /* kJSSubtract */ | 927 /* kJSMultiply */ | 928 /* kJSDivide */ | 929 /* kJSModulus */ | 930 /* kJSExponentiate */ | 919 /* kJSBitwiseOr */ | 920 /* kJSBitwiseXor */ | 921 /* kJSBitwiseAnd */ | 922 /* kJSShiftLeft */ | 923 /* kJSShiftRight */ | 924 /* kJSShiftRightLogical */ | 913 /* kJSEqual */ | 916 /* kJSGreaterThan */ | 918 /* kJSGreaterThanOrEqual */ | 915 /* kJSLessThan */ | 917 /* kJSLessThanOrEqual */ | 985 /* kJSHasProperty */ | 931 /* kJSHasInPrototypeChain */ | 932 /* kJSInstanceOf */ | 933 /* kJSOrdinaryHasInstance */ | 949 /* kJSCreate */ | 950 /* kJSCreateArguments */ | 951 /* kJSCreateArray */ | 970 /* kJSCreateTypedArray */ | 963 /* kJSCreateLiteralArray */ | 952 /* kJSCreateArrayFromIterable */ | 964 /* kJSCreateLiteralObject */ | 965 /* kJSCreateLiteralRegExp */ | 966 /* kJSCreateObject */ | 948 /* kJSCloneObject */ | 960 /* kJSCreateGeneratorObject */ | 971 /* kJSGetTemplateObject */ | 984 /* kJSDeleteProperty */ | 975 /* kJSLoadGlobal */ | 973 /* kJSLoadNamed */ | 974 /* kJSLoadNamedFromSuper */ | 972 /* kJSLoadProperty */ | 982 /* kJSDefineKeyedOwnPropertyInLiteral */ | 983 /* kJSStoreInArrayLiteral */ | 981 /* kJSStoreGlobal */ | 978 /* kJSSetNamedProperty */ | 980 /* kJSDefineNamedOwnProperty */ | 976 /* kJSSetKeyedProperty */ | 977 /* kJSDefineKeyedOwnProperty */ | 938 /* kJSToLength */ | 939 /* kJSToName */ | 940 /* kJSToNumber */ | 941 /* kJSToNumberConvertBigInt */ | 942 /* kJSToBigInt */ | 943 /* kJSToBigIntConvertNumber */ | 944 /* kJSToNumeric */ | 945 /* kJSToObject */ | 946 /* kJSToString */ | 947 /* kJSParseInt */ | 1002 /* kJSConstructForwardVarargs */ | 1004 /* kJSConstruct */ | 1005 /* kJSConstructWithArrayLike */ | 1006 /* kJSConstructWithSpread */ | 1003 /* kJSConstructForwardAllArgs */ | 998 /* kJSCallForwardVarargs */ | 997 /* kJSCall */ | 999 /* kJSCallWithArrayLike */ | 1000 /* kJSCallWithSpread */ | 1001 /* kJSWasmCall */ | 1007 /* kJSAsyncFunctionAwait */ | 1008 /* kJSAsyncFunctionEnter */ | 1009 /* kJSAsyncFunctionReject */ | 1010 /* kJSAsyncFunctionResolve */ | 1012 /* kJSDetachContextCell */ | 1013 /* kJSForInEnumerate */ | 1014 /* kJSForInNext */ | 1033 /* kJSStackCheck */ | 1036 /* kJSDebugger */ | 986 /* kJSGetSuperConstructor */ | 987 /* kJSFindNonDefaultConstructorOrConstruct */ | 936 /* kJSBitwiseNot */ | 934 /* kJSDecrement */ | 935 /* kJSIncrement */ | 937 /* kJSNegate */ | 1030 /* kJSPromiseResolve */ | 1031 /* kJSRejectPromise */ | 1032 /* kJSResolvePromise */ | 1029 /* kJSPerformPromiseThen */ | 1034 /* kJSObjectIsArray */ | 1035 /* kJSRegExpTest */ | 1022 /* kJSGetImportMeta */ | 992 /* kJSStoreContext */ | 1016 /* kJSGetIterator */ | 1017 /* kJSForOfNext */ => true,
+            IrOpcode::kJSStrictEqual => false,
+            IrOpcode::kJSAdd
+            | IrOpcode::kJSSubtract
+            | IrOpcode::kJSMultiply
+            | IrOpcode::kJSDivide
+            | IrOpcode::kJSModulus
+            | IrOpcode::kJSExponentiate
+            | IrOpcode::kJSBitwiseOr
+            | IrOpcode::kJSBitwiseXor
+            | IrOpcode::kJSBitwiseAnd
+            | IrOpcode::kJSShiftLeft
+            | IrOpcode::kJSShiftRight
+            | IrOpcode::kJSShiftRightLogical
+            | IrOpcode::kJSEqual
+            | IrOpcode::kJSGreaterThan
+            | IrOpcode::kJSGreaterThanOrEqual
+            | IrOpcode::kJSLessThan
+            | IrOpcode::kJSLessThanOrEqual
+            | IrOpcode::kJSHasProperty
+            | IrOpcode::kJSHasInPrototypeChain
+            | IrOpcode::kJSInstanceOf
+            | IrOpcode::kJSOrdinaryHasInstance
+            | IrOpcode::kJSCreate
+            | IrOpcode::kJSCreateArguments
+            | IrOpcode::kJSCreateArray
+            | IrOpcode::kJSCreateTypedArray
+            | IrOpcode::kJSCreateLiteralArray
+            | IrOpcode::kJSCreateArrayFromIterable
+            | IrOpcode::kJSCreateLiteralObject
+            | IrOpcode::kJSCreateLiteralRegExp
+            | IrOpcode::kJSCreateObject
+            | IrOpcode::kJSCloneObject
+            | IrOpcode::kJSCreateGeneratorObject
+            | IrOpcode::kJSGetTemplateObject
+            | IrOpcode::kJSDeleteProperty
+            | IrOpcode::kJSLoadGlobal
+            | IrOpcode::kJSLoadNamed
+            | IrOpcode::kJSLoadNamedFromSuper
+            | IrOpcode::kJSLoadProperty
+            | IrOpcode::kJSDefineKeyedOwnPropertyInLiteral
+            | IrOpcode::kJSStoreInArrayLiteral
+            | IrOpcode::kJSStoreGlobal
+            | IrOpcode::kJSSetNamedProperty
+            | IrOpcode::kJSDefineNamedOwnProperty
+            | IrOpcode::kJSSetKeyedProperty
+            | IrOpcode::kJSDefineKeyedOwnProperty
+            | IrOpcode::kJSToLength
+            | IrOpcode::kJSToName
+            | IrOpcode::kJSToNumber
+            | IrOpcode::kJSToNumberConvertBigInt
+            | IrOpcode::kJSToBigInt
+            | IrOpcode::kJSToBigIntConvertNumber
+            | IrOpcode::kJSToNumeric
+            | IrOpcode::kJSToObject
+            | IrOpcode::kJSToString
+            | IrOpcode::kJSParseInt
+            | IrOpcode::kJSConstructForwardVarargs
+            | IrOpcode::kJSConstruct
+            | IrOpcode::kJSConstructWithArrayLike
+            | IrOpcode::kJSConstructWithSpread
+            | IrOpcode::kJSConstructForwardAllArgs
+            | IrOpcode::kJSCallForwardVarargs
+            | IrOpcode::kJSCall
+            | IrOpcode::kJSCallWithArrayLike
+            | IrOpcode::kJSCallWithSpread
+            | IrOpcode::kJSWasmCall
+            | IrOpcode::kJSAsyncFunctionAwait
+            | IrOpcode::kJSAsyncFunctionEnter
+            | IrOpcode::kJSAsyncFunctionReject
+            | IrOpcode::kJSAsyncFunctionResolve
+            | IrOpcode::kJSDetachContextCell
+            | IrOpcode::kJSForInEnumerate
+            | IrOpcode::kJSForInNext
+            | IrOpcode::kJSStackCheck
+            | IrOpcode::kJSDebugger
+            | IrOpcode::kJSGetSuperConstructor
+            | IrOpcode::kJSFindNonDefaultConstructorOrConstruct
+            | IrOpcode::kJSBitwiseNot
+            | IrOpcode::kJSDecrement
+            | IrOpcode::kJSIncrement
+            | IrOpcode::kJSNegate
+            | IrOpcode::kJSPromiseResolve
+            | IrOpcode::kJSRejectPromise
+            | IrOpcode::kJSResolvePromise
+            | IrOpcode::kJSPerformPromiseThen
+            | IrOpcode::kJSObjectIsArray
+            | IrOpcode::kJSRegExpTest
+            | IrOpcode::kJSGetImportMeta
+            | IrOpcode::kJSStoreContext
+            | IrOpcode::kJSGetIterator
+            | IrOpcode::kJSForOfNext => true,
             _ => false,
         }
     }

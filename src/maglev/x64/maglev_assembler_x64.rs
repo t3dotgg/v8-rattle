@@ -4,6 +4,7 @@
 //
 // From src/maglev/x64/maglev-assembler-x64-inl.h, src/maglev/x64/maglev-assembler-x64.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{
     SmiValuesAre31Bits, SmiValuesAre32Bits, kBoundedSizeShift, kHeapObjectTag, kWeakHeapObjectTag,
@@ -149,8 +150,7 @@ use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{
-    FIRST_FIXED_ARRAY_TYPE, FIRST_STRING_TYPE, FIXED_DOUBLE_ARRAY_TYPE, InstanceType, LAST_FIXED_ARRAY_TYPE,
-    LAST_STRING_TYPE, kSeqOneByteStringTag, kStringMapEncodingMask, kStringRepresentationAndEncodingMask,
+    InstanceType, LAST_STRING_TYPE, kSeqOneByteStringTag, kStringMapEncodingMask, kStringRepresentationAndEncodingMask,
     kTwoByteStringMapBit, kUniqueMapRangeOfStringType,
 };
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JSTypedArray};
@@ -1845,8 +1845,8 @@ impl MaglevAssembler {
             Self::AssertObjectTypeInRange(
                 this,
                 array,
-                FIRST_FIXED_ARRAY_TYPE,
-                LAST_FIXED_ARRAY_TYPE,
+                instance_types::FIRST_FIXED_ARRAY_TYPE,
+                instance_types::LAST_FIXED_ARRAY_TYPE,
                 abort_reason::kUnexpectedValue,
             );
             Self::CompareInt32AndAssert(
@@ -1892,8 +1892,8 @@ impl MaglevAssembler {
             Self::AssertObjectTypeInRange(
                 this,
                 array,
-                FIRST_FIXED_ARRAY_TYPE,
-                LAST_FIXED_ARRAY_TYPE,
+                instance_types::FIRST_FIXED_ARRAY_TYPE,
+                instance_types::LAST_FIXED_ARRAY_TYPE,
                 abort_reason::kUnexpectedValue,
             );
             Self::CompareInt32AndAssert(
@@ -1914,7 +1914,12 @@ impl MaglevAssembler {
     #[inline]
     pub unsafe fn LoadFixedDoubleArrayElement(this: *mut Self, result: XMMRegister, array: Register, index: Register) {
         if FlagValues::debug_code.to_bool() {
-            Self::AssertObjectType(this, array, FIXED_DOUBLE_ARRAY_TYPE, abort_reason::kUnexpectedValue);
+            Self::AssertObjectType(
+                this,
+                array,
+                instance_types::FIXED_DOUBLE_ARRAY_TYPE,
+                abort_reason::kUnexpectedValue,
+            );
             Self::CompareInt32AndAssert(
                 this,
                 index,
@@ -4032,7 +4037,7 @@ impl MaglevAssembler {
                 this as *mut MacroAssembler,
                 scratch1,
                 scratch1,
-                FIRST_STRING_TYPE,
+                instance_types::FIRST_STRING_TYPE,
                 LAST_STRING_TYPE,
             );
             MacroAssembler::Check(this as *mut MacroAssembler, below_equal, abort_reason::kUnexpectedValue);
@@ -4298,7 +4303,7 @@ impl MaglevAssembler {
             let scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(scope);
             // Check if {string} is a string.
             MacroAssembler::LoadMap(this as *mut MacroAssembler, scratch, string);
-            Self::CompareInstanceTypeRange(this, scratch, scratch, FIRST_STRING_TYPE, LAST_STRING_TYPE);
+            Self::CompareInstanceTypeRange(this, scratch, scratch, instance_types::FIRST_STRING_TYPE, LAST_STRING_TYPE);
             MacroAssembler::Check(this as *mut MacroAssembler, kUnsignedLessThanEqual, abort_reason::kUnexpectedValue);
             // Check if {string} is a sequential one-byte string.
             Self::AndInt32(this, scratch, kStringRepresentationAndEncodingMask as i32);

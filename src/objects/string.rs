@@ -5,6 +5,7 @@
 //
 // From src/objects/string-inl.h, src/objects/string.cc, src/objects/string.h
 
+use crate::instance_types;
 use crate::imports::{utf8_length_from_latin1, utf8_length_from_utf16, validate_ascii, validate_utf16};
 use crate::include::cppgc::allocation::MakeGarbageCollected_ExternalStringResourceWrapper;
 use crate::include::v8_cppgc::CppHeap;
@@ -128,14 +129,11 @@ use crate::src::objects::heap_object::{
     IsThinString_Tagged_HeapObject, op_eq_TaggedImpl_1_usize,
 };
 use crate::src::objects::instance_type::{
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, InstanceType, IsConsString, IsDirectString,
-    IsExternalString, IsExternalString_InstanceType, IsIndirectString, IsInternalizedString, IsOneByteString,
-    IsSeqString, IsSharedString, IsSlicedString, IsThinString, IsTwoByteString, IsUncachedExternalString,
-    SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE, SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE, SHARED_SEQ_ONE_BYTE_STRING_TYPE, SHARED_SEQ_TWO_BYTE_STRING_TYPE,
-    kConsStringTag, kIsIndirectStringMask, kOneByteStringMapBit, kOneByteStringTag, kStringEncodingMask,
-    kStringMapEncodingMask, kStringRepresentationMask, kTwoByteStringTag, kUncachedExternalStringMask,
-    kUncachedExternalStringTag, kUniqueMapRangeOfStringType,
+    InstanceType, IsConsString, IsDirectString, IsExternalString, IsExternalString_InstanceType, IsIndirectString,
+    IsInternalizedString, IsOneByteString, IsSeqString, IsSharedString, IsSlicedString, IsThinString, IsTwoByteString,
+    IsUncachedExternalString, kConsStringTag, kIsIndirectStringMask, kOneByteStringMapBit, kOneByteStringTag,
+    kStringEncodingMask, kStringMapEncodingMask, kStringRepresentationMask, kTwoByteStringTag,
+    kUncachedExternalStringMask, kUncachedExternalStringTag, kUniqueMapRangeOfStringType,
 };
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{Name, Name_Hash};
@@ -6384,14 +6382,14 @@ impl String_ {
     #[inline]
     pub unsafe fn IsInPlaceInternalizable(instance_type: InstanceType) -> bool {
         match instance_type {
-            SEQ_TWO_BYTE_STRING_TYPE
-            | SEQ_ONE_BYTE_STRING_TYPE
-            | SHARED_SEQ_TWO_BYTE_STRING_TYPE
-            | SHARED_SEQ_ONE_BYTE_STRING_TYPE
-            | EXTERNAL_TWO_BYTE_STRING_TYPE
-            | EXTERNAL_ONE_BYTE_STRING_TYPE
-            | SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE
-            | SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => true,
+            instance_types::SEQ_TWO_BYTE_STRING_TYPE
+            | instance_types::SEQ_ONE_BYTE_STRING_TYPE
+            | instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE
+            | instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE
+            | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE
+            | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE
+            | instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE
+            | instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => true,
             _ => false,
         }
     }

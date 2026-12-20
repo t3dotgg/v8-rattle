@@ -4,6 +4,7 @@
 //
 // From src/interpreter/interpreter-generator.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_source_location::SourceLocation;
@@ -85,7 +86,6 @@ use crate::src::objects::cell::Cell;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::GetInitialFastElementsKind;
 use crate::src::objects::feedback_vector::{UpdateFeedbackMode, update_feedback_mode};
-use crate::src::objects::instance_type::FOR_IN_ENUMERATOR_HOLDER_TYPE;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::objects::object_conversion;
@@ -12506,7 +12506,7 @@ impl ForInNextAssembler {
                 TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                     this as *mut CodeStubAssembler,
                     TNode_Int32T::new_Uint16T(instance_type),
-                    FOR_IN_ENUMERATOR_HOLDER_TYPE as i32,
+                    instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE as i32,
                 )),
                 if_holder,
                 if_fixed_array,

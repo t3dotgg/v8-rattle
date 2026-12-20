@@ -4,6 +4,7 @@
 //
 // From src/interpreter/interpreter-assembler.cc, src/interpreter/interpreter-assembler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_internal::{SmiValuesAre32Bits, kHeapObjectTag};
@@ -79,7 +80,6 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{FeedbackVector, update_feedback_mode};
 use crate::src::objects::fixed_array::TrustedFixedArray;
-use crate::src::objects::instance_type::JS_BOUND_FUNCTION_TYPE;
 use crate::src::objects::js_function::{JSBoundFunction, JSFunction};
 use crate::src::objects::objects::{
     Object_Conversion, SKIP_WRITE_BARRIER, UNSAFE_SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, object_conversion,
@@ -1799,7 +1799,7 @@ impl InterpreterAssembler {
                         TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                             this as *mut CodeStubAssembler,
                             TNode_Int32T::new_Uint16T(current_instance_type),
-                            JS_BOUND_FUNCTION_TYPE as i32,
+                            instance_types::JS_BOUND_FUNCTION_TYPE as i32,
                         )),
                         if_boundfunction,
                         goto_hint::kNone,

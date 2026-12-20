@@ -45,7 +45,7 @@ impl Value {
     #[inline(always)]
     pub unsafe fn QuickIsUndefined(this: *const Self) -> bool {
         let obj = ValueHelper::ValueAsAddress_Value(this);
-        Internals::is_identical(obj, Internals_StaticReadOnlyRoot::kUndefinedValue)
+        Internals::is_identical(obj, crate::static_roots::UndefinedValue)
     }
 
     #[inline(always)]
@@ -54,7 +54,7 @@ impl Value {
     #[inline(always)]
     pub unsafe fn QuickIsNull(this: *const Self) -> bool {
         let obj = ValueHelper::ValueAsAddress_Value(this);
-        Internals::is_identical(obj, Internals_StaticReadOnlyRoot::kNullValue)
+        Internals::is_identical(obj, crate::static_roots::NullValue)
     }
 
     #[inline(always)]
@@ -71,7 +71,7 @@ impl Value {
     #[inline(always)]
     pub unsafe fn QuickIsTrue(this: *const Self) -> bool {
         let obj = ValueHelper::ValueAsAddress_Value(this);
-        Internals::is_identical(obj, Internals_StaticReadOnlyRoot::kTrueValue)
+        Internals::is_identical(obj, crate::static_roots::TrueValue)
     }
 
     #[inline(always)]
@@ -80,7 +80,7 @@ impl Value {
     #[inline(always)]
     pub unsafe fn QuickIsFalse(this: *const Self) -> bool {
         let obj = ValueHelper::ValueAsAddress_Value(this);
-        Internals::is_identical(obj, Internals_StaticReadOnlyRoot::kFalseValue)
+        Internals::is_identical(obj, crate::static_roots::FalseValue)
     }
 
     #[inline(always)]
@@ -95,7 +95,7 @@ impl Value {
         Internals::CheckInstanceMapRange(
             obj,
             Internals_StaticReadOnlyRoot::kStringMapLowerBound,
-            Internals_StaticReadOnlyRoot::kStringMapUpperBound,
+            crate::static_roots::ThinOneByteStringMap,
         )
     }
 }

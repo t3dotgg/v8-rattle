@@ -4,6 +4,7 @@
 //
 // From src/objects/map-updater.cc, src/objects/map-updater.h
 
+use crate::instance_types;
 use crate::imports::stdout;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::max::max_i32;
@@ -45,7 +46,7 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::field_type::{FieldType, IsClass};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsMap_Tagged_HeapObject, IsString_Tagged_HeapObject};
-use crate::src::objects::instance_type::{InstanceType, JS_DETACHED_TYPED_ARRAY_TYPE, JS_TYPED_ARRAY_TYPE};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::keys::FastKeyAccumulator;
@@ -391,10 +392,10 @@ impl MapUpdater {
             map_updater_instance_type_change::kTypedArrayDetaching => {
                 let _cmp = CmpEQImpl_InstanceType_InstanceType(
                     Map::instance_type((*this).old_map_.op_arrow().op_arrow().op_arrow()),
-                    JS_TYPED_ARRAY_TYPE,
+                    instance_types::JS_TYPED_ARRAY_TYPE,
                 );
                 rt::check!(_cmp, V8_Fatal, c"old_map_->instance_type() == JS_TYPED_ARRAY_TYPE");
-                (*this).new_instance_type_ = JS_DETACHED_TYPED_ARRAY_TYPE;
+                (*this).new_instance_type_ = instance_types::JS_DETACHED_TYPED_ARRAY_TYPE;
             }
             _ => {}
         }
@@ -944,10 +945,13 @@ impl MapUpdater {
         if Map::instance_type((*this).root_map_.op_arrow().op_arrow()) != (*this).new_instance_type_ {
             let _cmp = CmpEQImpl_InstanceType_InstanceType(
                 Map::instance_type((*this).root_map_.op_arrow().op_arrow()),
-                JS_TYPED_ARRAY_TYPE,
+                instance_types::JS_TYPED_ARRAY_TYPE,
             );
             rt::check!(_cmp, V8_Fatal, c"root_map_->instance_type() == JS_TYPED_ARRAY_TYPE");
-            let _cmp = CmpEQImpl_InstanceType_InstanceType((*this).new_instance_type_, JS_DETACHED_TYPED_ARRAY_TYPE);
+            let _cmp = CmpEQImpl_InstanceType_InstanceType(
+                (*this).new_instance_type_,
+                instance_types::JS_DETACHED_TYPED_ARRAY_TYPE,
+            );
             rt::check!(_cmp, V8_Fatal, c"new_instance_type_ == JS_DETACHED_TYPED_ARRAY_TYPE");
             (*this).root_map_ =
                 Map::AsDetachedTypedArray((*this).isolate_, DirectHandle_Map::new_Map((*this).root_map_));

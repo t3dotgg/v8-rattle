@@ -2309,10 +2309,10 @@ impl NumberParseIntHelper {
 // at a non-digit, which cannot be '0'), while chars_format::fixed disables
 // exponent parsing.
 pub const NumberParseIntHelper_HandleBaseTenCase_u16_kOptions: parse_options_t_u16 =
-    parse_options_t_u16 { format: 20, decimal_point: 48, base: 10 };
+    parse_options_t_u16 { format: 20, decimal_point: b'0' as u16, base: 10 };
 
 pub const NumberParseIntHelper_HandleBaseTenCase_u8_kOptions: parse_options =
-    parse_options { format: 20, decimal_point: 48, base: 10 };
+    parse_options { format: 20, decimal_point: b'0' as i8, base: 10 };
 
 impl NumberParseIntHelper {
     pub unsafe fn HandleGenericCase_u8(this: *mut Self, mut current: *const u8, end: *const u8) {
@@ -2660,10 +2660,10 @@ pub unsafe fn InternalStringToDouble_u16(
 }
 
 pub const InternalStringToDouble_u16_kOptions: parse_options_t_u16 =
-    parse_options_t_u16 { format: 149, decimal_point: 46, base: 10 };
+    parse_options_t_u16 { format: 149, decimal_point: b'.' as u16, base: 10 };
 
 pub const InternalStringToDouble_u8_kOptions: parse_options =
-    parse_options { format: 149, decimal_point: 46, base: 10 };
+    parse_options { format: 149, decimal_point: b'.' as i8, base: 10 };
 
 pub static InternalStringToDouble_u8_kInfinityString: rt::Const<[i8; 9]> = rt::Const::new(rt::chars(b"Infinity"));
 

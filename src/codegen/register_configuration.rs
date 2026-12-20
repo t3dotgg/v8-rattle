@@ -18,9 +18,9 @@ use crate::src::common::globals::{AliasingKind, aliasing_kind};
 use crate::src::copies::base::lazy_instance::LeakyObject_ArchDefaultRegisterConfiguration;
 use crate::src::copies::lib::__memory::unique_ptr::{__Cr_unique_ptr_i8_ptr_array_deb9d, unique_ptr_i32_array};
 
-pub const kMaxAllocatableGeneralRegisterCount: i32 = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 0;
+pub const kMaxAllocatableGeneralRegisterCount: i32 = 11;
 
-pub const kMaxAllocatableDoubleRegisterCount: i32 = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 0;
+pub const kMaxAllocatableDoubleRegisterCount: i32 = 15;
 
 pub static kAllocatableGeneralCodes: rt::Const<[i32; 11]> = rt::Const::new([
     kRegCode_rax as i32,

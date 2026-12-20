@@ -757,19 +757,19 @@ impl CompiledReplacement {
             SmallVector_ReplacementPart_8::begin(&raw mut (*this).parts_),
             SmallVector_ReplacementPart_8::end(&raw mut (*this).parts_),
         ) {
-            match (*part).tag {
-                1 /* SUBJECT_PREFIX */ => {
+            match (*part).tag as CompiledReplacement_PartType {
+                Self::SUBJECT_PREFIX => {
                     if match_from > 0 {
                         ReplacementStringBuilder::AddSubjectSlice(builder, 0, match_from);
                     }
                 }
-                2 /* SUBJECT_SUFFIX */ => {
+                Self::SUBJECT_SUFFIX => {
                     let subject_length = (*part).data;
                     if match_to < subject_length {
                         ReplacementStringBuilder::AddSubjectSlice(builder, match_to, subject_length);
                     }
                 }
-                3 /* SUBJECT_CAPTURE */ => {
+                Self::SUBJECT_CAPTURE => {
                     let capture = (*part).data;
                     let from = *match_.offset(capture.wrapping_mul(2) as isize);
                     let to = *match_.offset(capture.wrapping_mul(2).wrapping_add(1) as isize);
@@ -777,10 +777,16 @@ impl CompiledReplacement {
                         ReplacementStringBuilder::AddSubjectSlice(builder, from, to);
                     }
                 }
-                4 /* REPLACEMENT_SUBSTRING */ | 5 /* REPLACEMENT_STRING */ => {
-                    ReplacementStringBuilder::AddString(builder, *DirectHandleSmallVector_String__8::op_index(&raw mut (*this).replacement_substrings_, (*part).data as usize));
+                Self::REPLACEMENT_SUBSTRING | Self::REPLACEMENT_STRING => {
+                    ReplacementStringBuilder::AddString(
+                        builder,
+                        *DirectHandleSmallVector_String__8::op_index(
+                            &raw mut (*this).replacement_substrings_,
+                            (*part).data as usize,
+                        ),
+                    );
                 }
-                6 /* EMPTY_REPLACEMENT */ => {}
+                Self::EMPTY_REPLACEMENT => {}
                 _ => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }

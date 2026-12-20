@@ -2984,8 +2984,11 @@ impl FastCApiObject {
         }
         let instance_type =
             Internals::GetInstanceType(ValueHelper::ValueAsAddress_Object(Local_Object::op_deref(&raw const object)));
-        IsInRange_i32_i32(instance_type, Internals::kFirstJSApiObjectType, Internals::kLastJSApiObjectType)
-            || instance_type == Internals::kJSSpecialApiObjectType
+        IsInRange_i32_i32(
+            instance_type,
+            crate::instance_types::api::kFirstJSApiObjectType,
+            crate::instance_types::api::kLastJSApiObjectType,
+        ) || instance_type == crate::instance_types::api::kJSSpecialApiObjectType
     }
 
     #[inline]

@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-date-gen.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
@@ -94,7 +95,6 @@ use crate::src::compiler::code_assembler::{
 use crate::src::copies::lib::__optional::optional::{optional_MachineType, optional_TNode_Object};
 use crate::src::date::date::DateCache;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
-use crate::src::objects::instance_type::JS_DATE_TYPE;
 use crate::src::objects::js_objects::JSDate;
 use rt::offset_of;
 
@@ -146,7 +146,7 @@ impl DateBuiltinsAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::InstanceTypeEqual(
                 this as *mut CodeStubAssembler,
                 TNode_Int32T::new_Uint16T(receiver_instance_type),
-                JS_DATE_TYPE as i32,
+                instance_types::JS_DATE_TYPE as i32,
             )),
             ok,
             receiver_not_date,

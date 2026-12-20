@@ -20,7 +20,7 @@ import build
 
 # C and C++ of others, and C and assembly that was written for this port.
 THEIRS = 'third_party/', 'buildtools/third_party/'
-OURS = 'rt/native/', 'natives.c', 'src/snapshot/embedded/embedded-empty.S'
+OURS = 'rt/native/', 'natives.c', 'src/snapshot/embedded/embedded-empty.S', 'tools/profile/counters.c'
 C = re.compile(r'\.(c|cc|cpp|cxx|h|hh|hpp|inc|S|s|asm|ipp|tcc)$')
 # The namespaces of V8's C++ as a mangled name begins with them, and how V8's own C functions are called.
 V8 = re.compile(r'_ZN[KVRO]*(2v8|5cppgc|10heap_base|12v8_inspector|11v8_inspector|8torque|4v8_)|_ZT[VISTC]N?(2v8|5cppgc|10heap_base|12v8_inspector)|v8_|Builtins_')

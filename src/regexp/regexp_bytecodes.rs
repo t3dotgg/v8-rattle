@@ -17030,68 +17030,7 @@ pub mod bytecode {
     pub const kSkipUntilGtOrNotBitInTable: u8 = 58;
     pub const kSkipUntilOneOfMasked: u8 = 59;
     pub const kSkipUntilOneOfMasked3: u8 = 60;
-    pub const kLast: u8 = (-1i32
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1
-        + 1) as u8;
+    pub const kLast: u8 = 60;
 }
 
 #[repr(C)]

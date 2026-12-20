@@ -460,18 +460,15 @@ use crate::src::objects::tagged::{
     Tagged_PropertyArray, Tagged_PropertyCell, Tagged_PropertyDescriptorObject, Tagged_ProtectedFixedArray,
     Tagged_ProtectedWeakFixedArray, Tagged_PrototypeInfo, Tagged_PrototypeSharedClosureInfo,
     Tagged_ReadOnly_ArgumentsMarker, Tagged_ReadOnly_ArrayList, Tagged_ReadOnly_ByteArray, Tagged_ReadOnly_Cell,
-    Tagged_ReadOnly_ContextCell, Tagged_ReadOnly_DescriptorArray, Tagged_ReadOnly_EnumCache,
-    Tagged_ReadOnly_ExceptionHole, Tagged_ReadOnly_False, Tagged_ReadOnly_FeedbackCell,
-    Tagged_ReadOnly_FeedbackMetadata, Tagged_ReadOnly_FixedArray, Tagged_ReadOnly_HashSeedWrapper,
-    Tagged_ReadOnly_HashTableHole, Tagged_ReadOnly_HeapNumber, Tagged_ReadOnly_InterceptorInfo,
-    Tagged_ReadOnly_InternalizedString, Tagged_ReadOnly_Map, Tagged_ReadOnly_NameDictionary, Tagged_ReadOnly_Null,
-    Tagged_ReadOnly_NumberDictionary, Tagged_ReadOnly_OptimizedOut, Tagged_ReadOnly_OrderedHashMap,
-    Tagged_ReadOnly_OrderedHashSet, Tagged_ReadOnly_OrderedNameDictionary, Tagged_ReadOnly_PromiseHole,
-    Tagged_ReadOnly_PropertyArray, Tagged_ReadOnly_PropertyCellHole, Tagged_ReadOnly_RegisteredSymbolTable,
-    Tagged_ReadOnly_ScopeInfo, Tagged_ReadOnly_SelfReferenceMarker, Tagged_ReadOnly_StaleRegister,
-    Tagged_ReadOnly_String_, Tagged_ReadOnly_SwissNameDictionary, Tagged_ReadOnly_Symbol, Tagged_ReadOnly_TdzHole,
-    Tagged_ReadOnly_TerminationException, Tagged_ReadOnly_TheHole, Tagged_ReadOnly_True, Tagged_ReadOnly_Undefined,
-    Tagged_ReadOnly_UninitializedHole, Tagged_ReadOnly_WasmNull, Tagged_ReadOnly_WeakArrayList,
+    Tagged_ReadOnly_DescriptorArray, Tagged_ReadOnly_EnumCache, Tagged_ReadOnly_ExceptionHole, Tagged_ReadOnly_False,
+    Tagged_ReadOnly_FixedArray, Tagged_ReadOnly_HashSeedWrapper, Tagged_ReadOnly_HashTableHole,
+    Tagged_ReadOnly_HeapNumber, Tagged_ReadOnly_InterceptorInfo, Tagged_ReadOnly_InternalizedString,
+    Tagged_ReadOnly_Map, Tagged_ReadOnly_NameDictionary, Tagged_ReadOnly_Null, Tagged_ReadOnly_NumberDictionary,
+    Tagged_ReadOnly_OptimizedOut, Tagged_ReadOnly_OrderedHashMap, Tagged_ReadOnly_OrderedHashSet,
+    Tagged_ReadOnly_PropertyArray, Tagged_ReadOnly_RegisteredSymbolTable, Tagged_ReadOnly_ScopeInfo,
+    Tagged_ReadOnly_SelfReferenceMarker, Tagged_ReadOnly_String_, Tagged_ReadOnly_SwissNameDictionary,
+    Tagged_ReadOnly_Symbol, Tagged_ReadOnly_TdzHole, Tagged_ReadOnly_TerminationException, Tagged_ReadOnly_TheHole,
+    Tagged_ReadOnly_True, Tagged_ReadOnly_Undefined, Tagged_ReadOnly_WasmNull, Tagged_ReadOnly_WeakArrayList,
     Tagged_ReadOnly_WeakFixedArray, Tagged_RegExpBoilerplateDescription, Tagged_RegExpData, Tagged_RegExpDataWrapper,
     Tagged_RegExpMatchInfo, Tagged_RegisteredSymbolTable, Tagged_ScopeInfo, Tagged_Script, Tagged_ScriptContextTable,
     Tagged_ScriptOrModule, Tagged_SeqOneByteString, Tagged_SeqString, Tagged_SeqTwoByteString,
@@ -518,10 +515,9 @@ use crate::src::objects::tagged::{
     Tagged_WasmSuspendingObject, Tagged_WasmTableObject, Tagged_WasmTagObject, Tagged_WasmTrustedInstanceData,
     Tagged_WasmTypeInfo, Tagged_WasmValueObject, Tagged_WeakArrayList, Tagged_WeakCell, Tagged_WeakFixedArray,
     Tagged_WeakHomomorphicFixedArray, Tagged_a326, Tagged_a4a9, Tagged_a5ac, Tagged_a613, Tagged_a697, Tagged_ac1b,
-    Tagged_accb, Tagged_ad52, Tagged_af7b, Tagged_afe1, Tagged_b0e7, Tagged_b477, Tagged_ba1b, Tagged_bf90,
-    Tagged_c912, Tagged_ca7e, Tagged_cc7d, Tagged_d16a, Tagged_d2ec, Tagged_d38a, Tagged_d7e1, Tagged_d84f,
-    Tagged_e0e9, Tagged_e5ba, Tagged_e64c, Tagged_e6f4, Tagged_ea67, Tagged_eaed, Tagged_efc8,
-    internal_Tagged_f805_8f805,
+    Tagged_accb, Tagged_af7b, Tagged_afe1, Tagged_b0e7, Tagged_b477, Tagged_bf90, Tagged_c912, Tagged_ca7e,
+    Tagged_cc7d, Tagged_d16a, Tagged_d2ec, Tagged_d38a, Tagged_d7e1, Tagged_d84f, Tagged_e0e9, Tagged_e5ba,
+    Tagged_e64c, Tagged_e6f4, Tagged_ea67, Tagged_efc8, internal_Tagged_f805_8f805,
 };
 use crate::src::sandbox::sandbox::OutsideSandbox;
 
@@ -6787,9 +6783,6 @@ pub unsafe fn UncheckedCast_ReadOnly_ArgumentsMarker_Object(value: Tagged_Object
 }
 
 #[inline]
-pub unsafe fn UncheckedCast_7de3(value: Tagged_Object) -> Tagged_eaed { Tagged_eaed::new(value.base.ptr()) }
-
-#[inline]
 pub unsafe fn UncheckedCast_ReadOnly_ArrayList_Object(value: Tagged_Object) -> Tagged_ReadOnly_ArrayList {
     Tagged_ReadOnly_ArrayList::new(value.base.ptr())
 }
@@ -6805,14 +6798,6 @@ pub unsafe fn UncheckedCast_ReadOnly_ByteArray_Object(value: Tagged_Object) -> T
 #[inline]
 pub unsafe fn UncheckedCast_ReadOnly_Cell_Object(value: Tagged_Object) -> Tagged_ReadOnly_Cell {
     Tagged_ReadOnly_Cell::new(value.base.ptr())
-}
-
-#[inline]
-pub unsafe fn UncheckedCast_90ad(value: Tagged_Object) -> Tagged_ad52 { Tagged_ad52::new(value.base.ptr()) }
-
-#[inline]
-pub unsafe fn UncheckedCast_ReadOnly_ContextCell_Object(value: Tagged_Object) -> Tagged_ReadOnly_ContextCell {
-    Tagged_ReadOnly_ContextCell::new(value.base.ptr())
 }
 
 #[inline]
@@ -6833,16 +6818,6 @@ pub unsafe fn UncheckedCast_ReadOnly_ExceptionHole_Object(value: Tagged_Object) 
 #[inline]
 pub unsafe fn UncheckedCast_ReadOnly_False_Object(value: Tagged_Object) -> Tagged_ReadOnly_False {
     Tagged_ReadOnly_False::new(value.base.ptr())
-}
-
-#[inline]
-pub unsafe fn UncheckedCast_ReadOnly_FeedbackCell_Object(value: Tagged_Object) -> Tagged_ReadOnly_FeedbackCell {
-    Tagged_ReadOnly_FeedbackCell::new(value.base.ptr())
-}
-
-#[inline]
-pub unsafe fn UncheckedCast_ReadOnly_FeedbackMetadata_Object(value: Tagged_Object) -> Tagged_ReadOnly_FeedbackMetadata {
-    Tagged_ReadOnly_FeedbackMetadata::new(value.base.ptr())
 }
 
 #[inline]
@@ -6896,9 +6871,6 @@ pub unsafe fn UncheckedCast_ReadOnly_NumberDictionary_Object(value: Tagged_Objec
 }
 
 #[inline]
-pub unsafe fn UncheckedCast_2e1a(value: Tagged_Object) -> Tagged_ba1b { Tagged_ba1b::new(value.base.ptr()) }
-
-#[inline]
 pub unsafe fn UncheckedCast_ReadOnly_OptimizedOut_Object(value: Tagged_Object) -> Tagged_ReadOnly_OptimizedOut {
     Tagged_ReadOnly_OptimizedOut::new(value.base.ptr())
 }
@@ -6914,23 +6886,8 @@ pub unsafe fn UncheckedCast_ReadOnly_OrderedHashSet_Object(value: Tagged_Object)
 }
 
 #[inline]
-pub unsafe fn UncheckedCast_0a86(value: Tagged_Object) -> Tagged_ReadOnly_OrderedNameDictionary {
-    Tagged_ReadOnly_OrderedNameDictionary::new(value.base.ptr())
-}
-
-#[inline]
-pub unsafe fn UncheckedCast_ReadOnly_PromiseHole_Object(value: Tagged_Object) -> Tagged_ReadOnly_PromiseHole {
-    Tagged_ReadOnly_PromiseHole::new(value.base.ptr())
-}
-
-#[inline]
 pub unsafe fn UncheckedCast_ReadOnly_PropertyArray_Object(value: Tagged_Object) -> Tagged_ReadOnly_PropertyArray {
     Tagged_ReadOnly_PropertyArray::new(value.base.ptr())
-}
-
-#[inline]
-pub unsafe fn UncheckedCast_ReadOnly_PropertyCellHole_Object(value: Tagged_Object) -> Tagged_ReadOnly_PropertyCellHole {
-    Tagged_ReadOnly_PropertyCellHole::new(value.base.ptr())
 }
 
 #[inline]
@@ -6946,11 +6903,6 @@ pub unsafe fn UncheckedCast_ReadOnly_ScopeInfo_Object(value: Tagged_Object) -> T
 #[inline]
 pub unsafe fn UncheckedCast_3f00(value: Tagged_Object) -> Tagged_ReadOnly_SelfReferenceMarker {
     Tagged_ReadOnly_SelfReferenceMarker::new(value.base.ptr())
-}
-
-#[inline]
-pub unsafe fn UncheckedCast_ReadOnly_StaleRegister_Object(value: Tagged_Object) -> Tagged_ReadOnly_StaleRegister {
-    Tagged_ReadOnly_StaleRegister::new(value.base.ptr())
 }
 
 #[inline]
@@ -6991,11 +6943,6 @@ pub unsafe fn UncheckedCast_ReadOnly_True_Object(value: Tagged_Object) -> Tagged
 #[inline]
 pub unsafe fn UncheckedCast_ReadOnly_Undefined_Object(value: Tagged_Object) -> Tagged_ReadOnly_Undefined {
     Tagged_ReadOnly_Undefined::new(value.base.ptr())
-}
-
-#[inline]
-pub unsafe fn UncheckedCast_90d0(value: Tagged_Object) -> Tagged_ReadOnly_UninitializedHole {
-    Tagged_ReadOnly_UninitializedHole::new(value.base.ptr())
 }
 
 #[inline]

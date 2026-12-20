@@ -65,21 +65,21 @@ impl Regexp {
                 ));
             }
         }
-        match (*this).op_ {
-            11 /* kRegexpCapture */ => {
+        match (*this).op_ as RegexpOp {
+            kRegexpCapture => {
                 let p_2 = *(*this).name_();
                 if !p_2.is_null() {
                     string::dtor(p_2);
                     rt::operator_delete(p_2 as *mut rt::c_void);
                 }
             }
-            4 /* kRegexpLiteralString */ => {
+            kRegexpLiteralString => {
                 let p_3 = *(*this).runes_();
                 if !p_3.is_null() {
                     rt::operator_delete(p_3 as *mut rt::c_void);
                 }
             }
-            20 /* kRegexpCharClass */ => {
+            kRegexpCharClass => {
                 if !(*this).cc_.is_null() {
                     CharClass::Delete((*this).cc_);
                 }

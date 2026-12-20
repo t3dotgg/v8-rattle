@@ -19,7 +19,7 @@ use crate::src::compiler::common_operator::{
 use crate::src::compiler::globals::check_for_minus_zero_mode;
 use crate::src::compiler::node::{Node, Node_Uses};
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operation_typer::OperationTyper;
 use crate::src::compiler::operator::{OpParameter_i32, Operator};
 use crate::src::compiler::simplified_operator::{CheckMinusZeroParameters, CheckMinusZeroParametersOf};
@@ -540,8 +540,8 @@ impl SimplifiedLoweringVerifier {
                 let p: *const SLVerifierHintParameters = SLVerifierHintParametersOf(Node::op(node));
                 let semantics = SLVerifierHintParameters::semantics(p);
                 if !semantics.is_null() {
-                    match Operator::opcode(semantics) {
-                        356 /* kPlainPrimitiveToNumber */ => {
+                    match Operator::opcode(semantics) as IrOpcode_Value {
+                        IrOpcode::kPlainPrimitiveToNumber => {
                             output_type = OperationTyper::ToNumber(op_typer, output_type);
                         }
                         _ => {

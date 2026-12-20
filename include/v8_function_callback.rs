@@ -4,7 +4,7 @@
 //
 // From include/v8-function-callback.h
 
-use crate::include::v8_internal::{Internals, Internals_StaticReadOnlyRoot, ValueHelper};
+use crate::include::v8_internal::{Internals, ValueHelper};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{
     Local_Array, Local_ArrayBuffer, Local_ArrayBufferBase, Local_BigInt, Local_Boolean, Local_Data, Local_External,
@@ -630,8 +630,7 @@ impl ReturnValue_Boolean {
     pub unsafe fn Set(this: *mut Self, value: bool) {
         Self::SetInternal(
             this,
-            if value { Internals_StaticReadOnlyRoot::kTrueValue } else { Internals_StaticReadOnlyRoot::kFalseValue }
-                as usize,
+            if value { crate::static_roots::TrueValue } else { crate::static_roots::FalseValue } as usize,
         );
     }
 }
@@ -641,8 +640,7 @@ impl ReturnValue_Value {
     pub unsafe fn Set_bool(this: *mut Self, value: bool) {
         Self::SetInternal(
             this,
-            if value { Internals_StaticReadOnlyRoot::kTrueValue } else { Internals_StaticReadOnlyRoot::kFalseValue }
-                as usize,
+            if value { crate::static_roots::TrueValue } else { crate::static_roots::FalseValue } as usize,
         );
     }
 }
@@ -650,7 +648,7 @@ impl ReturnValue_Value {
 impl ReturnValue_Array {
     #[inline(always)]
     pub unsafe fn SetDefaultValue(this: *mut Self) {
-        Self::SetInternal(this, Internals_StaticReadOnlyRoot::kUndefinedValue as usize);
+        Self::SetInternal(this, crate::static_roots::UndefinedValue as usize);
     }
 }
 
@@ -662,17 +660,15 @@ impl ReturnValue_Integer {
 impl ReturnValue_Value {
     #[inline(always)]
     pub unsafe fn SetDefaultValue(this: *mut Self) {
-        Self::SetInternal(this, Internals_StaticReadOnlyRoot::kUndefinedValue as usize);
+        Self::SetInternal(this, crate::static_roots::UndefinedValue as usize);
     }
 
     #[inline(always)]
-    pub unsafe fn SetNull(this: *mut Self) {
-        Self::SetInternal(this, Internals_StaticReadOnlyRoot::kNullValue as usize);
-    }
+    pub unsafe fn SetNull(this: *mut Self) { Self::SetInternal(this, crate::static_roots::NullValue as usize); }
 
     #[inline(always)]
     pub unsafe fn SetUndefined(this: *mut Self) {
-        Self::SetInternal(this, Internals_StaticReadOnlyRoot::kUndefinedValue as usize);
+        Self::SetInternal(this, crate::static_roots::UndefinedValue as usize);
     }
 }
 

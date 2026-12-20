@@ -4,6 +4,7 @@
 //
 // From src/compiler/wasm-gc-lowering.cc, src/compiler/wasm-gc-lowering.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{kExternalStringResourceDataTag, kHeapObjectTag};
 use crate::src::base::logging::V8_Fatal;
@@ -38,11 +39,9 @@ use crate::src::copies::base::macros::bit_cast_isize_f64;
 use crate::src::copies::include::v8_internal::ExternalPointerTagRange;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::v8_flags;
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRoot;
 use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
 use crate::src::objects::instance_type::{
-    FIRST_NONSTRING_TYPE, HEAP_NUMBER_TYPE, WASM_ARRAY_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_CUSTOM_MAP_WRAPPER_TYPE,
-    WASM_STRUCT_TYPE, kConsStringTag, kExternalStringTag, kIsIndirectStringMask, kSeqStringTag, kStringEncodingMask,
+    kConsStringTag, kExternalStringTag, kIsIndirectStringMask, kSeqStringTag, kStringEncodingMask,
     kStringRepresentationMask, kThinStringTag, kUncachedExternalStringMask,
 };
 use crate::src::objects::map::Map;
@@ -126,7 +125,7 @@ impl WasmGCLowering {
     pub unsafe fn IsNull(this: *mut Self, object: *mut Node, type_: ValueType) -> *mut Node {
         let null_value: *mut Node = GraphAssembler::UintPtrConstant(
             &raw mut (*this).gasm_.base,
-            if type_.base.use_wasm_null() { StaticReadOnlyRoot::kWasmNull } else { StaticReadOnlyRoot::kNullValue }
+            if type_.base.use_wasm_null() { crate::static_roots::WasmNull } else { crate::static_roots::NullValue }
                 as usize,
         )
         .to_Node_ptr();
@@ -345,7 +344,11 @@ impl WasmGCLowering {
                 );
             }
             if to_kind == generic_kind::kArray {
-                result = WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, object, WASM_ARRAY_TYPE);
+                result = WasmGraphAssembler::HasInstanceType(
+                    &raw mut (*this).gasm_,
+                    object,
+                    instance_types::WASM_ARRAY_TYPE,
+                );
                 break 'once;
             }
             if to_kind == generic_kind::kStruct {
@@ -354,12 +357,12 @@ impl WasmGCLowering {
                     SloppyTNode_Word32T::new(WasmGraphAssembler::HasInstanceType(
                         &raw mut (*this).gasm_,
                         object,
-                        WASM_STRUCT_TYPE,
+                        instance_types::WASM_STRUCT_TYPE,
                     )),
                     SloppyTNode_Word32T::new(WasmGraphAssembler::HasInstanceType(
                         &raw mut (*this).gasm_,
                         object,
-                        WASM_CUSTOM_MAP_TYPE,
+                        instance_types::WASM_CUSTOM_MAP_TYPE,
                     )),
                 )
                 .to_Node_ptr();
@@ -375,7 +378,7 @@ impl WasmGCLowering {
                     SloppyTNode_Uint32T::new(instance_type),
                     SloppyTNode_Uint32T::new_Uint32T(GraphAssembler::Uint32Constant(
                         &raw mut (*this).gasm_.base,
-                        FIRST_NONSTRING_TYPE as u32,
+                        instance_types::FIRST_NONSTRING_TYPE as u32,
                     )),
                 )
                 .to_Node_ptr();
@@ -660,7 +663,11 @@ impl WasmGCLowering {
             if to_kind == generic_kind::kArray {
                 WasmGraphAssembler::TrapUnless(
                     &raw mut (*this).gasm_,
-                    WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, object, WASM_ARRAY_TYPE),
+                    WasmGraphAssembler::HasInstanceType(
+                        &raw mut (*this).gasm_,
+                        object,
+                        instance_types::WASM_ARRAY_TYPE,
+                    ),
                     trap_id::kTrapIllegalCast,
                 );
                 Self::UpdateSourcePosition(
@@ -673,13 +680,21 @@ impl WasmGCLowering {
             if to_kind == generic_kind::kStruct {
                 GraphAssembler::GotoIf_BranchHint(
                     &raw mut (*this).gasm_.base,
-                    WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, object, WASM_STRUCT_TYPE),
+                    WasmGraphAssembler::HasInstanceType(
+                        &raw mut (*this).gasm_,
+                        object,
+                        instance_types::WASM_STRUCT_TYPE,
+                    ),
                     end_label,
                     branch_hint::kTrue,
                 );
                 WasmGraphAssembler::TrapUnless(
                     &raw mut (*this).gasm_,
-                    WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, object, WASM_CUSTOM_MAP_TYPE),
+                    WasmGraphAssembler::HasInstanceType(
+                        &raw mut (*this).gasm_,
+                        object,
+                        instance_types::WASM_CUSTOM_MAP_TYPE,
+                    ),
                     trap_id::kTrapIllegalCast,
                 );
                 Self::UpdateSourcePosition(
@@ -701,7 +716,7 @@ impl WasmGCLowering {
                         SloppyTNode_Uint32T::new(instance_type),
                         SloppyTNode_Uint32T::new_Uint32T(GraphAssembler::Uint32Constant(
                             &raw mut (*this).gasm_.base,
-                            FIRST_NONSTRING_TYPE as u32,
+                            instance_types::FIRST_NONSTRING_TYPE as u32,
                         )),
                     )
                     .to_Node_ptr(),
@@ -873,11 +888,16 @@ impl WasmGCLowering {
             WasmGraphAssembler::IsSmi(&raw mut (*this).gasm_, input),
             smi_label,
         );
-        let is_heap_number = WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, input, HEAP_NUMBER_TYPE);
+        let is_heap_number =
+            WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, input, instance_types::HEAP_NUMBER_TYPE);
         GraphAssembler::GotoIf(&raw mut (*this).gasm_.base, is_heap_number, heap_number_label);
         GraphAssembler::GotoIf(
             &raw mut (*this).gasm_.base,
-            WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, input, WASM_CUSTOM_MAP_WRAPPER_TYPE),
+            WasmGraphAssembler::HasInstanceType(
+                &raw mut (*this).gasm_,
+                input,
+                instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE,
+            ),
             custom_map_wrapper_label,
         );
         // For anything else, just pass through the value.
@@ -1035,7 +1055,7 @@ impl WasmGCLowering {
         );
         GraphAssembler::GotoIfNot_Node_ptr(
             &raw mut (*this).gasm_.base,
-            WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, object, WASM_CUSTOM_MAP_TYPE),
+            WasmGraphAssembler::HasInstanceType(&raw mut (*this).gasm_, object, instance_types::WASM_CUSTOM_MAP_TYPE),
             &raw mut done,
             object,
         );

@@ -12231,7 +12231,7 @@ impl OpMaskT_WordBinopOp_37fe {
     pub const value: usize = 30064771136;
 }
 
-pub const kNumberOfBlockTerminatorOpcodes: u16 = 0 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+pub const kNumberOfBlockTerminatorOpcodes: u16 = 9;
 
 #[inline]
 pub unsafe fn IsBlockTerminator(opcode: Opcode) -> bool {
@@ -216646,247 +216646,203 @@ pub unsafe fn MaybeRepVector_1_1() -> Vector_561c { VectorOf_2c19(MaybeRepVector
 
 pub unsafe fn MaybeRepVector_1() -> Vector_561c { VectorOf_9b0d(MaybeRepVector_1_rep_array.p()) }
 
-pub static MaybeRepVector_6_6_6_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
-    rt::Const::new(array_MaybeRegisterRepresentation_3 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd128 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd128 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd128 },
-        ],
-    });
-
-pub static MaybeRepVector_7_7_7_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
-    rt::Const::new(array_MaybeRegisterRepresentation_3 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd256 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd256 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd256 },
-        ],
-    });
-
-pub static MaybeRepVector_4_4_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
-    rt::Const::new(array_MaybeRegisterRepresentation_3 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-        ],
-    });
-
-pub static MaybeRepVector_4_0_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
-    rt::Const::new(array_MaybeRegisterRepresentation_3 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
-        ],
-    });
-
 pub static MaybeRepVector_0_4_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
     rt::Const::new(array_MaybeRegisterRepresentation_3 {
         __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
+            MaybeRegisterRepresentation { value_: 0 },
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 4 },
         ],
     });
 
 pub static MaybeRepVector_1_0_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
     rt::Const::new(array_MaybeRegisterRepresentation_3 {
         __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-        ],
-    });
-
-pub static MaybeRepVector_1_1_6_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
-    rt::Const::new(array_MaybeRegisterRepresentation_3 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd128 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 0 },
+            MaybeRegisterRepresentation { value_: 1 },
         ],
     });
 
 pub static MaybeRepVector_1_1_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
     rt::Const::new(array_MaybeRegisterRepresentation_3 {
         __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 1 },
         ],
     });
 
-pub static MaybeRepVector_4_4_4_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
-    rt::Const::new(array_MaybeRegisterRepresentation_4 {
+pub static MaybeRepVector_1_1_6_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
+    rt::Const::new(array_MaybeRegisterRepresentation_3 {
         __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 6 },
         ],
     });
 
-pub static MaybeRepVector_4_4_0_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
-    rt::Const::new(array_MaybeRegisterRepresentation_4 {
+pub static MaybeRepVector_4_0_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
+    rt::Const::new(array_MaybeRegisterRepresentation_3 {
         __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 0 },
+            MaybeRegisterRepresentation { value_: 0 },
         ],
     });
 
-pub static MaybeRepVector_4_4_1_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
-    rt::Const::new(array_MaybeRegisterRepresentation_4 {
+pub static MaybeRepVector_4_4_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
+    rt::Const::new(array_MaybeRegisterRepresentation_3 {
         __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 4 },
         ],
     });
 
-pub static MaybeRepVector_4_1_1_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
-    rt::Const::new(array_MaybeRegisterRepresentation_4 {
+pub static MaybeRepVector_6_6_6_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
+    rt::Const::new(array_MaybeRegisterRepresentation_3 {
         __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
+            MaybeRegisterRepresentation { value_: 6 },
+            MaybeRegisterRepresentation { value_: 6 },
+            MaybeRegisterRepresentation { value_: 6 },
+        ],
+    });
+
+pub static MaybeRepVector_7_7_7_rep_array: rt::Const<array_MaybeRegisterRepresentation_3> =
+    rt::Const::new(array_MaybeRegisterRepresentation_3 {
+        __elems_: [
+            MaybeRegisterRepresentation { value_: 7 },
+            MaybeRegisterRepresentation { value_: 7 },
+            MaybeRegisterRepresentation { value_: 7 },
         ],
     });
 
 pub static MaybeRepVector_1_1_1_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
     rt::Const::new(array_MaybeRegisterRepresentation_4 {
         __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 1 },
+        ],
+    });
+
+pub static MaybeRepVector_4_1_1_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
+    rt::Const::new(array_MaybeRegisterRepresentation_4 {
+        __elems_: [
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 0 },
+        ],
+    });
+
+pub static MaybeRepVector_4_4_0_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
+    rt::Const::new(array_MaybeRegisterRepresentation_4 {
+        __elems_: [
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 0 },
+            MaybeRegisterRepresentation { value_: 0 },
+        ],
+    });
+
+pub static MaybeRepVector_4_4_1_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
+    rt::Const::new(array_MaybeRegisterRepresentation_4 {
+        __elems_: [
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 1 },
+            MaybeRegisterRepresentation { value_: 1 },
+        ],
+    });
+
+pub static MaybeRepVector_4_4_4_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
+    rt::Const::new(array_MaybeRegisterRepresentation_4 {
+        __elems_: [
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 4 },
+            MaybeRegisterRepresentation { value_: 4 },
         ],
     });
 
 pub static MaybeRepVector_0_0_0_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_4> =
     rt::Const::new(rt::zeroed());
 
-pub static MaybeRepVector_3_3_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+pub static MaybeRepVector_1_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
     rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kFloat64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kFloat64 },
-        ],
-    });
-
-pub static MaybeRepVector_6_6_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
-    rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd128 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd128 },
-        ],
-    });
-
-pub static MaybeRepVector_6_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
-    rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd128 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
-        ],
-    });
-
-pub static MaybeRepVector_7_7_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
-    rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd256 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd256 },
-        ],
-    });
-
-pub static MaybeRepVector_7_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
-    rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd256 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
-        ],
-    });
-
-pub static MaybeRepVector_4_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
-    rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-        ],
-    });
-
-pub static MaybeRepVector_4_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
-    rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord32 },
-        ],
-    });
-
-pub static MaybeRepVector_4_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
-    rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-        ],
+        __elems_: [MaybeRegisterRepresentation { value_: 1 }, MaybeRegisterRepresentation { value_: 1 }],
     });
 
 pub static MaybeRepVector_1_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
     rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged },
-        ],
+        __elems_: [MaybeRegisterRepresentation { value_: 1 }, MaybeRegisterRepresentation { value_: 4 }],
     });
 
-pub static MaybeRepVector_1_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+pub static MaybeRepVector_3_3_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
     rt::Const::new(array_MaybeRegisterRepresentation_2 {
-        __elems_: [
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-            MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 },
-        ],
+        __elems_: [MaybeRegisterRepresentation { value_: 3 }, MaybeRegisterRepresentation { value_: 3 }],
+    });
+
+pub static MaybeRepVector_4_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+    rt::Const::new(array_MaybeRegisterRepresentation_2 {
+        __elems_: [MaybeRegisterRepresentation { value_: 4 }, MaybeRegisterRepresentation { value_: 0 }],
+    });
+
+pub static MaybeRepVector_4_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+    rt::Const::new(array_MaybeRegisterRepresentation_2 {
+        __elems_: [MaybeRegisterRepresentation { value_: 4 }, MaybeRegisterRepresentation { value_: 1 }],
+    });
+
+pub static MaybeRepVector_4_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+    rt::Const::new(array_MaybeRegisterRepresentation_2 {
+        __elems_: [MaybeRegisterRepresentation { value_: 4 }, MaybeRegisterRepresentation { value_: 4 }],
+    });
+
+pub static MaybeRepVector_6_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+    rt::Const::new(array_MaybeRegisterRepresentation_2 {
+        __elems_: [MaybeRegisterRepresentation { value_: 6 }, MaybeRegisterRepresentation { value_: 0 }],
+    });
+
+pub static MaybeRepVector_6_6_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+    rt::Const::new(array_MaybeRegisterRepresentation_2 {
+        __elems_: [MaybeRegisterRepresentation { value_: 6 }, MaybeRegisterRepresentation { value_: 6 }],
+    });
+
+pub static MaybeRepVector_7_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+    rt::Const::new(array_MaybeRegisterRepresentation_2 {
+        __elems_: [MaybeRegisterRepresentation { value_: 7 }, MaybeRegisterRepresentation { value_: 0 }],
+    });
+
+pub static MaybeRepVector_7_7_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> =
+    rt::Const::new(array_MaybeRegisterRepresentation_2 {
+        __elems_: [MaybeRegisterRepresentation { value_: 7 }, MaybeRegisterRepresentation { value_: 7 }],
     });
 
 pub static MaybeRepVector_0_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_2> = rt::Const::new(rt::zeroed());
 
+pub static MaybeRepVector_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
+    rt::Const::new(array_MaybeRegisterRepresentation_1 { __elems_: [MaybeRegisterRepresentation { value_: 1 }] });
+
 pub static MaybeRepVector_2_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
-    rt::Const::new(array_MaybeRegisterRepresentation_1 {
-        __elems_: [MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kFloat32 }],
-    });
+    rt::Const::new(array_MaybeRegisterRepresentation_1 { __elems_: [MaybeRegisterRepresentation { value_: 2 }] });
 
 pub static MaybeRepVector_3_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
-    rt::Const::new(array_MaybeRegisterRepresentation_1 {
-        __elems_: [MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kFloat64 }],
-    });
-
-pub static MaybeRepVector_8_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
-    rt::Const::new(array_MaybeRegisterRepresentation_1 {
-        __elems_: [MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kNone }],
-    });
-
-pub static MaybeRepVector_6_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
-    rt::Const::new(array_MaybeRegisterRepresentation_1 {
-        __elems_: [MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd128 }],
-    });
-
-pub static MaybeRepVector_7_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
-    rt::Const::new(array_MaybeRegisterRepresentation_1 {
-        __elems_: [MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kSimd256 }],
-    });
+    rt::Const::new(array_MaybeRegisterRepresentation_1 { __elems_: [MaybeRegisterRepresentation { value_: 3 }] });
 
 pub static MaybeRepVector_4_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
-    rt::Const::new(array_MaybeRegisterRepresentation_1 {
-        __elems_: [MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kTagged }],
-    });
+    rt::Const::new(array_MaybeRegisterRepresentation_1 { __elems_: [MaybeRegisterRepresentation { value_: 4 }] });
 
-pub static MaybeRepVector_1_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
-    rt::Const::new(array_MaybeRegisterRepresentation_1 {
-        __elems_: [MaybeRegisterRepresentation { value_: maybe_register_representation_enum::kWord64 }],
-    });
+pub static MaybeRepVector_6_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
+    rt::Const::new(array_MaybeRegisterRepresentation_1 { __elems_: [MaybeRegisterRepresentation { value_: 6 }] });
+
+pub static MaybeRepVector_7_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
+    rt::Const::new(array_MaybeRegisterRepresentation_1 { __elems_: [MaybeRegisterRepresentation { value_: 7 }] });
+
+pub static MaybeRepVector_8_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> =
+    rt::Const::new(array_MaybeRegisterRepresentation_1 { __elems_: [MaybeRegisterRepresentation { value_: 8 }] });
 
 pub static MaybeRepVector_0_rep_array: rt::Const<array_MaybeRegisterRepresentation_1> = rt::Const::new(rt::zeroed());
 

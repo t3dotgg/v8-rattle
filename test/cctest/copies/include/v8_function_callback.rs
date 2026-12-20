@@ -5,7 +5,6 @@
 // From include/v8-function-callback.h
 
 use crate::include::v8_function_callback::{FunctionCallbackInfo_Value, ReturnValue_Boolean, ReturnValue_Value};
-use crate::include::v8_internal::Internals_StaticReadOnlyRoot;
 use crate::include::v8_local_handle::{Local_Boolean, Local_Name, Local_Symbol, Local_Value};
 use crate::include::v8_primitive::Undefined;
 
@@ -48,7 +47,7 @@ impl ReturnValue_Boolean {
 impl ReturnValue_Value {
     #[inline(always)]
     pub unsafe fn SetEmptyString(this: *mut Self) {
-        Self::SetInternal(this, Internals_StaticReadOnlyRoot::kEmptyString as usize);
+        Self::SetInternal(this, crate::static_roots::empty_string as usize);
     }
 }
 

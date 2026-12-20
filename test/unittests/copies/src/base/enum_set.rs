@@ -30,11 +30,6 @@ impl EnumSet_ParserFlag {
     pub unsafe fn new() -> Self { Self { bits_: 0 } }
 }
 
-impl EnumSet_WasmModuleGenerationOption {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { bits_: 0 } }
-}
-
 impl CpuFeatureSet {
     #[inline]
     pub unsafe fn new_initializer_list_CpuFeature(init: initializer_list_CpuFeature) -> Self {

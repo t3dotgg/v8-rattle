@@ -4,6 +4,7 @@
 //
 // From test/cctest/test-code-stub-assembler.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::imports::nan;
@@ -144,9 +145,6 @@ use crate::src::objects::heap_object::{
     IsInternalizedString_Tagged_HeapObject, IsJSFunction, IsJSObject_Tagged_HeapObject, IsJSPromise,
     IsJSPromise_Tagged_HeapObject, IsPromiseCapability, IsString, IsTransitionArray,
 };
-use crate::src::objects::instance_type::{
-    JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE, JS_OBJECT_TYPE, JS_PROXY_TYPE, ODDBALL_TYPE,
-};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_function::JSFunction;
@@ -273,9 +271,10 @@ use crate::test_::cctest::copies::src::objects::casting::{
     Cast_JSObject_5e9d,
 };
 use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::shared::copies::src::base::logging::{
     CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref, CmpEQImpl_Tagged_Smi_ref_Tagged_Smi_ref, CmpEQImpl_c160,
-    CmpEQImpl_f64_f64, CmpEQImpl_f64_i32, CmpEQImpl_f7ec, CmpEQImpl_i32_u8, CmpNEImpl_0ad5,
+    CmpEQImpl_f64_i32, CmpEQImpl_f7ec, CmpEQImpl_i32_u8, CmpNEImpl_0ad5,
 };
 use crate::test_::shared::copies::src::objects::casting::Cast_HeapNumber_Object_Handle;
 use rt::offset_of;
@@ -1502,7 +1501,7 @@ pub unsafe fn TestLoadInstanceType() {
     let _ft = rt::guard(ft);
     let result = MaybeDirectHandle_Object::new_Object_MaybeHandle_Object(FunctionTester::Call(ft));
     let _cmp = CmpEQImpl_InstanceType_i32(
-        ODDBALL_TYPE,
+        instance_types::ODDBALL_TYPE,
         Cast_Smi_Object_Tagged(result.ToHandleChecked().op_deref(), SourceLocation::CurrentIfDebug()).value(),
     );
     rt::check!(_cmp, V8_Fatal, c"InstanceType::ODDBALL_TYPE == Cast<Smi>(*result.ToHandleChecked()).value()");
@@ -3852,7 +3851,7 @@ pub unsafe fn TestTryHasOwnProperty() {
         size_of::<[i8; 9]>(),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_OBJECT_TYPE,
+        instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == object->map()->instance_type()");
@@ -3883,7 +3882,7 @@ pub unsafe fn TestTryHasOwnProperty() {
         size_of::<[i8; 9]>(),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_OBJECT_TYPE,
+        instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == object->map()->instance_type()");
@@ -3914,7 +3913,7 @@ pub unsafe fn TestTryHasOwnProperty() {
         size_of::<[i8; 9]>(),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_OBJECT_TYPE,
+        instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == object->map()->instance_type()");
@@ -3972,7 +3971,7 @@ pub unsafe fn TestTryHasOwnProperty() {
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_OBJECT_TYPE,
+        instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == object->map()->instance_type()");
@@ -3992,7 +3991,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     JSFunction::EnsureHasInitialMap(isolate, function);
     Map::set_instance_type(
         JSFunction::initial_map(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
-        JS_GLOBAL_OBJECT_TYPE,
+        instance_types::JS_GLOBAL_OBJECT_TYPE,
     );
     Map::set_instance_size(
         JSFunction::initial_map(function.op_arrow().op_arrow().op_arrow()).op_arrow(),
@@ -4036,7 +4035,7 @@ pub unsafe fn TestTryHasOwnProperty() {
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_GLOBAL_OBJECT_TYPE,
+        instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_OBJECT_TYPE == object->map()->instance_type()");
@@ -4132,7 +4131,7 @@ pub unsafe fn TestTryHasOwnProperty() {
         false,
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_PROXY_TYPE,
+        instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
@@ -4144,7 +4143,7 @@ pub unsafe fn TestTryHasOwnProperty() {
     );
     let object = Handle_JSObject::new_JSGlobalProxy(Isolate::global_proxy(isolate));
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_GLOBAL_PROXY_TYPE,
+        instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");
@@ -4389,7 +4388,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_OBJECT_TYPE,
+        instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == object->map()->instance_type()");
@@ -4423,7 +4422,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_OBJECT_TYPE,
+        instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == object->map()->instance_type()");
@@ -4457,7 +4456,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         RandomNumberGenerator::NextInt(rand_gen),
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_OBJECT_TYPE,
+        instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == object->map()->instance_type()");
@@ -4518,7 +4517,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_OBJECT_TYPE,
+        instance_types::JS_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_OBJECT_TYPE == object->map()->instance_type()");
@@ -4556,7 +4555,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         c"JSObject::DeleteProperty(isolate, object, deleted_property_name, LanguageMode::kSloppy) .FromJust()"
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_GLOBAL_OBJECT_TYPE,
+        instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(
             HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base.base.base.base).op_arrow(),
         ),
@@ -4659,7 +4658,7 @@ pub unsafe fn TestTryGetOwnProperty() {
         false,
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_PROXY_TYPE,
+        instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
@@ -4670,7 +4669,7 @@ pub unsafe fn TestTryGetOwnProperty() {
     rt::check!(_cmp, V8_Fatal, c"*bailout_symbol == *value");
     let object = Handle_JSObject::new_JSGlobalProxy(Isolate::global_proxy(isolate));
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_GLOBAL_PROXY_TYPE,
+        instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");
@@ -5554,7 +5553,7 @@ pub unsafe fn TestTryLookupElement() {
         false,
     );
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_PROXY_TYPE,
+        instance_types::JS_PROXY_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_PROXY_TYPE == object->map()->instance_type()");
@@ -5566,7 +5565,7 @@ pub unsafe fn TestTryLookupElement() {
     );
     let object = Handle_JSObject::new_JSGlobalObject(Isolate::global_object(isolate));
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_GLOBAL_OBJECT_TYPE,
+        instance_types::JS_GLOBAL_OBJECT_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_OBJECT_TYPE == object->map()->instance_type()");
@@ -5578,7 +5577,7 @@ pub unsafe fn TestTryLookupElement() {
     );
     let object = Handle_JSObject::new_JSGlobalProxy(Isolate::global_proxy(isolate));
     let _cmp = CmpEQImpl_InstanceType_InstanceType(
-        JS_GLOBAL_PROXY_TYPE,
+        instance_types::JS_GLOBAL_PROXY_TYPE,
         Map::instance_type(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).op_arrow()),
     );
     rt::check!(_cmp, V8_Fatal, c"JS_GLOBAL_PROXY_TYPE == object->map()->instance_type()");

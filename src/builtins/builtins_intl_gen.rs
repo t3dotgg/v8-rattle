@@ -4,6 +4,7 @@
 //
 // From src/builtins/builtins-intl-gen.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
 use crate::include::v8_internal::kHeapObjectTag;
@@ -56,7 +57,6 @@ use crate::src::compiler::code_assembler::{
 };
 use crate::src::copies::lib::__optional::optional::optional_MachineType;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
-use crate::src::objects::instance_type::JS_LIST_FORMAT_TYPE;
 use crate::src::objects::intl_objects::Intl_kCaseMappingSpecialLocales;
 use crate::src::objects::string::SeqOneByteString;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
@@ -1018,7 +1018,7 @@ impl IntlBuiltinsAssembler {
             this as *mut CodeStubAssembler,
             context,
             receiver,
-            JS_LIST_FORMAT_TYPE,
+            instance_types::JS_LIST_FORMAT_TYPE,
             method_name,
         );
         let list_format = CodeAssembler_CheckedNode_Object_1::to_TNode_JSListFormat_JSListFormat(

@@ -32,7 +32,7 @@ use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_HeapNumber, Tagged_Object};
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag};
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{
     __wrap_iter_Handle_HeapNumber_ptr, op_eq___wrap_iter_Handle_HeapNumber_ptr_ref,
 };

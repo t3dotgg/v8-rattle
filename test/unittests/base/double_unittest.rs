@@ -32,7 +32,7 @@ use crate::lib::string::string;
 use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_i32_usize, CmpGTImpl_usize_usize, V8_Fatal};
 use crate::src::base::numbers::diy_fp::DiyFp;
 use crate::src::base::numbers::double::Double;
-use crate::test_::shared::copies::src::base::logging::CmpEQImpl_f64_f64;
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_92ae_712_e92ae, __Cr_unique_ptr_417b_e417b, __Cr_unique_ptr_8736_f8736, make_unique_3a4f,
     make_unique_5a3d, make_unique_60b8, make_unique_7763, make_unique_8268, make_unique_9a04, make_unique_b33a,

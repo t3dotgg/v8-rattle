@@ -5,6 +5,7 @@
 //
 // From src/compiler/turboshaft/wasm-wrappers-inl.h, src/compiler/turboshaft/wasm-wrappers.cc, src/compiler/turboshaft/wasm-wrappers.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_fast_api_calls::CFunctionInfo;
 use crate::include::v8_internal::Is64;
@@ -114,10 +115,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::heap_object::IsJSBoundFunction_Tagged_HeapObject;
-use crate::src::objects::instance_type::{
-    FIRST_NONSTRING_TYPE, HEAP_NUMBER_TYPE, InstanceType, WASM_ARRAY_TYPE, WASM_CUSTOM_MAP_TYPE,
-    WASM_CUSTOM_MAP_WRAPPER_TYPE, WASM_FUNC_REF_TYPE, WASM_STRUCT_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_function::{JSBoundFunction, JSFunction};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
@@ -1255,7 +1253,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                         .base
                         .base
                         .base,
-                    FIRST_NONSTRING_TYPE as i32,
+                    instance_types::FIRST_NONSTRING_TYPE as i32,
                 )),
             );
             AssemblerOpInterface_531a::ControlFlowHelper_GotoIf_Label(
@@ -1305,7 +1303,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(WASM_CUSTOM_MAP_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::WASM_CUSTOM_MAP_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -1829,7 +1827,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                         .base
                         .base
                         .base,
-                    FIRST_NONSTRING_TYPE as i32,
+                    instance_types::FIRST_NONSTRING_TYPE as i32,
                 )),
             );
             AssemblerOpInterface_5af8::ControlFlowHelper_GotoIf_Label(
@@ -1873,7 +1871,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(WASM_CUSTOM_MAP_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::WASM_CUSTOM_MAP_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -3907,7 +3905,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                     .base
                     .base,
                 V_Object::new_WasmFuncRef(func_ref),
-                WASM_FUNC_REF_TYPE,
+                instance_types::WASM_FUNC_REF_TYPE,
                 SharedFlag::base_new_bool_ref_758fd(false),
             ),
             abort_reason::kUnexpectedInstanceType,
@@ -7503,7 +7501,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                             .base
                             .base,
                         input,
-                        WASM_CUSTOM_MAP_WRAPPER_TYPE,
+                        instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE,
                         SharedFlag::base_new_bool_ref_758fd(false),
                     ),
                     branch_hint::kNone,
@@ -7653,10 +7651,10 @@ impl WasmWrapperTSGraphBuilder_7f7d {
             let mut expected_instance_type: InstanceType = 0;
             match type_.base.ref_type_kind() {
                 ref_type_kind::kStruct => {
-                    expected_instance_type = WASM_STRUCT_TYPE;
+                    expected_instance_type = instance_types::WASM_STRUCT_TYPE;
                 }
                 ref_type_kind::kArray => {
-                    expected_instance_type = WASM_ARRAY_TYPE;
+                    expected_instance_type = instance_types::WASM_ARRAY_TYPE;
                 }
                 ref_type_kind::kCont | ref_type_kind::kFunction | ref_type_kind::kOther => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
@@ -7880,7 +7878,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                             .base
                             .base,
                         input,
-                        WASM_CUSTOM_MAP_WRAPPER_TYPE,
+                        instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE,
                         SharedFlag::base_new_bool_ref_758fd(false),
                     ),
                     branch_hint::kNone,
@@ -8012,10 +8010,10 @@ impl WasmWrapperTSGraphBuilder_f352 {
             let mut expected_instance_type: InstanceType = 0;
             match type_.base.ref_type_kind() {
                 ref_type_kind::kStruct => {
-                    expected_instance_type = WASM_STRUCT_TYPE;
+                    expected_instance_type = instance_types::WASM_STRUCT_TYPE;
                 }
                 ref_type_kind::kArray => {
-                    expected_instance_type = WASM_ARRAY_TYPE;
+                    expected_instance_type = instance_types::WASM_ARRAY_TYPE;
                 }
                 ref_type_kind::kCont | ref_type_kind::kFunction | ref_type_kind::kOther => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
@@ -10416,7 +10414,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(instance_type),
-                    ConstOrV_Word32_u32::new(FIRST_NONSTRING_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::FIRST_NONSTRING_TYPE as u32),
                 );
                 AssemblerOpInterface_531a::ControlFlowHelper_GotoIf_Label_Object(
                     &raw mut (*WasmGraphBuilderBase_9559::Asm(this as *mut WasmGraphBuilderBase_9559))
@@ -10462,7 +10460,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(WASM_STRUCT_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::WASM_STRUCT_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -10497,7 +10495,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(WASM_ARRAY_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::WASM_ARRAY_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -10532,7 +10530,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(HEAP_NUMBER_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::HEAP_NUMBER_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -10567,7 +10565,7 @@ impl WasmWrapperTSGraphBuilder_7f7d {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(WASM_CUSTOM_MAP_WRAPPER_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -11355,7 +11353,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(instance_type),
-                    ConstOrV_Word32_u32::new(FIRST_NONSTRING_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::FIRST_NONSTRING_TYPE as u32),
                 );
                 AssemblerOpInterface_5af8::ControlFlowHelper_GotoIf_Label_Object(
                     &raw mut (*WasmGraphBuilderBase_e0c4::Asm(this as *mut WasmGraphBuilderBase_e0c4))
@@ -11395,7 +11393,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(WASM_STRUCT_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::WASM_STRUCT_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -11426,7 +11424,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(WASM_ARRAY_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::WASM_ARRAY_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -11457,7 +11455,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(HEAP_NUMBER_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::HEAP_NUMBER_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -11488,7 +11486,7 @@ impl WasmWrapperTSGraphBuilder_f352 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(WASM_CUSTOM_MAP_WRAPPER_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),

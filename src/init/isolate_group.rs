@@ -693,8 +693,11 @@ impl IsolateGroup {
         (*this).main_isolate_ = atomic_Isolate_ptr::new(std::ptr::null_mut::<Isolate>());
         (*this).sandbox_ = std::ptr::null_mut::<Sandbox>();
         (*this).metadata_pointer_table_ = {
-            let v_2: [IsolateGroup_BasePageTableEntry; 32768] = [IsolateGroup_BasePageTableEntry::new(); 32768];
-            v_2
+            rt::local!(v_2, [IsolateGroup_BasePageTableEntry; 32768]);
+            rt::construct_array(v_2 as *mut IsolateGroup_BasePageTableEntry, 32768usize, |e_3| {
+                *e_3 = IsolateGroup_BasePageTableEntry::new()
+            });
+            *v_2
         };
         TrustedRange::ctor(&raw mut (*this).trusted_range_);
     }

@@ -52,7 +52,7 @@ pub mod cpp_heap_pointer_tag {
 }
 
 pub const kAnyCppHeapPointer: CppHeapPointerTagRange =
-    CppHeapPointerTagRange { first: 0, last: cpp_heap_pointer_tag::kZappedEntryTag };
+    CppHeapPointerTagRange { first: cpp_heap_pointer_tag::kFirstTag, last: cpp_heap_pointer_tag::kZappedEntryTag };
 
 // *
 // Hardware support for the V8 Sandbox.

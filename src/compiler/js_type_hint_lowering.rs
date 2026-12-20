@@ -18,7 +18,7 @@ use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::{
     BigIntOperationHint, NumberOperationHint, SimplifiedOperatorBuilder, big_int_operation_hint, number_operation_hint,
@@ -233,8 +233,8 @@ impl JSSpeculativeBinopBuilder {
 
     #[inline]
     pub unsafe fn SpeculativeNumberOp(this: *mut Self, hint: NumberOperationHint) -> *const Operator {
-        match Operator::opcode((*this).op_) {
-            925 /* kJSAdd */ => {
+        match Operator::opcode((*this).op_) as IrOpcode_Value {
+            IrOpcode::kJSAdd => {
                 if hint == number_operation_hint::kSignedSmall {
                     return SimplifiedOperatorBuilder::SpeculativeSmallIntegerAdd(Self::simplified(this), hint);
                 } else if hint == number_operation_hint::kAdditiveSafeInteger {
@@ -243,25 +243,48 @@ impl JSSpeculativeBinopBuilder {
                     return SimplifiedOperatorBuilder::SpeculativeNumberAdd(Self::simplified(this), hint);
                 }
             }
-            926 /* kJSSubtract */ => {
+            IrOpcode::kJSSubtract => {
                 if hint == number_operation_hint::kSignedSmall {
                     return SimplifiedOperatorBuilder::SpeculativeSmallIntegerSubtract(Self::simplified(this), hint);
                 } else if hint == number_operation_hint::kAdditiveSafeInteger {
-                    return SimplifiedOperatorBuilder::SpeculativeAdditiveSafeIntegerSubtract(Self::simplified(this), hint);
+                    return SimplifiedOperatorBuilder::SpeculativeAdditiveSafeIntegerSubtract(
+                        Self::simplified(this),
+                        hint,
+                    );
                 } else {
                     return SimplifiedOperatorBuilder::SpeculativeNumberSubtract(Self::simplified(this), hint);
                 }
             }
-            927 /* kJSMultiply */ => return SimplifiedOperatorBuilder::SpeculativeNumberMultiply(Self::simplified(this), hint),
-            930 /* kJSExponentiate */ => return SimplifiedOperatorBuilder::SpeculativeNumberPow(Self::simplified(this), hint),
-            928 /* kJSDivide */ => return SimplifiedOperatorBuilder::SpeculativeNumberDivide(Self::simplified(this), hint),
-            929 /* kJSModulus */ => return SimplifiedOperatorBuilder::SpeculativeNumberModulus(Self::simplified(this), hint),
-            921 /* kJSBitwiseAnd */ => return SimplifiedOperatorBuilder::SpeculativeNumberBitwiseAnd(Self::simplified(this), hint),
-            919 /* kJSBitwiseOr */ => return SimplifiedOperatorBuilder::SpeculativeNumberBitwiseOr(Self::simplified(this), hint),
-            920 /* kJSBitwiseXor */ => return SimplifiedOperatorBuilder::SpeculativeNumberBitwiseXor(Self::simplified(this), hint),
-            922 /* kJSShiftLeft */ => return SimplifiedOperatorBuilder::SpeculativeNumberShiftLeft(Self::simplified(this), hint),
-            923 /* kJSShiftRight */ => return SimplifiedOperatorBuilder::SpeculativeNumberShiftRight(Self::simplified(this), hint),
-            924 /* kJSShiftRightLogical */ => return SimplifiedOperatorBuilder::SpeculativeNumberShiftRightLogical(Self::simplified(this), hint),
+            IrOpcode::kJSMultiply => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberMultiply(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSExponentiate => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberPow(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSDivide => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberDivide(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSModulus => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberModulus(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSBitwiseAnd => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberBitwiseAnd(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSBitwiseOr => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberBitwiseOr(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSBitwiseXor => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberBitwiseXor(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSShiftLeft => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberShiftLeft(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSShiftRight => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberShiftRight(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSShiftRightLogical => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberShiftRightLogical(Self::simplified(this), hint);
+            }
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -269,17 +292,35 @@ impl JSSpeculativeBinopBuilder {
 
     #[inline]
     pub unsafe fn SpeculativeBigIntOp(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        match Operator::opcode((*this).op_) {
-            925 /* kJSAdd */ => return SimplifiedOperatorBuilder::SpeculativeBigIntAdd(Self::simplified(this), hint),
-            926 /* kJSSubtract */ => return SimplifiedOperatorBuilder::SpeculativeBigIntSubtract(Self::simplified(this), hint),
-            927 /* kJSMultiply */ => return SimplifiedOperatorBuilder::SpeculativeBigIntMultiply(Self::simplified(this), hint),
-            928 /* kJSDivide */ => return SimplifiedOperatorBuilder::SpeculativeBigIntDivide(Self::simplified(this), hint),
-            929 /* kJSModulus */ => return SimplifiedOperatorBuilder::SpeculativeBigIntModulus(Self::simplified(this), hint),
-            921 /* kJSBitwiseAnd */ => return SimplifiedOperatorBuilder::SpeculativeBigIntBitwiseAnd(Self::simplified(this), hint),
-            919 /* kJSBitwiseOr */ => return SimplifiedOperatorBuilder::SpeculativeBigIntBitwiseOr(Self::simplified(this), hint),
-            920 /* kJSBitwiseXor */ => return SimplifiedOperatorBuilder::SpeculativeBigIntBitwiseXor(Self::simplified(this), hint),
-            922 /* kJSShiftLeft */ => return SimplifiedOperatorBuilder::SpeculativeBigIntShiftLeft(Self::simplified(this), hint),
-            923 /* kJSShiftRight */ => return SimplifiedOperatorBuilder::SpeculativeBigIntShiftRight(Self::simplified(this), hint),
+        match Operator::opcode((*this).op_) as IrOpcode_Value {
+            IrOpcode::kJSAdd => return SimplifiedOperatorBuilder::SpeculativeBigIntAdd(Self::simplified(this), hint),
+            IrOpcode::kJSSubtract => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntSubtract(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSMultiply => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntMultiply(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSDivide => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntDivide(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSModulus => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntModulus(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSBitwiseAnd => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntBitwiseAnd(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSBitwiseOr => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntBitwiseOr(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSBitwiseXor => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntBitwiseXor(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSShiftLeft => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntShiftLeft(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSShiftRight => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntShiftRight(Self::simplified(this), hint);
+            }
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -287,15 +328,21 @@ impl JSSpeculativeBinopBuilder {
 
     #[inline]
     pub unsafe fn SpeculativeNumberCompareOp(this: *mut Self, hint: NumberOperationHint) -> *const Operator {
-        match Operator::opcode((*this).op_) {
-            913 /* kJSEqual */ => return SimplifiedOperatorBuilder::SpeculativeNumberEqual(Self::simplified(this), hint),
-            915 /* kJSLessThan */ => return SimplifiedOperatorBuilder::SpeculativeNumberLessThan(Self::simplified(this), hint),
-            916 /* kJSGreaterThan */ => {
+        match Operator::opcode((*this).op_) as IrOpcode_Value {
+            IrOpcode::kJSEqual => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberEqual(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSLessThan => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberLessThan(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSGreaterThan => {
                 __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut (*this).left_, &raw mut (*this).right_);
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThan(Self::simplified(this), hint);
             }
-            917 /* kJSLessThanOrEqual */ => return SimplifiedOperatorBuilder::SpeculativeNumberLessThanOrEqual(Self::simplified(this), hint),
-            918 /* kJSGreaterThanOrEqual */ => {
+            IrOpcode::kJSLessThanOrEqual => {
+                return SimplifiedOperatorBuilder::SpeculativeNumberLessThanOrEqual(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSGreaterThanOrEqual => {
                 __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut (*this).left_, &raw mut (*this).right_);
                 return SimplifiedOperatorBuilder::SpeculativeNumberLessThanOrEqual(Self::simplified(this), hint);
             }
@@ -306,15 +353,21 @@ impl JSSpeculativeBinopBuilder {
 
     #[inline]
     pub unsafe fn SpeculativeBigIntCompareOp(this: *mut Self, hint: BigIntOperationHint) -> *const Operator {
-        match Operator::opcode((*this).op_) {
-            913 /* kJSEqual */ => return SimplifiedOperatorBuilder::SpeculativeBigIntEqual(Self::simplified(this), hint),
-            915 /* kJSLessThan */ => return SimplifiedOperatorBuilder::SpeculativeBigIntLessThan(Self::simplified(this), hint),
-            916 /* kJSGreaterThan */ => {
+        match Operator::opcode((*this).op_) as IrOpcode_Value {
+            IrOpcode::kJSEqual => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntEqual(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSLessThan => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntLessThan(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSGreaterThan => {
                 __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut (*this).left_, &raw mut (*this).right_);
                 return SimplifiedOperatorBuilder::SpeculativeBigIntLessThan(Self::simplified(this), hint);
             }
-            917 /* kJSLessThanOrEqual */ => return SimplifiedOperatorBuilder::SpeculativeBigIntLessThanOrEqual(Self::simplified(this), hint),
-            918 /* kJSGreaterThanOrEqual */ => {
+            IrOpcode::kJSLessThanOrEqual => {
+                return SimplifiedOperatorBuilder::SpeculativeBigIntLessThanOrEqual(Self::simplified(this), hint);
+            }
+            IrOpcode::kJSGreaterThanOrEqual => {
                 __Cr_swap_Node_ptr_Node_ptr_ref_Node_ptr_ref_41_c0a40(&raw mut (*this).left_, &raw mut (*this).right_);
                 return SimplifiedOperatorBuilder::SpeculativeBigIntLessThanOrEqual(Self::simplified(this), hint);
             }
@@ -549,44 +602,87 @@ impl JSTypeHintLowering {
             return JSTypeHintLowering_LoweringResult::Exit(node);
         }
         let hint = *get_c176(EmbeddedHintParameter::hint(&raw const embedded_hint));
-        match Operator::opcode(op) {
-            936 /* kJSBitwiseNot */ => {
+        match Operator::opcode(op) as IrOpcode_Value {
+            IrOpcode::kJSBitwiseNot => {
                 // Lower to a speculative xor with -1 if we have some kind of Number
                 // feedback.
-                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(this, JSOperatorBuilder::BitwiseXor_BinaryOperationHint(JSGraph::javascript(Self::jsgraph(this)), hint), operand, JSGraph::SmiConstant(Self::jsgraph(this), -1), effect, control, embedded_hint);
+                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(
+                    this,
+                    JSOperatorBuilder::BitwiseXor_BinaryOperationHint(JSGraph::javascript(Self::jsgraph(this)), hint),
+                    operand,
+                    JSGraph::SmiConstant(Self::jsgraph(this), -1),
+                    effect,
+                    control,
+                    embedded_hint,
+                );
                 let node = JSSpeculativeBinopBuilder::TryBuildNumberBinop(&raw mut b);
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
                 }
             }
-            934 /* kJSDecrement */ => {
+            IrOpcode::kJSDecrement => {
                 // Lower to a speculative subtraction of 1 if we have some kind of Number
                 // feedback.
-                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(this, JSOperatorBuilder::Subtract_BinaryOperationHint(JSGraph::javascript(Self::jsgraph(this)), hint), operand, JSGraph::SmiConstant(Self::jsgraph(this), 1), effect, control, embedded_hint);
+                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(
+                    this,
+                    JSOperatorBuilder::Subtract_BinaryOperationHint(JSGraph::javascript(Self::jsgraph(this)), hint),
+                    operand,
+                    JSGraph::SmiConstant(Self::jsgraph(this), 1),
+                    effect,
+                    control,
+                    embedded_hint,
+                );
                 let node = JSSpeculativeBinopBuilder::TryBuildNumberBinop(&raw mut b);
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
                 }
             }
-            935 /* kJSIncrement */ => {
+            IrOpcode::kJSIncrement => {
                 // Lower to a speculative addition of 1 if we have some kind of Number
                 // feedback.
-                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(this, JSOperatorBuilder::Add_BinaryOperationHint(JSGraph::javascript(Self::jsgraph(this)), hint), operand, JSGraph::SmiConstant(Self::jsgraph(this), 1), effect, control, embedded_hint);
+                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(
+                    this,
+                    JSOperatorBuilder::Add_BinaryOperationHint(JSGraph::javascript(Self::jsgraph(this)), hint),
+                    operand,
+                    JSGraph::SmiConstant(Self::jsgraph(this), 1),
+                    effect,
+                    control,
+                    embedded_hint,
+                );
                 let node = JSSpeculativeBinopBuilder::TryBuildNumberBinop(&raw mut b);
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
                 }
             }
-            937 /* kJSNegate */ => {
+            IrOpcode::kJSNegate => {
                 // Lower to a speculative multiplication with -1 if we have some kind of
                 // Number feedback.
-                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(this, JSOperatorBuilder::Multiply_BinaryOperationHint(JSGraph::javascript(Self::jsgraph(this)), hint), operand, JSGraph::SmiConstant(Self::jsgraph(this), -1), effect, control, embedded_hint);
+                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(
+                    this,
+                    JSOperatorBuilder::Multiply_BinaryOperationHint(JSGraph::javascript(Self::jsgraph(this)), hint),
+                    operand,
+                    JSGraph::SmiConstant(Self::jsgraph(this), -1),
+                    effect,
+                    control,
+                    embedded_hint,
+                );
                 let node = JSSpeculativeBinopBuilder::TryBuildNumberBinop(&raw mut b);
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
                 }
-                if MachineOperatorBuilder::Is64(MachineGraph::machine(Self::jsgraph(this) as *const MachineGraph)) && hint == binary_operation_hint::kBigInt {
-                    let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph), SimplifiedOperatorBuilder::SpeculativeBigIntNegate(JSGraph::simplified(Self::jsgraph(this)), big_int_operation_hint::kBigInt), operand, effect, control);
+                if MachineOperatorBuilder::Is64(MachineGraph::machine(Self::jsgraph(this) as *const MachineGraph))
+                    && hint == binary_operation_hint::kBigInt
+                {
+                    let node = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
+                        MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
+                        SimplifiedOperatorBuilder::SpeculativeBigIntNegate(
+                            JSGraph::simplified(Self::jsgraph(this)),
+                            big_int_operation_hint::kBigInt,
+                        ),
+                        operand,
+                        effect,
+                        control,
+                    );
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
                 }
             }
@@ -606,17 +702,40 @@ impl JSTypeHintLowering {
         control: *mut Node,
         slot: FeedbackSlot,
     ) -> JSTypeHintLowering_LoweringResult {
-        match Operator::opcode(op) {
-            932 /* kJSInstanceOf */ => {
-                let node = Self::BuildDeoptIfFeedbackIsInsufficient(this, slot, effect, control, deoptimize_reason::kInsufficientTypeFeedbackForCompareOperation);
+        match Operator::opcode(op) as IrOpcode_Value {
+            IrOpcode::kJSInstanceOf => {
+                let node = Self::BuildDeoptIfFeedbackIsInsufficient(
+                    this,
+                    slot,
+                    effect,
+                    control,
+                    deoptimize_reason::kInsufficientTypeFeedbackForCompareOperation,
+                );
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::Exit(node);
                 }
                 // TODO(turbofan): Should we generally support early lowering of
                 // JSInstanceOf operators here?
             }
-            919 /* kJSBitwiseOr */ | 920 /* kJSBitwiseXor */ | 921 /* kJSBitwiseAnd */ | 922 /* kJSShiftLeft */ | 923 /* kJSShiftRight */ | 924 /* kJSShiftRightLogical */ | 925 /* kJSAdd */ | 926 /* kJSSubtract */ | 927 /* kJSMultiply */ | 928 /* kJSDivide */ | 929 /* kJSModulus */ | 930 /* kJSExponentiate */ => {
-                let node = Self::BuildDeoptIfFeedbackIsInsufficient(this, slot, effect, control, deoptimize_reason::kInsufficientTypeFeedbackForBinaryOperation);
+            IrOpcode::kJSBitwiseOr
+            | IrOpcode::kJSBitwiseXor
+            | IrOpcode::kJSBitwiseAnd
+            | IrOpcode::kJSShiftLeft
+            | IrOpcode::kJSShiftRight
+            | IrOpcode::kJSShiftRightLogical
+            | IrOpcode::kJSAdd
+            | IrOpcode::kJSSubtract
+            | IrOpcode::kJSMultiply
+            | IrOpcode::kJSDivide
+            | IrOpcode::kJSModulus
+            | IrOpcode::kJSExponentiate => {
+                let node = Self::BuildDeoptIfFeedbackIsInsufficient(
+                    this,
+                    slot,
+                    effect,
+                    control,
+                    deoptimize_reason::kInsufficientTypeFeedbackForBinaryOperation,
+                );
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::Exit(node);
                 }
@@ -625,7 +744,9 @@ impl JSTypeHintLowering {
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
                 }
-                if Operator::opcode(op) as i32 != IrOpcode::kJSShiftRightLogical as i32 && Operator::opcode(op) as i32 != IrOpcode::kJSExponentiate as i32 {
+                if Operator::opcode(op) as i32 != IrOpcode::kJSShiftRightLogical as i32
+                    && Operator::opcode(op) as i32 != IrOpcode::kJSExponentiate as i32
+                {
                     let node = JSSpeculativeBinopBuilder::TryBuildBigIntBinop(&raw mut b);
                     if !node.is_null() {
                         return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
@@ -647,14 +768,32 @@ impl JSTypeHintLowering {
         effect: *mut Node,
         control: *mut Node,
     ) -> JSTypeHintLowering_LoweringResult {
-        match Operator::opcode(op) {
-            913 /* kJSEqual */ | 915 /* kJSLessThan */ | 916 /* kJSGreaterThan */ | 917 /* kJSLessThanOrEqual */ | 918 /* kJSGreaterThanOrEqual */ => {
+        match Operator::opcode(op) as IrOpcode_Value {
+            IrOpcode::kJSEqual
+            | IrOpcode::kJSLessThan
+            | IrOpcode::kJSGreaterThan
+            | IrOpcode::kJSLessThanOrEqual
+            | IrOpcode::kJSGreaterThanOrEqual => {
                 let embedded_hint = *EmbeddedHintParameterOf(op);
-                let node = Self::BuildDeoptIfFeedbackIsInsufficient_EmbeddedHintParameter_ref(this, &raw const embedded_hint, effect, control, deoptimize_reason::kInsufficientTypeFeedbackForCompareOperation);
+                let node = Self::BuildDeoptIfFeedbackIsInsufficient_EmbeddedHintParameter_ref(
+                    this,
+                    &raw const embedded_hint,
+                    effect,
+                    control,
+                    deoptimize_reason::kInsufficientTypeFeedbackForCompareOperation,
+                );
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::Exit(node);
                 }
-                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(this, op, left, right, effect, control, embedded_hint);
+                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(
+                    this,
+                    op,
+                    left,
+                    right,
+                    effect,
+                    control,
+                    embedded_hint,
+                );
                 let node = JSSpeculativeBinopBuilder::TryBuildNumberCompare(&raw mut b);
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
@@ -664,24 +803,57 @@ impl JSTypeHintLowering {
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
                 }
             }
-            914 /* kJSStrictEqual */ => {
-                let node = Self::BuildDeoptIfFeedbackIsInsufficient_EmbeddedHintParameter_ref(this, EmbeddedHintParameterOf(op), effect, control, deoptimize_reason::kInsufficientTypeFeedbackForCompareOperation);
+            IrOpcode::kJSStrictEqual => {
+                let node = Self::BuildDeoptIfFeedbackIsInsufficient_EmbeddedHintParameter_ref(
+                    this,
+                    EmbeddedHintParameterOf(op),
+                    effect,
+                    control,
+                    deoptimize_reason::kInsufficientTypeFeedbackForCompareOperation,
+                );
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::Exit(node);
                 }
             }
-            919 /* kJSBitwiseOr */ | 920 /* kJSBitwiseXor */ | 921 /* kJSBitwiseAnd */ | 922 /* kJSShiftLeft */ | 923 /* kJSShiftRight */ | 924 /* kJSShiftRightLogical */ | 925 /* kJSAdd */ | 926 /* kJSSubtract */ | 927 /* kJSMultiply */ | 928 /* kJSDivide */ | 929 /* kJSModulus */ | 930 /* kJSExponentiate */ => {
+            IrOpcode::kJSBitwiseOr
+            | IrOpcode::kJSBitwiseXor
+            | IrOpcode::kJSBitwiseAnd
+            | IrOpcode::kJSShiftLeft
+            | IrOpcode::kJSShiftRight
+            | IrOpcode::kJSShiftRightLogical
+            | IrOpcode::kJSAdd
+            | IrOpcode::kJSSubtract
+            | IrOpcode::kJSMultiply
+            | IrOpcode::kJSDivide
+            | IrOpcode::kJSModulus
+            | IrOpcode::kJSExponentiate => {
                 let embedded_hint = *EmbeddedHintParameterOf(op);
-                let node = Self::BuildDeoptIfFeedbackIsInsufficient_EmbeddedHintParameter_ref(this, &raw const embedded_hint, effect, control, deoptimize_reason::kInsufficientTypeFeedbackForBinaryOperation);
+                let node = Self::BuildDeoptIfFeedbackIsInsufficient_EmbeddedHintParameter_ref(
+                    this,
+                    &raw const embedded_hint,
+                    effect,
+                    control,
+                    deoptimize_reason::kInsufficientTypeFeedbackForBinaryOperation,
+                );
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::Exit(node);
                 }
-                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(this, op, left, right, effect, control, embedded_hint);
+                let mut b = JSSpeculativeBinopBuilder::new_EmbeddedHintParameter_ref(
+                    this,
+                    op,
+                    left,
+                    right,
+                    effect,
+                    control,
+                    embedded_hint,
+                );
                 let node = JSSpeculativeBinopBuilder::TryBuildNumberBinop(&raw mut b);
                 if !node.is_null() {
                     return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);
                 }
-                if Operator::opcode(op) as i32 != IrOpcode::kJSShiftRightLogical as i32 && Operator::opcode(op) as i32 != IrOpcode::kJSExponentiate as i32 {
+                if Operator::opcode(op) as i32 != IrOpcode::kJSShiftRightLogical as i32
+                    && Operator::opcode(op) as i32 != IrOpcode::kJSExponentiate as i32
+                {
                     let node = JSSpeculativeBinopBuilder::TryBuildBigIntBinop(&raw mut b);
                     if !node.is_null() {
                         return JSTypeHintLowering_LoweringResult::SideEffectFree(node, node, control);

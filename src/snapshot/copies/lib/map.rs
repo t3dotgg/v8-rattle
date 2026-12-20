@@ -31,6 +31,7 @@ use crate::src::copies::lib::__utility::lazy_synth_three_way_comparator::{
 };
 use crate::src::copies::lib::__utility::pair::{pair_const_i8_ptr_i32, pair_const_string_i32};
 use crate::src::copies::lib::tuple::forward_as_tuple_u32_ref;
+use crate::src::snapshot::copies::lib::__memory::pointer_traits::pointer_traits_27dd;
 use crate::src::snapshot::copies::lib::__tree::{
     __tree_5083, __tree_const_iterator_e7b7, __tree_iterator_d758, op_ne___tree_const_iterator_e7b7_ref,
 };
@@ -182,6 +183,11 @@ impl __map_const_iterator_fd23 {
     }
 
     #[inline]
+    pub unsafe fn op_arrow(this: *const Self) -> *const pair_const_u32_list_RootIndex {
+        pointer_traits_27dd::pointer_to(__tree_const_iterator_e7b7::op_deref(&raw const (*this).__i_))
+    }
+
+    #[inline]
     pub unsafe fn op_inc(this: *mut Self) -> *mut Self {
         __tree_const_iterator_e7b7::op_inc(&raw mut (*this).__i_);
         this
@@ -229,6 +235,9 @@ impl map_u32_list_RootIndex {
     pub unsafe fn end(this: *const Self) -> __map_const_iterator_fd23 {
         __map_const_iterator_fd23::new(__tree_5083::end(&raw const (*this).__tree_))
     }
+
+    #[inline]
+    pub unsafe fn cbegin(this: *const Self) -> __map_const_iterator_fd23 { Self::begin(this) }
 }
 
 impl map_string_i32 {

@@ -4,6 +4,7 @@
 //
 // From src/runtime/runtime-wasm.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_maybe::{Just_ShouldThrow_148, Maybe_bool};
@@ -104,7 +105,6 @@ use crate::src::objects::heap_object::{
     HeapObject, IsAccessorPair, IsFixedArray, IsJSGlobalProxy_Tagged_HeapObject, IsJSObject_Tagged_HeapObject,
     IsJSPromise, IsJSReceiver, IsJSReceiver_Tagged_HeapObject, IsWasmArray, IsWasmStruct_Tagged_HeapObject,
 };
-use crate::src::objects::instance_type::JS_OBJECT_TYPE;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
@@ -2985,7 +2985,7 @@ impl PrototypesSetup {
                                 Cast_JSObject_JSReceiver_DirectHandle(prototype, SourceLocation::CurrentIfDebug());
                             Self::ToDictionaryMode(this, proto, num_methods as i32);
                             let map = HeapObject::map(&raw const (*proto.op_arrow().op_arrow().op_arrow()).base.base);
-                            if Map::instance_type(map.op_arrow()) == JS_OBJECT_TYPE {
+                            if Map::instance_type(map.op_arrow()) == instance_types::JS_OBJECT_TYPE {
                                 dictionary = direct_handle_NameDictionary(
                                     JSReceiver::property_dictionary(
                                         proto.op_arrow().op_arrow().op_arrow() as *const JSReceiver

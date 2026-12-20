@@ -521,7 +521,7 @@ impl WasmCodePointerTable {
     // This marker is used to temporarily unlink the freelist to get exclusive
     // access.
     pub const kRetryMarker: SegmentedTable_b8f1_FreelistHead =
-        SegmentedTable_b8f1_FreelistHead { next_: u32::MAX, length_: 0 };
+        SegmentedTable_b8f1_FreelistHead { next_: 0xffffffff, length_: 0 };
 
     #[inline]
     pub unsafe fn IsRetryMarker(freelist: SegmentedTable_b8f1_FreelistHead) -> bool {

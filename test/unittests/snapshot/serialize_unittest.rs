@@ -229,11 +229,10 @@ use crate::src::snapshot::startup_serializer::StartupSerializer;
 use crate::src::utils::allocation::NewArray_u8;
 use crate::src::utils::memcopy::{CopyChars_u16_u16, CopyChars_u8_u8, MemCopy};
 use crate::src::utils::sha_256::kSizeOfSha256Digest;
+use crate::test_::common::copies::src::base::logging::CmpEQImpl_f64_f64;
 use crate::test_::common::flag_utils::FlagScope_bool;
 use crate::test_::common::version_utils::ScopedVersionEmbedderString;
-use crate::test_::shared::copies::src::base::logging::{
-    CmpEQImpl_34ac, CmpEQImpl_c160, CmpEQImpl_f64_f64, CmpEQImpl_mutrtcvoid_void_ptr,
-};
+use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_34ac, CmpEQImpl_c160, CmpEQImpl_mutrtcvoid_void_ptr};
 use crate::test_::unittests::copies::include::cppgc::allocation::MakeGarbageCollected_DummyWrappable;
 use crate::test_::unittests::copies::include::v8_local_handle::{
     MaybeLocal_FunctionTemplate, MaybeLocal_Private, MaybeLocal_Signature,

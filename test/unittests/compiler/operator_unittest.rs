@@ -16,7 +16,7 @@ use crate::src::compiler::operator::{
 };
 use crate::src::copies::base::flags::Flags_Property_u8;
 use crate::src::utils::allocation::StrDup;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
     __Cr_make_unique_3f73_712_83f73, __Cr_unique_ptr_9968_e9968, __Cr_unique_ptr_ffb4_6ffb4, make_unique_0db5,
     make_unique_4c9c, make_unique_5277, make_unique_6b41, make_unique_70de, make_unique_83b3, make_unique_846e,

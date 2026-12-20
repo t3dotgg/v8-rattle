@@ -4,6 +4,7 @@
 //
 // From src/maglev/maglev-compilation-unit.cc, src/maglev/maglev-compilation-unit.h
 
+use crate::instance_types;
 use crate::lib::__optional::nullopt_t::{nullopt, nullopt_t};
 use crate::lib::__optional::optional::optional_usize;
 use crate::src::base::logging::V8_Fatal;
@@ -29,7 +30,6 @@ use crate::src::handles::handles::{
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
 use crate::src::maglev::maglev_ir::{CreateClosure, FastCreateClosure, HeapConstant, Node, NodeBase, ValueNode};
-use crate::src::objects::instance_type::{MODULE_CONTEXT_TYPE, NATIVE_CONTEXT_TYPE, SCRIPT_CONTEXT_TYPE};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
@@ -144,10 +144,11 @@ pub unsafe fn FindModuleOrScriptContext(
     let mut dist: usize = 0;
     loop {
         let instance_type = MapRef::instance_type(&HeapObjectRef::map(&raw const current.base, broker));
-        if instance_type == NATIVE_CONTEXT_TYPE {
+        if instance_type == instance_types::NATIVE_CONTEXT_TYPE {
             return optional_pair_ContextRef_usize::new(nullopt);
         }
-        if instance_type == MODULE_CONTEXT_TYPE || instance_type == SCRIPT_CONTEXT_TYPE {
+        if instance_type == instance_types::MODULE_CONTEXT_TYPE || instance_type == instance_types::SCRIPT_CONTEXT_TYPE
+        {
             return optional_pair_ContextRef_usize::new_pair_ContextRef_usize_0(make_pair_ContextRef_ref_usize_ref(
                 current, dist,
             ));
@@ -173,7 +174,7 @@ impl MaglevCompilationUnit {
         if has_incoming_context_scope {
             if specialize_to_function_context {
                 if MapRef::instance_type(&HeapObjectRef::map(&raw const current.base, Self::broker(this)))
-                    != NATIVE_CONTEXT_TYPE
+                    != instance_types::NATIVE_CONTEXT_TYPE
                 {
                     (*this).specialization_context_ = OptionalContextRef::new_ContextRef(current);
                     optional_usize::op_assign_i32_0(&raw mut distance, 0);

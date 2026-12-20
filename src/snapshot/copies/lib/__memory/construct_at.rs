@@ -17,26 +17,11 @@ use crate::src::codegen::code_comments::CodeCommentsIterator;
 use crate::src::copies::lib::__utility::pair::{pair_const_i8_ptr_i32, pair_const_string_i32};
 use crate::src::copies::lib::tuple::__Cr_tuple_u32_ref_08377;
 use crate::src::roots::roots::RootIndex;
-use crate::src::snapshot::copies::lib::__hash_table::__hash_node_e202;
-use crate::src::snapshot::copies::lib::__memory::allocator::{allocator_3dc3, allocator_4eb6};
+use crate::src::snapshot::copies::lib::__memory::allocator::allocator_4eb6;
 use crate::src::snapshot::copies::lib::__tree::__tree_node_8a31;
-use crate::src::snapshot::copies::lib::__utility::pair::{pair_const_RootIndex_string, pair_const_u32_list_RootIndex};
+use crate::src::snapshot::copies::lib::__utility::pair::pair_const_u32_list_RootIndex;
 use crate::src::snapshot::copies::lib::list::{__list_node_RootIndex_void_ptr, __list_node_base_RootIndex_void_ptr};
-use crate::src::snapshot::copies::lib::tuple::tuple_RootIndex_ref;
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
-
-#[inline]
-pub unsafe fn construct_at_dfa5(
-    __location: *mut __hash_node_e202,
-    __args: usize,
-    __args_3: allocator_3dc3,
-    __args_4: piecewise_construct_t,
-    __args_5: tuple_RootIndex_ref,
-    __args_6: tuple,
-) -> *mut __hash_node_e202 {
-    __hash_node_e202::ctor_34e3(__location, __args, __args_3, __args_4, __args_5, __args_6);
-    __location
-}
 
 #[inline]
 pub unsafe fn construct_at_a7ff(
@@ -111,17 +96,6 @@ pub unsafe fn construct_at_b568(
 }
 
 #[inline]
-pub unsafe fn construct_at_9f45(
-    __location: *mut pair_const_RootIndex_string,
-    __args: piecewise_construct_t,
-    __args_3: tuple_RootIndex_ref,
-    __args_4: tuple,
-) -> *mut pair_const_RootIndex_string {
-    pair_const_RootIndex_string::ctor_RootIndex_ref(__location, __args, __args_3, __args_4);
-    __location
-}
-
-#[inline]
 pub unsafe fn construct_at_57f3(
     __location: *mut CodeCommentsIterator,
     __args: usize,
@@ -134,18 +108,6 @@ pub unsafe fn construct_at_57f3(
 #[inline]
 pub unsafe fn construct_at_RootIndex_d73d(__location: *mut RootIndex, __args: RootIndex) -> *mut RootIndex {
     rt::new_at(__location, __args)
-}
-
-#[inline]
-pub unsafe fn __construct_at_967d(
-    __location: *mut __hash_node_e202,
-    __args: usize,
-    __args_3: allocator_3dc3,
-    __args_4: piecewise_construct_t,
-    __args_5: tuple_RootIndex_ref,
-    __args_6: tuple,
-) -> *mut __hash_node_e202 {
-    construct_at_dfa5(__location, __args, __args_3, __args_4, __args_5, __args_6)
 }
 
 #[inline]
@@ -215,16 +177,6 @@ pub unsafe fn __construct_at_d20e(
 }
 
 #[inline]
-pub unsafe fn __construct_at_e8f0(
-    __location: *mut pair_const_RootIndex_string,
-    __args: piecewise_construct_t,
-    __args_3: tuple_RootIndex_ref,
-    __args_4: tuple,
-) -> *mut pair_const_RootIndex_string {
-    construct_at_9f45(__location, __args, __args_3, __args_4)
-}
-
-#[inline]
 pub unsafe fn __construct_at_b4f0(
     __location: *mut CodeCommentsIterator,
     __args: usize,
@@ -239,16 +191,8 @@ pub unsafe fn __construct_at_RootIndex_86db(__location: *mut RootIndex, __args: 
 }
 
 #[inline]
-pub unsafe fn __destroy_at_79e6(__loc: *mut __hash_node_e202) { __hash_node_e202::dtor(__loc); }
-
-#[inline]
 pub unsafe fn __destroy_at_pair_const_u32_list_RootIndex(__loc: *mut pair_const_u32_list_RootIndex) {
     pair_const_u32_list_RootIndex::dtor(__loc);
-}
-
-#[inline]
-pub unsafe fn __destroy_at_pair_const_RootIndex_string(__loc: *mut pair_const_RootIndex_string) {
-    pair_const_RootIndex_string::dtor(__loc);
 }
 
 #[inline]

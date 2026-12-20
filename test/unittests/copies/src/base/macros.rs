@@ -306,9 +306,6 @@ impl Use {
     pub unsafe fn new_i32_ptr_ref(p1: *mut *mut i32) -> Self { Self { _empty: 0 } }
 
     #[inline]
-    pub unsafe fn new_i32(p1: *mut i32) -> Self { Self { _empty: 0 } }
-
-    #[inline]
     pub unsafe fn new_1c36(p1: *mut pair_cca7) -> Self { Self { _empty: 0 } }
 
     #[inline]

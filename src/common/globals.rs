@@ -233,7 +233,7 @@ pub static kPlaceholderDispatchHandle_: rt::Const<JSDispatchHandle> = rt::Const:
 // that the callee doesn't use the dispatch handle. This is for example the
 // case when performing direct calls to JS builtins.
 #[cfg(feature = "v8")]
-pub const kInvalidDispatchHandle: JSDispatchHandle = JSDispatchHandle { value_: 0xffffff00 };
+pub const kInvalidDispatchHandle: JSDispatchHandle = JSDispatchHandle { value_: 0xffffffff << kJSDispatchHandleShift };
 
 #[cfg(feature = "v8")]
 pub static kInvalidDispatchHandle_: rt::Const<JSDispatchHandle> = rt::Const::new(kInvalidDispatchHandle);

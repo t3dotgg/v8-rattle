@@ -31,8 +31,8 @@ use crate::src::wasm::wasm_external_refs::{
     int64_to_float64_wrapper, uint64_to_float32_wrapper, uint64_to_float64_wrapper,
 };
 use crate::test_::common::call_tester::CallHelper_isize;
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::unittests::compiler::codegen_tester::{
     BufferedRawMachineAssemblerTester_i32, BufferedRawMachineAssemblerTester_u32, RawMachineAssemblerTester_isize,
 };

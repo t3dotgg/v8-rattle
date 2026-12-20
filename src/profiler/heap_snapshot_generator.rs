@@ -4,6 +4,7 @@
 //
 // From src/profiler/heap-snapshot-generator.cc, src/profiler/heap-snapshot-generator.h
 
+use crate::instance_types;
 use crate::imports::strcmp;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
@@ -209,26 +210,6 @@ use crate::src::objects::heap_object::{
     IsWasmTypeInfo, IsWeakArrayList_Tagged_HeapObject, IsWeakCell, IsWeakFixedArray_Tagged_HeapObject,
 };
 use crate::src::objects::instance_type::{
-    ACCESSOR_INFO_TYPE, ACCESSOR_PAIR_TYPE, ACCESS_CHECK_INFO_TYPE, ALIASED_ARGUMENTS_ENTRY_TYPE, ALLOCATION_SITE_TYPE,
-    ARRAY_BOILERPLATE_DESCRIPTION_TYPE, ARRAY_LIST_TYPE, ASYNC_GENERATOR_REQUEST_TYPE, ASYNC_RESUME_TASK_TYPE,
-    ATOM_REG_EXP_DATA_TYPE, AWAIT_CONTEXT_TYPE, BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, BIG_INT_BASE_TYPE, BLOCK_CONTEXT_TYPE, BREAK_POINT_INFO_TYPE,
-    BREAK_POINT_TYPE, BYTECODE_ARRAY_TYPE, BYTECODE_WRAPPER_TYPE, BYTE_ARRAY_TYPE, CALLABLE_TASK_TYPE,
-    CALLBACK_TASK_TYPE, CALL_SITE_INFO_TYPE, CATCH_CONTEXT_TYPE, CELL_TYPE, CLASS_BOILERPLATE_TYPE,
-    CLASS_POSITIONS_TYPE, CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, CODE_TYPE, CODE_WRAPPER_TYPE, CONS_ONE_BYTE_STRING_TYPE,
-    CONS_TWO_BYTE_STRING_TYPE, CONTEXT_CELL_TYPE, COVERAGE_INFO_TYPE, CPP_GCMANAGED_BASE_TYPE,
-    CPP_HEAP_EXTERNAL_OBJECT_TYPE, DEBUG_EVALUATE_CONTEXT_TYPE, DEBUG_INFO_TYPE, DEBUG_SCRIPT_SCOPE_INFO_TYPE,
-    DESCRIPTOR_ARRAY_TYPE, DICTIONARY_TEMPLATE_INFO_TYPE, DOUBLE_STRING_CACHE_TYPE, EMBEDDER_DATA_ARRAY_TYPE,
-    ENUM_CACHE_TYPE, EPHEMERON_HASH_TABLE_TYPE, ERROR_STACK_DATA_TYPE, EVAL_CONTEXT_TYPE,
-    EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, FEEDBACK_CELL_TYPE, FEEDBACK_METADATA_TYPE,
-    FEEDBACK_VECTOR_TYPE, FILLER_TYPE, FIXED_ARRAY_TYPE, FIXED_DOUBLE_ARRAY_TYPE, FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE, FOREIGN_TYPE,
-    FOR_IN_ENUMERATOR_HOLDER_TYPE, FREE_SPACE_TYPE, FUNCTION_CONTEXT_TYPE, FUNCTION_TEMPLATE_INFO_TYPE,
-    FUNCTION_TEMPLATE_RARE_DATA_TYPE, GLOBAL_DICTIONARY_TYPE, HASH_SEED_WRAPPER_TYPE, HASH_TABLE_TYPE,
-    HEAP_NUMBER_TYPE, HOLE_TYPE, INSTRUCTION_STREAM_TYPE, INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, INTERCEPTOR_INFO_TYPE,
-    INTERNALIZED_ONE_BYTE_STRING_TYPE, INTERNALIZED_TWO_BYTE_STRING_TYPE, INTERPRETER_DATA_TYPE, IR_REG_EXP_DATA_TYPE,
     IsAllocationSite_InstanceType, IsAnyWasmObjectMap, IsArrayBoilerplateDescription_InstanceType,
     IsBigInt_InstanceType, IsByteArray_InstanceType, IsBytecodeArray_InstanceType, IsBytecodeWrapper_InstanceType,
     IsClosureFeedbackCellArray_InstanceType, IsCodeWrapper_InstanceType, IsCode_InstanceType, IsContextMap,
@@ -244,70 +225,7 @@ use crate::src::objects::instance_type::{
     IsScopeInfo_InstanceType, IsScript_InstanceType, IsSharedFunctionInfo_InstanceType, IsStoreHandler_InstanceType,
     IsString_InstanceType, IsSymbol_InstanceType, IsTemplateObjectDescription_InstanceType,
     IsTransitionArray_InstanceType, IsTurbofanType_InstanceType, IsUncompiledData_InstanceType,
-    IsWasmObject_InstanceType, JS_API_OBJECT_TYPE, JS_ARGUMENTS_OBJECT_TYPE, JS_ARRAY_BUFFER_TYPE,
-    JS_ARRAY_CONSTRUCTOR_TYPE, JS_ARRAY_ITERATOR_PROTOTYPE_TYPE, JS_ARRAY_ITERATOR_TYPE, JS_ARRAY_TYPE,
-    JS_ASYNC_DISPOSABLE_STACK_TYPE, JS_ASYNC_FROM_SYNC_ITERATOR_TYPE, JS_ASYNC_FUNCTION_OBJECT_TYPE,
-    JS_ASYNC_GENERATOR_OBJECT_TYPE, JS_BOUND_FUNCTION_TYPE, JS_CLASS_CONSTRUCTOR_TYPE, JS_COLLATOR_TYPE,
-    JS_CONTEXT_EXTENSION_OBJECT_TYPE, JS_DATA_VIEW_TYPE, JS_DATE_TIME_FORMAT_TYPE, JS_DATE_TYPE,
-    JS_DEFERRED_MODULE_NAMESPACE_TYPE, JS_DETACHED_TYPED_ARRAY_TYPE, JS_DISPLAY_NAMES_TYPE,
-    JS_DISPOSABLE_STACK_BASE_TYPE, JS_DURATION_FORMAT_TYPE, JS_ERROR_TYPE, JS_EXTERNAL_OBJECT_TYPE,
-    JS_FINALIZATION_REGISTRY_TYPE, JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE, JS_FUNCTION_WITH_PROTOTYPE_TYPE,
-    JS_GENERATOR_OBJECT_TYPE, JS_GLOBAL_OBJECT_TYPE, JS_GLOBAL_PROXY_TYPE, JS_ITERATOR_CONCAT_HELPER_TYPE,
-    JS_ITERATOR_DROP_HELPER_TYPE, JS_ITERATOR_FILTER_HELPER_TYPE, JS_ITERATOR_FLAT_MAP_HELPER_TYPE,
-    JS_ITERATOR_MAP_HELPER_TYPE, JS_ITERATOR_PROTOTYPE_TYPE, JS_ITERATOR_TAKE_HELPER_TYPE, JS_ITERATOR_ZIP_HELPER_TYPE,
-    JS_ITERATOR_ZIP_KEYED_HELPER_TYPE, JS_LAST_DUMMY_API_OBJECT_TYPE, JS_LIST_FORMAT_TYPE, JS_LOCALE_TYPE,
-    JS_MAP_ITERATOR_PROTOTYPE_TYPE, JS_MAP_KEY_ITERATOR_TYPE, JS_MAP_KEY_VALUE_ITERATOR_TYPE, JS_MAP_TYPE,
-    JS_MAP_VALUE_ITERATOR_TYPE, JS_MESSAGE_OBJECT_TYPE, JS_MODULE_NAMESPACE_TYPE, JS_NUMBER_FORMAT_TYPE,
-    JS_OBJECT_PROTOTYPE_TYPE, JS_OBJECT_TYPE, JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE, JS_PLURAL_RULES_TYPE,
-    JS_PRIMITIVE_WRAPPER_TYPE, JS_PROMISE_CONSTRUCTOR_TYPE, JS_PROMISE_PROTOTYPE_TYPE, JS_PROMISE_TYPE, JS_PROXY_TYPE,
-    JS_RAB_GSAB_DATA_VIEW_TYPE, JS_RAW_JSON_TYPE, JS_REG_EXP_CONSTRUCTOR_TYPE, JS_REG_EXP_PROTOTYPE_TYPE,
-    JS_REG_EXP_STRING_ITERATOR_TYPE, JS_REG_EXP_TYPE, JS_RELATIVE_TIME_FORMAT_TYPE, JS_SEGMENTER_TYPE,
-    JS_SEGMENTS_TYPE, JS_SEGMENT_ITERATOR_TYPE, JS_SET_ITERATOR_PROTOTYPE_TYPE, JS_SET_KEY_VALUE_ITERATOR_TYPE,
-    JS_SET_PROTOTYPE_TYPE, JS_SET_TYPE, JS_SET_VALUE_ITERATOR_TYPE, JS_SHADOW_REALM_TYPE, JS_SPECIAL_API_OBJECT_TYPE,
-    JS_STRING_ITERATOR_PROTOTYPE_TYPE, JS_STRING_ITERATOR_TYPE, JS_SYNC_DISPOSABLE_STACK_TYPE,
-    JS_TEMPORAL_DURATION_TYPE, JS_TEMPORAL_INSTANT_TYPE, JS_TEMPORAL_PLAIN_DATE_TIME_TYPE, JS_TEMPORAL_PLAIN_DATE_TYPE,
-    JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE, JS_TEMPORAL_PLAIN_TIME_TYPE, JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE,
-    JS_TEMPORAL_ZONED_DATE_TIME_TYPE, JS_TYPED_ARRAY_PROTOTYPE_TYPE, JS_TYPED_ARRAY_TYPE, JS_V8_BREAK_ITERATOR_TYPE,
-    JS_VALID_ITERATOR_WRAPPER_TYPE, JS_WEAK_MAP_TYPE, JS_WEAK_REF_TYPE, JS_WEAK_SET_TYPE, JS_WRAPPED_FUNCTION_TYPE,
-    LOAD_HANDLER_TYPE, MAP_TYPE, MEGA_DOM_HANDLER_TYPE, MODULE_CONTEXT_TYPE, MODULE_REQUEST_TYPE, NAME_DICTIONARY_TYPE,
-    NAME_TO_INDEX_HASH_TABLE_TYPE, NATIVE_CONTEXT_TYPE, NUMBER_DICTIONARY_TYPE, OBJECT_BOILERPLATE_DESCRIPTION_TYPE,
-    OBJECT_TEMPLATE_INFO_TYPE, ODDBALL_TYPE, ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE, ORDERED_HASH_MAP_TYPE,
-    ORDERED_HASH_SET_TYPE, ORDERED_NAME_DICTIONARY_TYPE, PREPARSE_DATA_TYPE, PROMISE_CAPABILITY_TYPE,
-    PROMISE_FULFILL_REACTION_JOB_TASK_TYPE, PROMISE_REACTION_TYPE, PROMISE_REJECT_REACTION_JOB_TASK_TYPE,
-    PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE, PROPERTY_ARRAY_TYPE, PROPERTY_CELL_TYPE, PROPERTY_DESCRIPTOR_OBJECT_TYPE,
-    PROTECTED_FIXED_ARRAY_TYPE, PROTECTED_WEAK_FIXED_ARRAY_TYPE, PROTOTYPE_INFO_TYPE,
-    PROTOTYPE_SHARED_CLOSURE_INFO_TYPE, REGISTERED_SYMBOL_TABLE_TYPE, REG_EXP_BOILERPLATE_DESCRIPTION_TYPE,
-    REG_EXP_DATA_TYPE, REG_EXP_DATA_WRAPPER_TYPE, REG_EXP_MATCH_INFO_TYPE, SCOPE_INFO_TYPE, SCRIPT_CONTEXT_TABLE_TYPE,
-    SCRIPT_CONTEXT_TYPE, SCRIPT_OR_MODULE_TYPE, SCRIPT_TYPE, SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE,
-    SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE, SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE, SHARED_FUNCTION_INFO_TYPE,
-    SHARED_FUNCTION_INFO_WRAPPER_TYPE, SHARED_SEQ_ONE_BYTE_STRING_TYPE, SHARED_SEQ_TWO_BYTE_STRING_TYPE,
-    SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE, SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
-    SIMPLE_NAME_DICTIONARY_TYPE, SIMPLE_NUMBER_DICTIONARY_TYPE, SLICED_ONE_BYTE_STRING_TYPE,
-    SLICED_TWO_BYTE_STRING_TYPE, SLOPPY_ARGUMENTS_ELEMENTS_TYPE, SMALL_ORDERED_HASH_MAP_TYPE,
-    SMALL_ORDERED_HASH_SET_TYPE, SMALL_ORDERED_NAME_DICTIONARY_TYPE, SORT_STATE_TYPE,
-    SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE, SOURCE_TEXT_MODULE_TYPE, STACK_FRAME_INFO_TYPE, STACK_TRACE_INFO_TYPE,
-    STORE_HANDLER_TYPE, SWISS_NAME_DICTIONARY_TYPE, SYMBOL_TYPE, SYNTHETIC_MODULE_TYPE,
-    TEMPLATE_OBJECT_DESCRIPTION_TYPE, THIN_ONE_BYTE_STRING_TYPE, THIN_TWO_BYTE_STRING_TYPE, TRANSITION_ARRAY_TYPE,
-    TRUSTED_BYTE_ARRAY_TYPE, TRUSTED_FIXED_ARRAY_TYPE, TRUSTED_FOREIGN_TYPE, TRUSTED_WEAK_FIXED_ARRAY_TYPE,
-    TUPLE2_TYPE, TURBOFAN_BITSET_TYPE_TYPE, TURBOFAN_HEAP_CONSTANT_TYPE_TYPE, TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE,
-    TURBOFAN_RANGE_TYPE_TYPE, TURBOFAN_UNION_TYPE_TYPE, TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE,
-    TURBOSHAFT_FLOAT64_SET_TYPE_TYPE, TURBOSHAFT_WORD32_RANGE_TYPE_TYPE, TURBOSHAFT_WORD32_SET_TYPE_TYPE,
-    TURBOSHAFT_WORD64_RANGE_TYPE_TYPE, TURBOSHAFT_WORD64_SET_TYPE_TYPE, UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE, UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE,
-    UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE, UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
-    UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE, UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE, UNINITIALIZED_HEAP_NUMBER_TYPE, WASM_ARRAY_TYPE,
-    WASM_CAPI_FUNCTION_DATA_TYPE, WASM_CONTINUATION_OBJECT_TYPE, WASM_CUSTOM_MAP_TYPE, WASM_CUSTOM_MAP_WRAPPER_TYPE,
-    WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE, WASM_DISPATCH_TABLE_TYPE, WASM_EXCEPTION_PACKAGE_TYPE,
-    WASM_EXCEPTION_TAG_TYPE, WASM_EXPORTED_FUNCTION_DATA_TYPE, WASM_FAST_API_CALL_DATA_TYPE, WASM_FUNCTION_DATA_TYPE,
-    WASM_FUNC_REF_TYPE, WASM_GLOBAL_OBJECT_TYPE, WASM_IMPORT_DATA_TYPE, WASM_INSTANCE_OBJECT_TYPE,
-    WASM_INTERNAL_FUNCTION_TYPE, WASM_MEMORY_OBJECT_TYPE, WASM_MODULE_OBJECT_TYPE, WASM_NULL_TYPE,
-    WASM_RESUME_DATA_TYPE, WASM_STACK_OBJECT_TYPE, WASM_STRING_VIEW_ITER_TYPE, WASM_STRUCT_TYPE,
-    WASM_SUSPENDER_OBJECT_TYPE, WASM_SUSPENDING_OBJECT_TYPE, WASM_TABLE_OBJECT_TYPE, WASM_TAG_OBJECT_TYPE,
-    WASM_TRUSTED_INSTANCE_DATA_TYPE, WASM_TYPE_INFO_TYPE, WASM_VALUE_OBJECT_TYPE, WEAK_ARRAY_LIST_TYPE, WEAK_CELL_TYPE,
-    WEAK_FIXED_ARRAY_TYPE, WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, WITH_CONTEXT_TYPE,
+    IsWasmObject_InstanceType,
 };
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
@@ -395,6 +313,7 @@ use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer}
 use crate::src::wasm::names_provider::{CanonicalTypeNamesProvider, NamesProvider};
 use crate::src::wasm::string_builder::{StringBuilder, op_shl, op_shl_i8_ptr};
 use crate::src::wasm::struct_types::{CanonicalStructType, StructTypeBase};
+use crate::src::wasm::value_type::{kBottom, kF16, kF32, kF64, kI16, kI32, kI64, kI8, kRef, kRefNull, kS128, kTop, kVoid};
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_engine::GetCanonicalTypeNamesProvider;
 use crate::src::wasm::wasm_objects::{
@@ -1856,31 +1775,63 @@ impl V8HeapExplorer {
 
     pub unsafe fn GetSystemEntryName(this: *mut Self, object: Tagged_HeapObject) -> *const i8 {
         if IsMap_Tagged_HeapObject(object) {
-            match Map::instance_type(Cast_Map_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
-                96 /* SHARED_SEQ_TWO_BYTE_STRING_TYPE */ => return c"system / Map (SharedSeqTwoByteString)".as_ptr(),
-                104 /* SHARED_SEQ_ONE_BYTE_STRING_TYPE */ => return c"system / Map (SharedSeqOneByteString)".as_ptr(),
-                64 /* SEQ_TWO_BYTE_STRING_TYPE */ => return c"system / Map (SeqTwoByteString)".as_ptr(),
-                72 /* SEQ_ONE_BYTE_STRING_TYPE */ => return c"system / Map (SeqOneByteString)".as_ptr(),
-                0 /* INTERNALIZED_TWO_BYTE_STRING_TYPE */ => return c"system / Map (InternalizedTwoByteString)".as_ptr(),
-                8 /* INTERNALIZED_ONE_BYTE_STRING_TYPE */ => return c"system / Map (InternalizedOneByteString)".as_ptr(),
-                2 /* EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE */ => return c"system / Map (ExternalInternalizedTwoByteString)".as_ptr(),
-                10 /* EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE */ => return c"system / Map (ExternalInternalizedOneByteString)".as_ptr(),
-                18 /* UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE */ => return c"system / Map (UncachedExternalInternalizedTwoByteString)".as_ptr(),
-                26 /* UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE */ => return c"system / Map (UncachedExternalInternalizedOneByteString)".as_ptr(),
-                82 /* UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE */ => return c"system / Map (UncachedExternalTwoByteString)".as_ptr(),
-                90 /* UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE */ => return c"system / Map (UncachedExternalOneByteString)".as_ptr(),
-                114 /* SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE */ => return c"system / Map (SharedUncachedExternalTwoByteString)".as_ptr(),
-                122 /* SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE */ => return c"system / Map (SharedUncachedExternalOneByteString)".as_ptr(),
-                98 /* SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE */ => return c"system / Map (SharedExternalTwoByteString)".as_ptr(),
-                106 /* SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE */ => return c"system / Map (SharedExternalOneByteString)".as_ptr(),
-                66 /* EXTERNAL_TWO_BYTE_STRING_TYPE */ => return c"system / Map (ExternalTwoByteString)".as_ptr(),
-                74 /* EXTERNAL_ONE_BYTE_STRING_TYPE */ => return c"system / Map (ExternalOneByteString)".as_ptr(),
-                65 /* CONS_TWO_BYTE_STRING_TYPE */ => return c"system / Map (ConsTwoByteString)".as_ptr(),
-                73 /* CONS_ONE_BYTE_STRING_TYPE */ => return c"system / Map (ConsOneByteString)".as_ptr(),
-                67 /* SLICED_TWO_BYTE_STRING_TYPE */ => return c"system / Map (SlicedTwoByteString)".as_ptr(),
-                75 /* SLICED_ONE_BYTE_STRING_TYPE */ => return c"system / Map (SlicedOneByteString)".as_ptr(),
-                69 /* THIN_TWO_BYTE_STRING_TYPE */ => return c"system / Map (ThinTwoByteString)".as_ptr(),
-                77 /* THIN_ONE_BYTE_STRING_TYPE */ => return c"system / Map (ThinOneByteString)".as_ptr(),
+            match Map::instance_type(Cast_Map_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug()).op_arrow()) {
+                instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
+                    return c"system / Map (SharedSeqTwoByteString)".as_ptr();
+                }
+                instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
+                    return c"system / Map (SharedSeqOneByteString)".as_ptr();
+                }
+                instance_types::SEQ_TWO_BYTE_STRING_TYPE => return c"system / Map (SeqTwoByteString)".as_ptr(),
+                instance_types::SEQ_ONE_BYTE_STRING_TYPE => return c"system / Map (SeqOneByteString)".as_ptr(),
+                instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+                    return c"system / Map (InternalizedTwoByteString)".as_ptr();
+                }
+                instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+                    return c"system / Map (InternalizedOneByteString)".as_ptr();
+                }
+                instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+                    return c"system / Map (ExternalInternalizedTwoByteString)".as_ptr();
+                }
+                instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+                    return c"system / Map (ExternalInternalizedOneByteString)".as_ptr();
+                }
+                instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+                    return c"system / Map (UncachedExternalInternalizedTwoByteString)".as_ptr();
+                }
+                instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+                    return c"system / Map (UncachedExternalInternalizedOneByteString)".as_ptr();
+                }
+                instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+                    return c"system / Map (UncachedExternalTwoByteString)".as_ptr();
+                }
+                instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+                    return c"system / Map (UncachedExternalOneByteString)".as_ptr();
+                }
+                instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+                    return c"system / Map (SharedUncachedExternalTwoByteString)".as_ptr();
+                }
+                instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+                    return c"system / Map (SharedUncachedExternalOneByteString)".as_ptr();
+                }
+                instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+                    return c"system / Map (SharedExternalTwoByteString)".as_ptr();
+                }
+                instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+                    return c"system / Map (SharedExternalOneByteString)".as_ptr();
+                }
+                instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
+                    return c"system / Map (ExternalTwoByteString)".as_ptr();
+                }
+                instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
+                    return c"system / Map (ExternalOneByteString)".as_ptr();
+                }
+                instance_types::CONS_TWO_BYTE_STRING_TYPE => return c"system / Map (ConsTwoByteString)".as_ptr(),
+                instance_types::CONS_ONE_BYTE_STRING_TYPE => return c"system / Map (ConsOneByteString)".as_ptr(),
+                instance_types::SLICED_TWO_BYTE_STRING_TYPE => return c"system / Map (SlicedTwoByteString)".as_ptr(),
+                instance_types::SLICED_ONE_BYTE_STRING_TYPE => return c"system / Map (SlicedOneByteString)".as_ptr(),
+                instance_types::THIN_TWO_BYTE_STRING_TYPE => return c"system / Map (ThinTwoByteString)".as_ptr(),
+                instance_types::THIN_ONE_BYTE_STRING_TYPE => return c"system / Map (ThinOneByteString)".as_ptr(),
                 _ => return c"system / Map".as_ptr(),
             }
         }
@@ -1892,373 +1843,425 @@ impl V8HeapExplorer {
             return rt::EMPTY.as_ptr();
         }
         match type_ {
-            SYMBOL_TYPE => return c"system / Symbol".as_ptr(),
-            BIG_INT_BASE_TYPE => return c"system / BigIntBase".as_ptr(),
-            HEAP_NUMBER_TYPE => return c"system / HeapNumber".as_ptr(),
-            ODDBALL_TYPE => return c"system / Oddball".as_ptr(),
-            PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => return c"system / PromiseFulfillReactionJobTask".as_ptr(),
-            PROMISE_REJECT_REACTION_JOB_TASK_TYPE => return c"system / PromiseRejectReactionJobTask".as_ptr(),
-            ASYNC_RESUME_TASK_TYPE => return c"system / AsyncResumeTask".as_ptr(),
-            CALLABLE_TASK_TYPE => return c"system / CallableTask".as_ptr(),
-            CALLBACK_TASK_TYPE => return c"system / CallbackTask".as_ptr(),
-            PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => return c"system / PromiseResolveThenableJobTask".as_ptr(),
-            LOAD_HANDLER_TYPE => return c"system / LoadHandler".as_ptr(),
-            STORE_HANDLER_TYPE => return c"system / StoreHandler".as_ptr(),
-            ACCESS_CHECK_INFO_TYPE => return c"system / AccessCheckInfo".as_ptr(),
-            ACCESSOR_PAIR_TYPE => return c"system / AccessorPair".as_ptr(),
-            ALIASED_ARGUMENTS_ENTRY_TYPE => return c"system / AliasedArgumentsEntry".as_ptr(),
-            ARRAY_BOILERPLATE_DESCRIPTION_TYPE => return c"system / ArrayBoilerplateDescription".as_ptr(),
-            ASYNC_GENERATOR_REQUEST_TYPE => return c"system / AsyncGeneratorRequest".as_ptr(),
-            BREAK_POINT_TYPE => return c"system / BreakPoint".as_ptr(),
-            BREAK_POINT_INFO_TYPE => return c"system / BreakPointInfo".as_ptr(),
-            BYTECODE_WRAPPER_TYPE => return c"system / BytecodeWrapper".as_ptr(),
-            CALL_SITE_INFO_TYPE => return c"system / CallSiteInfo".as_ptr(),
-            CLASS_BOILERPLATE_TYPE => return c"system / ClassBoilerplate".as_ptr(),
-            CLASS_POSITIONS_TYPE => return c"system / ClassPositions".as_ptr(),
-            CODE_WRAPPER_TYPE => return c"system / CodeWrapper".as_ptr(),
-            DEBUG_SCRIPT_SCOPE_INFO_TYPE => return c"system / DebugScriptScopeInfo".as_ptr(),
-            ENUM_CACHE_TYPE => return c"system / EnumCache".as_ptr(),
-            ERROR_STACK_DATA_TYPE => return c"system / ErrorStackData".as_ptr(),
-            FEEDBACK_CELL_TYPE => return c"system / FeedbackCell".as_ptr(),
-            FOR_IN_ENUMERATOR_HOLDER_TYPE => return c"system / ForInEnumeratorHolder".as_ptr(),
-            FUNCTION_TEMPLATE_RARE_DATA_TYPE => return c"system / FunctionTemplateRareData".as_ptr(),
-            MODULE_REQUEST_TYPE => return c"system / ModuleRequest".as_ptr(),
-            PROMISE_CAPABILITY_TYPE => return c"system / PromiseCapability".as_ptr(),
-            PROMISE_REACTION_TYPE => return c"system / PromiseReaction".as_ptr(),
-            PROPERTY_DESCRIPTOR_OBJECT_TYPE => return c"system / PropertyDescriptorObject".as_ptr(),
-            PROTOTYPE_INFO_TYPE => return c"system / PrototypeInfo".as_ptr(),
-            PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => return c"system / PrototypeSharedClosureInfo".as_ptr(),
-            REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => return c"system / RegExpBoilerplateDescription".as_ptr(),
-            REG_EXP_DATA_WRAPPER_TYPE => return c"system / RegExpDataWrapper".as_ptr(),
-            SCRIPT_TYPE => return c"system / Script".as_ptr(),
-            SCRIPT_OR_MODULE_TYPE => return c"system / ScriptOrModule".as_ptr(),
-            SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => return c"system / SourceTextModuleInfoEntry".as_ptr(),
-            STACK_FRAME_INFO_TYPE => return c"system / StackFrameInfo".as_ptr(),
-            STACK_TRACE_INFO_TYPE => return c"system / StackTraceInfo".as_ptr(),
-            TEMPLATE_OBJECT_DESCRIPTION_TYPE => return c"system / TemplateObjectDescription".as_ptr(),
-            TUPLE2_TYPE => return c"system / Tuple2".as_ptr(),
-            WASM_EXCEPTION_TAG_TYPE => return c"system / WasmExceptionTag".as_ptr(),
-            UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
+            instance_types::SYMBOL_TYPE => return c"system / Symbol".as_ptr(),
+            instance_types::BIG_INT_BASE_TYPE => return c"system / BigIntBase".as_ptr(),
+            instance_types::HEAP_NUMBER_TYPE => return c"system / HeapNumber".as_ptr(),
+            instance_types::ODDBALL_TYPE => return c"system / Oddball".as_ptr(),
+            instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
+                return c"system / PromiseFulfillReactionJobTask".as_ptr();
+            }
+            instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
+                return c"system / PromiseRejectReactionJobTask".as_ptr();
+            }
+            instance_types::ASYNC_RESUME_TASK_TYPE => return c"system / AsyncResumeTask".as_ptr(),
+            instance_types::CALLABLE_TASK_TYPE => return c"system / CallableTask".as_ptr(),
+            instance_types::CALLBACK_TASK_TYPE => return c"system / CallbackTask".as_ptr(),
+            instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
+                return c"system / PromiseResolveThenableJobTask".as_ptr();
+            }
+            instance_types::LOAD_HANDLER_TYPE => return c"system / LoadHandler".as_ptr(),
+            instance_types::STORE_HANDLER_TYPE => return c"system / StoreHandler".as_ptr(),
+            instance_types::ACCESS_CHECK_INFO_TYPE => return c"system / AccessCheckInfo".as_ptr(),
+            instance_types::ACCESSOR_PAIR_TYPE => return c"system / AccessorPair".as_ptr(),
+            instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => return c"system / AliasedArgumentsEntry".as_ptr(),
+            instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
+                return c"system / ArrayBoilerplateDescription".as_ptr();
+            }
+            instance_types::ASYNC_GENERATOR_REQUEST_TYPE => return c"system / AsyncGeneratorRequest".as_ptr(),
+            instance_types::BREAK_POINT_TYPE => return c"system / BreakPoint".as_ptr(),
+            instance_types::BREAK_POINT_INFO_TYPE => return c"system / BreakPointInfo".as_ptr(),
+            instance_types::BYTECODE_WRAPPER_TYPE => return c"system / BytecodeWrapper".as_ptr(),
+            instance_types::CALL_SITE_INFO_TYPE => return c"system / CallSiteInfo".as_ptr(),
+            instance_types::CLASS_BOILERPLATE_TYPE => return c"system / ClassBoilerplate".as_ptr(),
+            instance_types::CLASS_POSITIONS_TYPE => return c"system / ClassPositions".as_ptr(),
+            instance_types::CODE_WRAPPER_TYPE => return c"system / CodeWrapper".as_ptr(),
+            instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => return c"system / DebugScriptScopeInfo".as_ptr(),
+            instance_types::ENUM_CACHE_TYPE => return c"system / EnumCache".as_ptr(),
+            instance_types::ERROR_STACK_DATA_TYPE => return c"system / ErrorStackData".as_ptr(),
+            instance_types::FEEDBACK_CELL_TYPE => return c"system / FeedbackCell".as_ptr(),
+            instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => return c"system / ForInEnumeratorHolder".as_ptr(),
+            instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => return c"system / FunctionTemplateRareData".as_ptr(),
+            instance_types::MODULE_REQUEST_TYPE => return c"system / ModuleRequest".as_ptr(),
+            instance_types::PROMISE_CAPABILITY_TYPE => return c"system / PromiseCapability".as_ptr(),
+            instance_types::PROMISE_REACTION_TYPE => return c"system / PromiseReaction".as_ptr(),
+            instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => return c"system / PropertyDescriptorObject".as_ptr(),
+            instance_types::PROTOTYPE_INFO_TYPE => return c"system / PrototypeInfo".as_ptr(),
+            instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
+                return c"system / PrototypeSharedClosureInfo".as_ptr();
+            }
+            instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
+                return c"system / RegExpBoilerplateDescription".as_ptr();
+            }
+            instance_types::REG_EXP_DATA_WRAPPER_TYPE => return c"system / RegExpDataWrapper".as_ptr(),
+            instance_types::SCRIPT_TYPE => return c"system / Script".as_ptr(),
+            instance_types::SCRIPT_OR_MODULE_TYPE => return c"system / ScriptOrModule".as_ptr(),
+            instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
+                return c"system / SourceTextModuleInfoEntry".as_ptr();
+            }
+            instance_types::STACK_FRAME_INFO_TYPE => return c"system / StackFrameInfo".as_ptr(),
+            instance_types::STACK_TRACE_INFO_TYPE => return c"system / StackTraceInfo".as_ptr(),
+            instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => return c"system / TemplateObjectDescription".as_ptr(),
+            instance_types::TUPLE2_TYPE => return c"system / Tuple2".as_ptr(),
+            instance_types::WASM_EXCEPTION_TAG_TYPE => return c"system / WasmExceptionTag".as_ptr(),
+            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
                 return c"system / UncompiledDataWithPreparseDataAndJob".as_ptr();
             }
-            UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
+            instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
                 return c"system / UncompiledDataWithoutPreparseDataWithJob".as_ptr();
             }
-            ATOM_REG_EXP_DATA_TYPE => return c"system / AtomRegExpData".as_ptr(),
-            IR_REG_EXP_DATA_TYPE => return c"system / IrRegExpData".as_ptr(),
-            WASM_CAPI_FUNCTION_DATA_TYPE => return c"system / WasmCapiFunctionData".as_ptr(),
-            WASM_EXPORTED_FUNCTION_DATA_TYPE => return c"system / WasmExportedFunctionData".as_ptr(),
-            BYTECODE_ARRAY_TYPE => return c"system / BytecodeArray".as_ptr(),
-            CODE_TYPE => return c"system / Code".as_ptr(),
-            DEBUG_INFO_TYPE => return c"system / DebugInfo".as_ptr(),
-            INTERPRETER_DATA_TYPE => return c"system / InterpreterData".as_ptr(),
-            WASM_DISPATCH_TABLE_TYPE => return c"system / WasmDispatchTable".as_ptr(),
-            WASM_INTERNAL_FUNCTION_TYPE => return c"system / WasmInternalFunction".as_ptr(),
-            WASM_SUSPENDER_OBJECT_TYPE => return c"system / WasmSuspenderObject".as_ptr(),
-            WASM_TRUSTED_INSTANCE_DATA_TYPE => return c"system / WasmTrustedInstanceData".as_ptr(),
-            PROTECTED_FIXED_ARRAY_TYPE => return c"system / ProtectedFixedArray".as_ptr(),
-            PROTECTED_WEAK_FIXED_ARRAY_TYPE => return c"system / ProtectedWeakFixedArray".as_ptr(),
-            TRUSTED_BYTE_ARRAY_TYPE => return c"system / TrustedByteArray".as_ptr(),
-            TRUSTED_FIXED_ARRAY_TYPE => return c"system / TrustedFixedArray".as_ptr(),
-            TRUSTED_WEAK_FIXED_ARRAY_TYPE => return c"system / TrustedWeakFixedArray".as_ptr(),
-            INSTRUCTION_STREAM_TYPE => return c"system / InstructionStream".as_ptr(),
-            SHARED_FUNCTION_INFO_WRAPPER_TYPE => return c"system / SharedFunctionInfoWrapper".as_ptr(),
-            TRUSTED_FOREIGN_TYPE => return c"system / TrustedForeign".as_ptr(),
-            WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => return c"system / WasmDispatchTableForImports".as_ptr(),
-            WASM_IMPORT_DATA_TYPE => return c"system / WasmImportData".as_ptr(),
-            WASM_CUSTOM_MAP_TYPE => return c"system / WasmCustomMap".as_ptr(),
-            FOREIGN_TYPE => return c"system / Foreign".as_ptr(),
-            EPHEMERON_HASH_TABLE_TYPE => return c"system / EphemeronHashTable".as_ptr(),
-            GLOBAL_DICTIONARY_TYPE => return c"system / GlobalDictionary".as_ptr(),
-            NAME_DICTIONARY_TYPE => return c"system / NameDictionary".as_ptr(),
-            NAME_TO_INDEX_HASH_TABLE_TYPE => return c"system / NameToIndexHashTable".as_ptr(),
-            NUMBER_DICTIONARY_TYPE => return c"system / NumberDictionary".as_ptr(),
-            REGISTERED_SYMBOL_TABLE_TYPE => return c"system / RegisteredSymbolTable".as_ptr(),
-            SIMPLE_NAME_DICTIONARY_TYPE => return c"system / SimpleNameDictionary".as_ptr(),
-            SIMPLE_NUMBER_DICTIONARY_TYPE => return c"system / SimpleNumberDictionary".as_ptr(),
-            ORDERED_HASH_MAP_TYPE => return c"system / OrderedHashMap".as_ptr(),
-            ORDERED_HASH_SET_TYPE => return c"system / OrderedHashSet".as_ptr(),
-            ORDERED_NAME_DICTIONARY_TYPE => return c"system / OrderedNameDictionary".as_ptr(),
-            TRANSITION_ARRAY_TYPE => return c"system / TransitionArray".as_ptr(),
-            BYTE_ARRAY_TYPE => return c"system / ByteArray".as_ptr(),
-            CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => return c"system / ClosureFeedbackCellArray".as_ptr(),
-            FIXED_DOUBLE_ARRAY_TYPE => return c"system / FixedDoubleArray".as_ptr(),
-            OBJECT_BOILERPLATE_DESCRIPTION_TYPE => return c"system / ObjectBoilerplateDescription".as_ptr(),
-            REG_EXP_MATCH_INFO_TYPE => return c"system / RegExpMatchInfo".as_ptr(),
-            SLOPPY_ARGUMENTS_ELEMENTS_TYPE => return c"system / SloppyArgumentsElements".as_ptr(),
-            WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => return c"system / WeakHomomorphicFixedArray".as_ptr(),
-            AWAIT_CONTEXT_TYPE => return c"system / AwaitContext".as_ptr(),
-            BLOCK_CONTEXT_TYPE => return c"system / BlockContext".as_ptr(),
-            CATCH_CONTEXT_TYPE => return c"system / CatchContext".as_ptr(),
-            DEBUG_EVALUATE_CONTEXT_TYPE => return c"system / DebugEvaluateContext".as_ptr(),
-            EVAL_CONTEXT_TYPE => return c"system / EvalContext".as_ptr(),
-            FUNCTION_CONTEXT_TYPE => return c"system / FunctionContext".as_ptr(),
-            MODULE_CONTEXT_TYPE => return c"system / ModuleContext".as_ptr(),
-            NATIVE_CONTEXT_TYPE => return c"system / NativeContext".as_ptr(),
-            SCRIPT_CONTEXT_TYPE => return c"system / ScriptContext".as_ptr(),
-            WITH_CONTEXT_TYPE => return c"system / WithContext".as_ptr(),
-            TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => return c"system / TurboshaftFloat64RangeType".as_ptr(),
-            TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => return c"system / TurboshaftFloat64SetType".as_ptr(),
-            TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => return c"system / TurboshaftWord32RangeType".as_ptr(),
-            TURBOSHAFT_WORD32_SET_TYPE_TYPE => return c"system / TurboshaftWord32SetType".as_ptr(),
-            TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => return c"system / TurboshaftWord64RangeType".as_ptr(),
-            TURBOSHAFT_WORD64_SET_TYPE_TYPE => return c"system / TurboshaftWord64SetType".as_ptr(),
-            TURBOFAN_BITSET_TYPE_TYPE => return c"system / TurbofanBitsetType".as_ptr(),
-            TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => return c"system / TurbofanHeapConstantType".as_ptr(),
-            TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => return c"system / TurbofanOtherNumberConstantType".as_ptr(),
-            TURBOFAN_RANGE_TYPE_TYPE => return c"system / TurbofanRangeType".as_ptr(),
-            TURBOFAN_UNION_TYPE_TYPE => return c"system / TurbofanUnionType".as_ptr(),
-            SMALL_ORDERED_HASH_MAP_TYPE => return c"system / SmallOrderedHashMap".as_ptr(),
-            SMALL_ORDERED_HASH_SET_TYPE => return c"system / SmallOrderedHashSet".as_ptr(),
-            SMALL_ORDERED_NAME_DICTIONARY_TYPE => return c"system / SmallOrderedNameDictionary".as_ptr(),
-            FUNCTION_TEMPLATE_INFO_TYPE => return c"system / FunctionTemplateInfo".as_ptr(),
-            OBJECT_TEMPLATE_INFO_TYPE => return c"system / ObjectTemplateInfo".as_ptr(),
-            DICTIONARY_TEMPLATE_INFO_TYPE => return c"system / DictionaryTemplateInfo".as_ptr(),
-            SOURCE_TEXT_MODULE_TYPE => return c"system / SourceTextModule".as_ptr(),
-            SYNTHETIC_MODULE_TYPE => return c"system / SyntheticModule".as_ptr(),
-            ACCESSOR_INFO_TYPE => return c"system / AccessorInfo".as_ptr(),
-            ALLOCATION_SITE_TYPE => return c"system / AllocationSite".as_ptr(),
-            ARRAY_LIST_TYPE => return c"system / ArrayList".as_ptr(),
-            CELL_TYPE => return c"system / Cell".as_ptr(),
-            CONTEXT_CELL_TYPE => return c"system / ContextCell".as_ptr(),
-            COVERAGE_INFO_TYPE => return c"system / CoverageInfo".as_ptr(),
-            CPP_GCMANAGED_BASE_TYPE => return c"system / CppGCManagedBase".as_ptr(),
-            CPP_HEAP_EXTERNAL_OBJECT_TYPE => return c"system / CppHeapExternalObject".as_ptr(),
-            DESCRIPTOR_ARRAY_TYPE => return c"system / DescriptorArray".as_ptr(),
-            DOUBLE_STRING_CACHE_TYPE => return c"system / DoubleStringCache".as_ptr(),
-            EMBEDDER_DATA_ARRAY_TYPE => return c"system / EmbedderDataArray".as_ptr(),
-            FEEDBACK_METADATA_TYPE => return c"system / FeedbackMetadata".as_ptr(),
-            FEEDBACK_VECTOR_TYPE => return c"system / FeedbackVector".as_ptr(),
-            FILLER_TYPE => return c"system / Filler".as_ptr(),
-            FREE_SPACE_TYPE => return c"system / FreeSpace".as_ptr(),
-            HASH_SEED_WRAPPER_TYPE => return c"system / HashSeedWrapper".as_ptr(),
-            HOLE_TYPE => return c"system / Hole".as_ptr(),
-            INTERCEPTOR_INFO_TYPE => return c"system / InterceptorInfo".as_ptr(),
-            MEGA_DOM_HANDLER_TYPE => return c"system / MegaDomHandler".as_ptr(),
-            ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => return c"system / OnHeapBasicBlockProfilerData".as_ptr(),
-            PREPARSE_DATA_TYPE => return c"system / PreparseData".as_ptr(),
-            PROPERTY_ARRAY_TYPE => return c"system / PropertyArray".as_ptr(),
-            PROPERTY_CELL_TYPE => return c"system / PropertyCell".as_ptr(),
-            SCOPE_INFO_TYPE => return c"system / ScopeInfo".as_ptr(),
-            SCRIPT_CONTEXT_TABLE_TYPE => return c"system / ScriptContextTable".as_ptr(),
-            SHARED_FUNCTION_INFO_TYPE => return c"system / SharedFunctionInfo".as_ptr(),
-            SORT_STATE_TYPE => return c"system / SortState".as_ptr(),
-            SWISS_NAME_DICTIONARY_TYPE => return c"system / SwissNameDictionary".as_ptr(),
-            UNINITIALIZED_HEAP_NUMBER_TYPE => return c"system / UninitializedHeapNumber".as_ptr(),
-            WASM_CONTINUATION_OBJECT_TYPE => return c"system / WasmContinuationObject".as_ptr(),
-            WASM_FAST_API_CALL_DATA_TYPE => return c"system / WasmFastApiCallData".as_ptr(),
-            WASM_FUNC_REF_TYPE => return c"system / WasmFuncRef".as_ptr(),
-            WASM_RESUME_DATA_TYPE => return c"system / WasmResumeData".as_ptr(),
-            WASM_STACK_OBJECT_TYPE => return c"system / WasmStackObject".as_ptr(),
-            WASM_STRING_VIEW_ITER_TYPE => return c"system / WasmStringViewIter".as_ptr(),
-            WASM_TYPE_INFO_TYPE => return c"system / WasmTypeInfo".as_ptr(),
-            WEAK_ARRAY_LIST_TYPE => return c"system / WeakArrayList".as_ptr(),
-            WEAK_CELL_TYPE => return c"system / WeakCell".as_ptr(),
-            WASM_ARRAY_TYPE => return c"system / WasmArray".as_ptr(),
-            WASM_STRUCT_TYPE => return c"system / WasmStruct".as_ptr(),
-            JS_PROXY_TYPE => return c"system / JSProxy".as_ptr(),
-            JS_DEFERRED_MODULE_NAMESPACE_TYPE => return c"system / JSDeferredModuleNamespace".as_ptr(),
-            JS_GLOBAL_OBJECT_TYPE => return c"system / JSGlobalObject".as_ptr(),
-            JS_GLOBAL_PROXY_TYPE => return c"system / JSGlobalProxy".as_ptr(),
-            JS_SPECIAL_API_OBJECT_TYPE => return c"system / JSSpecialApiObject".as_ptr(),
-            JS_PRIMITIVE_WRAPPER_TYPE => return c"system / JSPrimitiveWrapper".as_ptr(),
-            JS_LAST_DUMMY_API_OBJECT_TYPE => return c"system / JSLastDummyApiObject".as_ptr(),
-            JS_DATA_VIEW_TYPE => return c"system / JSDataView".as_ptr(),
-            JS_RAB_GSAB_DATA_VIEW_TYPE => return c"system / JSRabGsabDataView".as_ptr(),
-            JS_DETACHED_TYPED_ARRAY_TYPE => return c"system / JSDetachedTypedArray".as_ptr(),
-            JS_ARRAY_BUFFER_TYPE => return c"system / JSArrayBuffer".as_ptr(),
-            JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE => return c"system / JSFunctionWithoutPrototype".as_ptr(),
-            BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Bigint64TypedArrayConstructor".as_ptr(),
-            BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Biguint64TypedArrayConstructor".as_ptr(),
-            FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Float16TypedArrayConstructor".as_ptr(),
-            FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Float32TypedArrayConstructor".as_ptr(),
-            FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Float64TypedArrayConstructor".as_ptr(),
-            INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Int16TypedArrayConstructor".as_ptr(),
-            INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Int32TypedArrayConstructor".as_ptr(),
-            INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Int8TypedArrayConstructor".as_ptr(),
-            UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Uint16TypedArrayConstructor".as_ptr(),
-            UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Uint32TypedArrayConstructor".as_ptr(),
-            UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+            instance_types::ATOM_REG_EXP_DATA_TYPE => return c"system / AtomRegExpData".as_ptr(),
+            instance_types::IR_REG_EXP_DATA_TYPE => return c"system / IrRegExpData".as_ptr(),
+            instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => return c"system / WasmCapiFunctionData".as_ptr(),
+            instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => return c"system / WasmExportedFunctionData".as_ptr(),
+            instance_types::BYTECODE_ARRAY_TYPE => return c"system / BytecodeArray".as_ptr(),
+            instance_types::CODE_TYPE => return c"system / Code".as_ptr(),
+            instance_types::DEBUG_INFO_TYPE => return c"system / DebugInfo".as_ptr(),
+            instance_types::INTERPRETER_DATA_TYPE => return c"system / InterpreterData".as_ptr(),
+            instance_types::WASM_DISPATCH_TABLE_TYPE => return c"system / WasmDispatchTable".as_ptr(),
+            instance_types::WASM_INTERNAL_FUNCTION_TYPE => return c"system / WasmInternalFunction".as_ptr(),
+            instance_types::WASM_SUSPENDER_OBJECT_TYPE => return c"system / WasmSuspenderObject".as_ptr(),
+            instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => return c"system / WasmTrustedInstanceData".as_ptr(),
+            instance_types::PROTECTED_FIXED_ARRAY_TYPE => return c"system / ProtectedFixedArray".as_ptr(),
+            instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => return c"system / ProtectedWeakFixedArray".as_ptr(),
+            instance_types::TRUSTED_BYTE_ARRAY_TYPE => return c"system / TrustedByteArray".as_ptr(),
+            instance_types::TRUSTED_FIXED_ARRAY_TYPE => return c"system / TrustedFixedArray".as_ptr(),
+            instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => return c"system / TrustedWeakFixedArray".as_ptr(),
+            instance_types::INSTRUCTION_STREAM_TYPE => return c"system / InstructionStream".as_ptr(),
+            instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE => return c"system / SharedFunctionInfoWrapper".as_ptr(),
+            instance_types::TRUSTED_FOREIGN_TYPE => return c"system / TrustedForeign".as_ptr(),
+            instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => {
+                return c"system / WasmDispatchTableForImports".as_ptr();
+            }
+            instance_types::WASM_IMPORT_DATA_TYPE => return c"system / WasmImportData".as_ptr(),
+            instance_types::WASM_CUSTOM_MAP_TYPE => return c"system / WasmCustomMap".as_ptr(),
+            instance_types::FOREIGN_TYPE => return c"system / Foreign".as_ptr(),
+            instance_types::EPHEMERON_HASH_TABLE_TYPE => return c"system / EphemeronHashTable".as_ptr(),
+            instance_types::GLOBAL_DICTIONARY_TYPE => return c"system / GlobalDictionary".as_ptr(),
+            instance_types::NAME_DICTIONARY_TYPE => return c"system / NameDictionary".as_ptr(),
+            instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE => return c"system / NameToIndexHashTable".as_ptr(),
+            instance_types::NUMBER_DICTIONARY_TYPE => return c"system / NumberDictionary".as_ptr(),
+            instance_types::REGISTERED_SYMBOL_TABLE_TYPE => return c"system / RegisteredSymbolTable".as_ptr(),
+            instance_types::SIMPLE_NAME_DICTIONARY_TYPE => return c"system / SimpleNameDictionary".as_ptr(),
+            instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => return c"system / SimpleNumberDictionary".as_ptr(),
+            instance_types::ORDERED_HASH_MAP_TYPE => return c"system / OrderedHashMap".as_ptr(),
+            instance_types::ORDERED_HASH_SET_TYPE => return c"system / OrderedHashSet".as_ptr(),
+            instance_types::ORDERED_NAME_DICTIONARY_TYPE => return c"system / OrderedNameDictionary".as_ptr(),
+            instance_types::TRANSITION_ARRAY_TYPE => return c"system / TransitionArray".as_ptr(),
+            instance_types::BYTE_ARRAY_TYPE => return c"system / ByteArray".as_ptr(),
+            instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => return c"system / ClosureFeedbackCellArray".as_ptr(),
+            instance_types::FIXED_DOUBLE_ARRAY_TYPE => return c"system / FixedDoubleArray".as_ptr(),
+            instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
+                return c"system / ObjectBoilerplateDescription".as_ptr();
+            }
+            instance_types::REG_EXP_MATCH_INFO_TYPE => return c"system / RegExpMatchInfo".as_ptr(),
+            instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => return c"system / SloppyArgumentsElements".as_ptr(),
+            instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => return c"system / WeakHomomorphicFixedArray".as_ptr(),
+            instance_types::AWAIT_CONTEXT_TYPE => return c"system / AwaitContext".as_ptr(),
+            instance_types::BLOCK_CONTEXT_TYPE => return c"system / BlockContext".as_ptr(),
+            instance_types::CATCH_CONTEXT_TYPE => return c"system / CatchContext".as_ptr(),
+            instance_types::DEBUG_EVALUATE_CONTEXT_TYPE => return c"system / DebugEvaluateContext".as_ptr(),
+            instance_types::EVAL_CONTEXT_TYPE => return c"system / EvalContext".as_ptr(),
+            instance_types::FUNCTION_CONTEXT_TYPE => return c"system / FunctionContext".as_ptr(),
+            instance_types::MODULE_CONTEXT_TYPE => return c"system / ModuleContext".as_ptr(),
+            instance_types::NATIVE_CONTEXT_TYPE => return c"system / NativeContext".as_ptr(),
+            instance_types::SCRIPT_CONTEXT_TYPE => return c"system / ScriptContext".as_ptr(),
+            instance_types::WITH_CONTEXT_TYPE => return c"system / WithContext".as_ptr(),
+            instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
+                return c"system / TurboshaftFloat64RangeType".as_ptr();
+            }
+            instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => return c"system / TurboshaftFloat64SetType".as_ptr(),
+            instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => return c"system / TurboshaftWord32RangeType".as_ptr(),
+            instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => return c"system / TurboshaftWord32SetType".as_ptr(),
+            instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => return c"system / TurboshaftWord64RangeType".as_ptr(),
+            instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => return c"system / TurboshaftWord64SetType".as_ptr(),
+            instance_types::TURBOFAN_BITSET_TYPE_TYPE => return c"system / TurbofanBitsetType".as_ptr(),
+            instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => return c"system / TurbofanHeapConstantType".as_ptr(),
+            instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
+                return c"system / TurbofanOtherNumberConstantType".as_ptr();
+            }
+            instance_types::TURBOFAN_RANGE_TYPE_TYPE => return c"system / TurbofanRangeType".as_ptr(),
+            instance_types::TURBOFAN_UNION_TYPE_TYPE => return c"system / TurbofanUnionType".as_ptr(),
+            instance_types::SMALL_ORDERED_HASH_MAP_TYPE => return c"system / SmallOrderedHashMap".as_ptr(),
+            instance_types::SMALL_ORDERED_HASH_SET_TYPE => return c"system / SmallOrderedHashSet".as_ptr(),
+            instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
+                return c"system / SmallOrderedNameDictionary".as_ptr();
+            }
+            instance_types::FUNCTION_TEMPLATE_INFO_TYPE => return c"system / FunctionTemplateInfo".as_ptr(),
+            instance_types::OBJECT_TEMPLATE_INFO_TYPE => return c"system / ObjectTemplateInfo".as_ptr(),
+            instance_types::DICTIONARY_TEMPLATE_INFO_TYPE => return c"system / DictionaryTemplateInfo".as_ptr(),
+            instance_types::SOURCE_TEXT_MODULE_TYPE => return c"system / SourceTextModule".as_ptr(),
+            instance_types::SYNTHETIC_MODULE_TYPE => return c"system / SyntheticModule".as_ptr(),
+            instance_types::ACCESSOR_INFO_TYPE => return c"system / AccessorInfo".as_ptr(),
+            instance_types::ALLOCATION_SITE_TYPE => return c"system / AllocationSite".as_ptr(),
+            instance_types::ARRAY_LIST_TYPE => return c"system / ArrayList".as_ptr(),
+            instance_types::CELL_TYPE => return c"system / Cell".as_ptr(),
+            instance_types::CONTEXT_CELL_TYPE => return c"system / ContextCell".as_ptr(),
+            instance_types::COVERAGE_INFO_TYPE => return c"system / CoverageInfo".as_ptr(),
+            instance_types::CPP_GCMANAGED_BASE_TYPE => return c"system / CppGCManagedBase".as_ptr(),
+            instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE => return c"system / CppHeapExternalObject".as_ptr(),
+            instance_types::DESCRIPTOR_ARRAY_TYPE => return c"system / DescriptorArray".as_ptr(),
+            instance_types::DOUBLE_STRING_CACHE_TYPE => return c"system / DoubleStringCache".as_ptr(),
+            instance_types::EMBEDDER_DATA_ARRAY_TYPE => return c"system / EmbedderDataArray".as_ptr(),
+            instance_types::FEEDBACK_METADATA_TYPE => return c"system / FeedbackMetadata".as_ptr(),
+            instance_types::FEEDBACK_VECTOR_TYPE => return c"system / FeedbackVector".as_ptr(),
+            instance_types::FILLER_TYPE => return c"system / Filler".as_ptr(),
+            instance_types::FREE_SPACE_TYPE => return c"system / FreeSpace".as_ptr(),
+            instance_types::HASH_SEED_WRAPPER_TYPE => return c"system / HashSeedWrapper".as_ptr(),
+            instance_types::HOLE_TYPE => return c"system / Hole".as_ptr(),
+            instance_types::INTERCEPTOR_INFO_TYPE => return c"system / InterceptorInfo".as_ptr(),
+            instance_types::MEGA_DOM_HANDLER_TYPE => return c"system / MegaDomHandler".as_ptr(),
+            instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
+                return c"system / OnHeapBasicBlockProfilerData".as_ptr();
+            }
+            instance_types::PREPARSE_DATA_TYPE => return c"system / PreparseData".as_ptr(),
+            instance_types::PROPERTY_ARRAY_TYPE => return c"system / PropertyArray".as_ptr(),
+            instance_types::PROPERTY_CELL_TYPE => return c"system / PropertyCell".as_ptr(),
+            instance_types::SCOPE_INFO_TYPE => return c"system / ScopeInfo".as_ptr(),
+            instance_types::SCRIPT_CONTEXT_TABLE_TYPE => return c"system / ScriptContextTable".as_ptr(),
+            instance_types::SHARED_FUNCTION_INFO_TYPE => return c"system / SharedFunctionInfo".as_ptr(),
+            instance_types::SORT_STATE_TYPE => return c"system / SortState".as_ptr(),
+            instance_types::SWISS_NAME_DICTIONARY_TYPE => return c"system / SwissNameDictionary".as_ptr(),
+            instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => return c"system / UninitializedHeapNumber".as_ptr(),
+            instance_types::WASM_CONTINUATION_OBJECT_TYPE => return c"system / WasmContinuationObject".as_ptr(),
+            instance_types::WASM_FAST_API_CALL_DATA_TYPE => return c"system / WasmFastApiCallData".as_ptr(),
+            instance_types::WASM_FUNC_REF_TYPE => return c"system / WasmFuncRef".as_ptr(),
+            instance_types::WASM_RESUME_DATA_TYPE => return c"system / WasmResumeData".as_ptr(),
+            instance_types::WASM_STACK_OBJECT_TYPE => return c"system / WasmStackObject".as_ptr(),
+            instance_types::WASM_STRING_VIEW_ITER_TYPE => return c"system / WasmStringViewIter".as_ptr(),
+            instance_types::WASM_TYPE_INFO_TYPE => return c"system / WasmTypeInfo".as_ptr(),
+            instance_types::WEAK_ARRAY_LIST_TYPE => return c"system / WeakArrayList".as_ptr(),
+            instance_types::WEAK_CELL_TYPE => return c"system / WeakCell".as_ptr(),
+            instance_types::WASM_ARRAY_TYPE => return c"system / WasmArray".as_ptr(),
+            instance_types::WASM_STRUCT_TYPE => return c"system / WasmStruct".as_ptr(),
+            instance_types::JS_PROXY_TYPE => return c"system / JSProxy".as_ptr(),
+            instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE => return c"system / JSDeferredModuleNamespace".as_ptr(),
+            instance_types::JS_GLOBAL_OBJECT_TYPE => return c"system / JSGlobalObject".as_ptr(),
+            instance_types::JS_GLOBAL_PROXY_TYPE => return c"system / JSGlobalProxy".as_ptr(),
+            instance_types::JS_SPECIAL_API_OBJECT_TYPE => return c"system / JSSpecialApiObject".as_ptr(),
+            instance_types::JS_PRIMITIVE_WRAPPER_TYPE => return c"system / JSPrimitiveWrapper".as_ptr(),
+            instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE => return c"system / JSLastDummyApiObject".as_ptr(),
+            instance_types::JS_DATA_VIEW_TYPE => return c"system / JSDataView".as_ptr(),
+            instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => return c"system / JSRabGsabDataView".as_ptr(),
+            instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => return c"system / JSDetachedTypedArray".as_ptr(),
+            instance_types::JS_ARRAY_BUFFER_TYPE => return c"system / JSArrayBuffer".as_ptr(),
+            instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE => {
+                return c"system / JSFunctionWithoutPrototype".as_ptr();
+            }
+            instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Bigint64TypedArrayConstructor".as_ptr();
+            }
+            instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Biguint64TypedArrayConstructor".as_ptr();
+            }
+            instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Float16TypedArrayConstructor".as_ptr();
+            }
+            instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Float32TypedArrayConstructor".as_ptr();
+            }
+            instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Float64TypedArrayConstructor".as_ptr();
+            }
+            instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Int16TypedArrayConstructor".as_ptr();
+            }
+            instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Int32TypedArrayConstructor".as_ptr();
+            }
+            instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Int8TypedArrayConstructor".as_ptr(),
+            instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Uint16TypedArrayConstructor".as_ptr();
+            }
+            instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Uint32TypedArrayConstructor".as_ptr();
+            }
+            instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
                 return c"system / Uint8ClampedTypedArrayConstructor".as_ptr();
             }
-            UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => return c"system / Uint8TypedArrayConstructor".as_ptr(),
-            JS_ARRAY_CONSTRUCTOR_TYPE => return c"system / JSArrayConstructor".as_ptr(),
-            JS_PROMISE_CONSTRUCTOR_TYPE => return c"system / JSPromiseConstructor".as_ptr(),
-            JS_REG_EXP_CONSTRUCTOR_TYPE => return c"system / JSRegExpConstructor".as_ptr(),
-            JS_CLASS_CONSTRUCTOR_TYPE => return c"system / JSClassConstructor".as_ptr(),
-            JS_BOUND_FUNCTION_TYPE => return c"system / JSBoundFunction".as_ptr(),
-            JS_WRAPPED_FUNCTION_TYPE => return c"system / JSWrappedFunction".as_ptr(),
-            JS_ARRAY_ITERATOR_PROTOTYPE_TYPE => return c"system / JSArrayIteratorPrototype".as_ptr(),
-            JS_ITERATOR_PROTOTYPE_TYPE => return c"system / JSIteratorPrototype".as_ptr(),
-            JS_MAP_ITERATOR_PROTOTYPE_TYPE => return c"system / JSMapIteratorPrototype".as_ptr(),
-            JS_OBJECT_PROTOTYPE_TYPE => return c"system / JSObjectPrototype".as_ptr(),
-            JS_PROMISE_PROTOTYPE_TYPE => return c"system / JSPromisePrototype".as_ptr(),
-            JS_REG_EXP_PROTOTYPE_TYPE => return c"system / JSRegExpPrototype".as_ptr(),
-            JS_SET_ITERATOR_PROTOTYPE_TYPE => return c"system / JSSetIteratorPrototype".as_ptr(),
-            JS_SET_PROTOTYPE_TYPE => return c"system / JSSetPrototype".as_ptr(),
-            JS_STRING_ITERATOR_PROTOTYPE_TYPE => return c"system / JSStringIteratorPrototype".as_ptr(),
-            JS_TYPED_ARRAY_PROTOTYPE_TYPE => return c"system / JSTypedArrayPrototype".as_ptr(),
-            JS_ITERATOR_CONCAT_HELPER_TYPE => return c"system / JSIteratorConcatHelper".as_ptr(),
-            JS_ITERATOR_DROP_HELPER_TYPE => return c"system / JSIteratorDropHelper".as_ptr(),
-            JS_ITERATOR_FILTER_HELPER_TYPE => return c"system / JSIteratorFilterHelper".as_ptr(),
-            JS_ITERATOR_FLAT_MAP_HELPER_TYPE => return c"system / JSIteratorFlatMapHelper".as_ptr(),
-            JS_ITERATOR_MAP_HELPER_TYPE => return c"system / JSIteratorMapHelper".as_ptr(),
-            JS_ITERATOR_TAKE_HELPER_TYPE => return c"system / JSIteratorTakeHelper".as_ptr(),
-            JS_ITERATOR_ZIP_KEYED_HELPER_TYPE => return c"system / JSIteratorZipKeyedHelper".as_ptr(),
-            JS_MAP_KEY_ITERATOR_TYPE => return c"system / JSMapKeyIterator".as_ptr(),
-            JS_MAP_KEY_VALUE_ITERATOR_TYPE => return c"system / JSMapKeyValueIterator".as_ptr(),
-            JS_MAP_VALUE_ITERATOR_TYPE => return c"system / JSMapValueIterator".as_ptr(),
-            JS_SET_KEY_VALUE_ITERATOR_TYPE => return c"system / JSSetKeyValueIterator".as_ptr(),
-            JS_SET_VALUE_ITERATOR_TYPE => return c"system / JSSetValueIterator".as_ptr(),
-            JS_ASYNC_DISPOSABLE_STACK_TYPE => return c"system / JSAsyncDisposableStack".as_ptr(),
-            JS_SYNC_DISPOSABLE_STACK_TYPE => return c"system / JSSyncDisposableStack".as_ptr(),
-            JS_ASYNC_FUNCTION_OBJECT_TYPE => return c"system / JSAsyncFunctionObject".as_ptr(),
-            JS_ASYNC_GENERATOR_OBJECT_TYPE => return c"system / JSAsyncGeneratorObject".as_ptr(),
-            JS_MAP_TYPE => return c"system / JSMap".as_ptr(),
-            JS_SET_TYPE => return c"system / JSSet".as_ptr(),
-            JS_PROMISE_TYPE => return c"system / JSPromise".as_ptr(),
-            JS_WEAK_MAP_TYPE => return c"system / JSWeakMap".as_ptr(),
-            JS_WEAK_SET_TYPE => return c"system / JSWeakSet".as_ptr(),
-            JS_ARGUMENTS_OBJECT_TYPE => return c"system / JSArgumentsObject".as_ptr(),
-            JS_ARRAY_TYPE => return c"system / JSArray".as_ptr(),
-            JS_ARRAY_ITERATOR_TYPE => return c"system / JSArrayIterator".as_ptr(),
-            JS_ASYNC_FROM_SYNC_ITERATOR_TYPE => return c"system / JSAsyncFromSyncIterator".as_ptr(),
-            JS_COLLATOR_TYPE => return c"system / JSCollator".as_ptr(),
-            JS_CONTEXT_EXTENSION_OBJECT_TYPE => return c"system / JSContextExtensionObject".as_ptr(),
-            JS_DATE_TYPE => return c"system / JSDate".as_ptr(),
-            JS_DATE_TIME_FORMAT_TYPE => return c"system / JSDateTimeFormat".as_ptr(),
-            JS_DISPLAY_NAMES_TYPE => return c"system / JSDisplayNames".as_ptr(),
-            JS_DURATION_FORMAT_TYPE => return c"system / JSDurationFormat".as_ptr(),
-            JS_ERROR_TYPE => return c"system / JSError".as_ptr(),
-            JS_EXTERNAL_OBJECT_TYPE => return c"system / JSExternalObject".as_ptr(),
-            JS_FINALIZATION_REGISTRY_TYPE => return c"system / JSFinalizationRegistry".as_ptr(),
-            JS_LIST_FORMAT_TYPE => return c"system / JSListFormat".as_ptr(),
-            JS_LOCALE_TYPE => return c"system / JSLocale".as_ptr(),
-            JS_MESSAGE_OBJECT_TYPE => return c"system / JSMessageObject".as_ptr(),
-            JS_NUMBER_FORMAT_TYPE => return c"system / JSNumberFormat".as_ptr(),
-            JS_PLURAL_RULES_TYPE => return c"system / JSPluralRules".as_ptr(),
-            JS_RAW_JSON_TYPE => return c"system / JSRawJson".as_ptr(),
-            JS_REG_EXP_TYPE => return c"system / JSRegExp".as_ptr(),
-            JS_REG_EXP_STRING_ITERATOR_TYPE => return c"system / JSRegExpStringIterator".as_ptr(),
-            JS_RELATIVE_TIME_FORMAT_TYPE => return c"system / JSRelativeTimeFormat".as_ptr(),
-            JS_SEGMENT_ITERATOR_TYPE => return c"system / JSSegmentIterator".as_ptr(),
-            JS_SEGMENTER_TYPE => return c"system / JSSegmenter".as_ptr(),
-            JS_SEGMENTS_TYPE => return c"system / JSSegments".as_ptr(),
-            JS_SHADOW_REALM_TYPE => return c"system / JSShadowRealm".as_ptr(),
-            JS_STRING_ITERATOR_TYPE => return c"system / JSStringIterator".as_ptr(),
-            JS_TEMPORAL_DURATION_TYPE => return c"system / JSTemporalDuration".as_ptr(),
-            JS_TEMPORAL_INSTANT_TYPE => return c"system / JSTemporalInstant".as_ptr(),
-            JS_TEMPORAL_PLAIN_DATE_TYPE => return c"system / JSTemporalPlainDate".as_ptr(),
-            JS_TEMPORAL_PLAIN_DATE_TIME_TYPE => return c"system / JSTemporalPlainDateTime".as_ptr(),
-            JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE => return c"system / JSTemporalPlainMonthDay".as_ptr(),
-            JS_TEMPORAL_PLAIN_TIME_TYPE => return c"system / JSTemporalPlainTime".as_ptr(),
-            JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE => return c"system / JSTemporalPlainYearMonth".as_ptr(),
-            JS_TEMPORAL_ZONED_DATE_TIME_TYPE => return c"system / JSTemporalZonedDateTime".as_ptr(),
-            JS_V8_BREAK_ITERATOR_TYPE => return c"system / JSV8BreakIterator".as_ptr(),
-            JS_VALID_ITERATOR_WRAPPER_TYPE => return c"system / JSValidIteratorWrapper".as_ptr(),
-            JS_WEAK_REF_TYPE => return c"system / JSWeakRef".as_ptr(),
-            WASM_CUSTOM_MAP_WRAPPER_TYPE => return c"system / WasmCustomMapWrapper".as_ptr(),
-            WASM_EXCEPTION_PACKAGE_TYPE => return c"system / WasmExceptionPackage".as_ptr(),
-            WASM_GLOBAL_OBJECT_TYPE => return c"system / WasmGlobalObject".as_ptr(),
-            WASM_INSTANCE_OBJECT_TYPE => return c"system / WasmInstanceObject".as_ptr(),
-            WASM_MEMORY_OBJECT_TYPE => return c"system / WasmMemoryObject".as_ptr(),
-            WASM_MODULE_OBJECT_TYPE => return c"system / WasmModuleObject".as_ptr(),
-            WASM_SUSPENDING_OBJECT_TYPE => return c"system / WasmSuspendingObject".as_ptr(),
-            WASM_TABLE_OBJECT_TYPE => return c"system / WasmTableObject".as_ptr(),
-            WASM_TAG_OBJECT_TYPE => return c"system / WasmTagObject".as_ptr(),
-            WASM_VALUE_OBJECT_TYPE => return c"system / WasmValueObject".as_ptr(),
-            UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => return c"system / UncompiledDataWithPreparseData".as_ptr(),
-            UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
+            instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
+                return c"system / Uint8TypedArrayConstructor".as_ptr();
+            }
+            instance_types::JS_ARRAY_CONSTRUCTOR_TYPE => return c"system / JSArrayConstructor".as_ptr(),
+            instance_types::JS_PROMISE_CONSTRUCTOR_TYPE => return c"system / JSPromiseConstructor".as_ptr(),
+            instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE => return c"system / JSRegExpConstructor".as_ptr(),
+            instance_types::JS_CLASS_CONSTRUCTOR_TYPE => return c"system / JSClassConstructor".as_ptr(),
+            instance_types::JS_BOUND_FUNCTION_TYPE => return c"system / JSBoundFunction".as_ptr(),
+            instance_types::JS_WRAPPED_FUNCTION_TYPE => return c"system / JSWrappedFunction".as_ptr(),
+            instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE => return c"system / JSArrayIteratorPrototype".as_ptr(),
+            instance_types::JS_ITERATOR_PROTOTYPE_TYPE => return c"system / JSIteratorPrototype".as_ptr(),
+            instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE => return c"system / JSMapIteratorPrototype".as_ptr(),
+            instance_types::JS_OBJECT_PROTOTYPE_TYPE => return c"system / JSObjectPrototype".as_ptr(),
+            instance_types::JS_PROMISE_PROTOTYPE_TYPE => return c"system / JSPromisePrototype".as_ptr(),
+            instance_types::JS_REG_EXP_PROTOTYPE_TYPE => return c"system / JSRegExpPrototype".as_ptr(),
+            instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE => return c"system / JSSetIteratorPrototype".as_ptr(),
+            instance_types::JS_SET_PROTOTYPE_TYPE => return c"system / JSSetPrototype".as_ptr(),
+            instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE => return c"system / JSStringIteratorPrototype".as_ptr(),
+            instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE => return c"system / JSTypedArrayPrototype".as_ptr(),
+            instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE => return c"system / JSIteratorConcatHelper".as_ptr(),
+            instance_types::JS_ITERATOR_DROP_HELPER_TYPE => return c"system / JSIteratorDropHelper".as_ptr(),
+            instance_types::JS_ITERATOR_FILTER_HELPER_TYPE => return c"system / JSIteratorFilterHelper".as_ptr(),
+            instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE => return c"system / JSIteratorFlatMapHelper".as_ptr(),
+            instance_types::JS_ITERATOR_MAP_HELPER_TYPE => return c"system / JSIteratorMapHelper".as_ptr(),
+            instance_types::JS_ITERATOR_TAKE_HELPER_TYPE => return c"system / JSIteratorTakeHelper".as_ptr(),
+            instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE => return c"system / JSIteratorZipKeyedHelper".as_ptr(),
+            instance_types::JS_MAP_KEY_ITERATOR_TYPE => return c"system / JSMapKeyIterator".as_ptr(),
+            instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE => return c"system / JSMapKeyValueIterator".as_ptr(),
+            instance_types::JS_MAP_VALUE_ITERATOR_TYPE => return c"system / JSMapValueIterator".as_ptr(),
+            instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => return c"system / JSSetKeyValueIterator".as_ptr(),
+            instance_types::JS_SET_VALUE_ITERATOR_TYPE => return c"system / JSSetValueIterator".as_ptr(),
+            instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE => return c"system / JSAsyncDisposableStack".as_ptr(),
+            instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE => return c"system / JSSyncDisposableStack".as_ptr(),
+            instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE => return c"system / JSAsyncFunctionObject".as_ptr(),
+            instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE => return c"system / JSAsyncGeneratorObject".as_ptr(),
+            instance_types::JS_MAP_TYPE => return c"system / JSMap".as_ptr(),
+            instance_types::JS_SET_TYPE => return c"system / JSSet".as_ptr(),
+            instance_types::JS_PROMISE_TYPE => return c"system / JSPromise".as_ptr(),
+            instance_types::JS_WEAK_MAP_TYPE => return c"system / JSWeakMap".as_ptr(),
+            instance_types::JS_WEAK_SET_TYPE => return c"system / JSWeakSet".as_ptr(),
+            instance_types::JS_ARGUMENTS_OBJECT_TYPE => return c"system / JSArgumentsObject".as_ptr(),
+            instance_types::JS_ARRAY_TYPE => return c"system / JSArray".as_ptr(),
+            instance_types::JS_ARRAY_ITERATOR_TYPE => return c"system / JSArrayIterator".as_ptr(),
+            instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE => return c"system / JSAsyncFromSyncIterator".as_ptr(),
+            instance_types::JS_COLLATOR_TYPE => return c"system / JSCollator".as_ptr(),
+            instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE => return c"system / JSContextExtensionObject".as_ptr(),
+            instance_types::JS_DATE_TYPE => return c"system / JSDate".as_ptr(),
+            instance_types::JS_DATE_TIME_FORMAT_TYPE => return c"system / JSDateTimeFormat".as_ptr(),
+            instance_types::JS_DISPLAY_NAMES_TYPE => return c"system / JSDisplayNames".as_ptr(),
+            instance_types::JS_DURATION_FORMAT_TYPE => return c"system / JSDurationFormat".as_ptr(),
+            instance_types::JS_ERROR_TYPE => return c"system / JSError".as_ptr(),
+            instance_types::JS_EXTERNAL_OBJECT_TYPE => return c"system / JSExternalObject".as_ptr(),
+            instance_types::JS_FINALIZATION_REGISTRY_TYPE => return c"system / JSFinalizationRegistry".as_ptr(),
+            instance_types::JS_LIST_FORMAT_TYPE => return c"system / JSListFormat".as_ptr(),
+            instance_types::JS_LOCALE_TYPE => return c"system / JSLocale".as_ptr(),
+            instance_types::JS_MESSAGE_OBJECT_TYPE => return c"system / JSMessageObject".as_ptr(),
+            instance_types::JS_NUMBER_FORMAT_TYPE => return c"system / JSNumberFormat".as_ptr(),
+            instance_types::JS_PLURAL_RULES_TYPE => return c"system / JSPluralRules".as_ptr(),
+            instance_types::JS_RAW_JSON_TYPE => return c"system / JSRawJson".as_ptr(),
+            instance_types::JS_REG_EXP_TYPE => return c"system / JSRegExp".as_ptr(),
+            instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE => return c"system / JSRegExpStringIterator".as_ptr(),
+            instance_types::JS_RELATIVE_TIME_FORMAT_TYPE => return c"system / JSRelativeTimeFormat".as_ptr(),
+            instance_types::JS_SEGMENT_ITERATOR_TYPE => return c"system / JSSegmentIterator".as_ptr(),
+            instance_types::JS_SEGMENTER_TYPE => return c"system / JSSegmenter".as_ptr(),
+            instance_types::JS_SEGMENTS_TYPE => return c"system / JSSegments".as_ptr(),
+            instance_types::JS_SHADOW_REALM_TYPE => return c"system / JSShadowRealm".as_ptr(),
+            instance_types::JS_STRING_ITERATOR_TYPE => return c"system / JSStringIterator".as_ptr(),
+            instance_types::JS_TEMPORAL_DURATION_TYPE => return c"system / JSTemporalDuration".as_ptr(),
+            instance_types::JS_TEMPORAL_INSTANT_TYPE => return c"system / JSTemporalInstant".as_ptr(),
+            instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE => return c"system / JSTemporalPlainDate".as_ptr(),
+            instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE => return c"system / JSTemporalPlainDateTime".as_ptr(),
+            instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE => return c"system / JSTemporalPlainMonthDay".as_ptr(),
+            instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE => return c"system / JSTemporalPlainTime".as_ptr(),
+            instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE => return c"system / JSTemporalPlainYearMonth".as_ptr(),
+            instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE => return c"system / JSTemporalZonedDateTime".as_ptr(),
+            instance_types::JS_V8_BREAK_ITERATOR_TYPE => return c"system / JSV8BreakIterator".as_ptr(),
+            instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE => return c"system / JSValidIteratorWrapper".as_ptr(),
+            instance_types::JS_WEAK_REF_TYPE => return c"system / JSWeakRef".as_ptr(),
+            instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE => return c"system / WasmCustomMapWrapper".as_ptr(),
+            instance_types::WASM_EXCEPTION_PACKAGE_TYPE => return c"system / WasmExceptionPackage".as_ptr(),
+            instance_types::WASM_GLOBAL_OBJECT_TYPE => return c"system / WasmGlobalObject".as_ptr(),
+            instance_types::WASM_INSTANCE_OBJECT_TYPE => return c"system / WasmInstanceObject".as_ptr(),
+            instance_types::WASM_MEMORY_OBJECT_TYPE => return c"system / WasmMemoryObject".as_ptr(),
+            instance_types::WASM_MODULE_OBJECT_TYPE => return c"system / WasmModuleObject".as_ptr(),
+            instance_types::WASM_SUSPENDING_OBJECT_TYPE => return c"system / WasmSuspendingObject".as_ptr(),
+            instance_types::WASM_TABLE_OBJECT_TYPE => return c"system / WasmTableObject".as_ptr(),
+            instance_types::WASM_TAG_OBJECT_TYPE => return c"system / WasmTagObject".as_ptr(),
+            instance_types::WASM_VALUE_OBJECT_TYPE => return c"system / WasmValueObject".as_ptr(),
+            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
+                return c"system / UncompiledDataWithPreparseData".as_ptr();
+            }
+            instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
                 return c"system / UncompiledDataWithoutPreparseData".as_ptr();
             }
-            REG_EXP_DATA_TYPE => return c"system / RegExpData".as_ptr(),
-            WASM_FUNCTION_DATA_TYPE => return c"system / WasmFunctionData".as_ptr(),
-            MAP_TYPE => return c"system / Map".as_ptr(),
-            FIXED_ARRAY_TYPE => return c"system / FixedArray".as_ptr(),
-            HASH_TABLE_TYPE => return c"system / HashTable".as_ptr(),
-            WEAK_FIXED_ARRAY_TYPE => return c"system / WeakFixedArray".as_ptr(),
-            JS_OBJECT_TYPE => return c"system / JSObject".as_ptr(),
-            JS_MODULE_NAMESPACE_TYPE => return c"system / JSModuleNamespace".as_ptr(),
-            JS_API_OBJECT_TYPE => return c"system / JSApiObject".as_ptr(),
-            JS_TYPED_ARRAY_TYPE => return c"system / JSTypedArray".as_ptr(),
-            JS_FUNCTION_WITH_PROTOTYPE_TYPE => return c"system / JSFunctionWithPrototype".as_ptr(),
-            JS_ITERATOR_ZIP_HELPER_TYPE => return c"system / JSIteratorZipHelper".as_ptr(),
-            JS_DISPOSABLE_STACK_BASE_TYPE => return c"system / JSDisposableStackBase".as_ptr(),
-            JS_GENERATOR_OBJECT_TYPE => return c"system / JSGeneratorObject".as_ptr(),
-            JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE => return c"system / JSObjectWithEmbedderSlots".as_ptr(),
-            SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
+            instance_types::REG_EXP_DATA_TYPE => return c"system / RegExpData".as_ptr(),
+            instance_types::WASM_FUNCTION_DATA_TYPE => return c"system / WasmFunctionData".as_ptr(),
+            instance_types::MAP_TYPE => return c"system / Map".as_ptr(),
+            instance_types::FIXED_ARRAY_TYPE => return c"system / FixedArray".as_ptr(),
+            instance_types::HASH_TABLE_TYPE => return c"system / HashTable".as_ptr(),
+            instance_types::WEAK_FIXED_ARRAY_TYPE => return c"system / WeakFixedArray".as_ptr(),
+            instance_types::JS_OBJECT_TYPE => return c"system / JSObject".as_ptr(),
+            instance_types::JS_MODULE_NAMESPACE_TYPE => return c"system / JSModuleNamespace".as_ptr(),
+            instance_types::JS_API_OBJECT_TYPE => return c"system / JSApiObject".as_ptr(),
+            instance_types::JS_TYPED_ARRAY_TYPE => return c"system / JSTypedArray".as_ptr(),
+            instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE => return c"system / JSFunctionWithPrototype".as_ptr(),
+            instance_types::JS_ITERATOR_ZIP_HELPER_TYPE => return c"system / JSIteratorZipHelper".as_ptr(),
+            instance_types::JS_DISPOSABLE_STACK_BASE_TYPE => return c"system / JSDisposableStackBase".as_ptr(),
+            instance_types::JS_GENERATOR_OBJECT_TYPE => return c"system / JSGeneratorObject".as_ptr(),
+            instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE => {
+                return c"system / JSObjectWithEmbedderSlots".as_ptr();
+            }
+            instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
+            instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SEQ_TWO_BYTE_STRING_TYPE => {
+            instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SEQ_ONE_BYTE_STRING_TYPE => {
+            instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+            instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+            instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
+            instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
+            instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            CONS_TWO_BYTE_STRING_TYPE => {
+            instance_types::CONS_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            CONS_ONE_BYTE_STRING_TYPE => {
+            instance_types::CONS_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SLICED_TWO_BYTE_STRING_TYPE => {
+            instance_types::SLICED_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            SLICED_ONE_BYTE_STRING_TYPE => {
+            instance_types::SLICED_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            THIN_TWO_BYTE_STRING_TYPE => {
+            instance_types::THIN_TWO_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            THIN_ONE_BYTE_STRING_TYPE => {
+            instance_types::THIN_ONE_BYTE_STRING_TYPE => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
             }
-            WASM_NULL_TYPE => return c"system / WasmNull".as_ptr(),
+            instance_types::WASM_NULL_TYPE => return c"system / WasmNull".as_ptr(),
             _ => {}
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -5806,7 +5809,8 @@ impl V8HeapExplorer {
                 FeedbackVector::slots_start(feedback_vector.op_arrow()).base.op_add(i).op_deref();
             let mut entry_obj = Tagged_HeapObject::new();
             if maybe_entry.base.GetHeapObjectIfStrong(&raw mut entry_obj)
-                && (Map::instance_type(HeapObject::map(entry_obj.op_arrow()).op_arrow()) == WEAK_FIXED_ARRAY_TYPE
+                && (Map::instance_type(HeapObject::map(entry_obj.op_arrow()).op_arrow())
+                    == instance_types::WEAK_FIXED_ARRAY_TYPE
                     || IsFixedArrayExact_Tagged_HeapObject(entry_obj))
             {
                 Self::TagObject(
@@ -6226,28 +6230,45 @@ impl V8HeapExplorer {
                 CanonicalTypeNamesProvider::PrintFieldName(names, sb, WasmTypeInfo::type_index(info.op_arrow()), i);
                 op_shl(sb, 0);
                 let field_name = StringsStorage::GetCopy((*this).names_, StringBuilder::start(sb));
-                match CanonicalStructType::field(type_, i).base.kind() as i32 {
-                    6 /* kI8 */ | 7 /* kI16 */ | 1 /* kI32 */ | 2 /* kI64 */ | 8 /* kF16 */ | 3 /* kF32 */ | 4 /* kF64 */ | 5 /* kS128 */ => {
+                match CanonicalStructType::field(type_, i).base.kind() {
+                    kI8 | kI16 | kI32 | kI64 | kF16 | kF32 | kF64 | kS128 => {
                         let mut value_string = rt::room!(string);
                         WasmValue::to_string(&raw mut value_string, &WasmStruct::GetFieldValue(obj.op_arrow(), i));
                         let _value_string = rt::guard(&raw mut value_string);
-                        let value_name = StringsStorage::GetCopy((*this).names_, string::c_str(&raw const value_string));
+                        let value_name =
+                            StringsStorage::GetCopy((*this).names_, string::c_str(&raw const value_string));
                         let id = HeapObjectsMap::get_next_id((*this).heap_object_map_);
-                        let child_entry = HeapSnapshot::AddEntry((*this).snapshot_, HeapEntry::kString, value_name, id, 0, 0);
-                        HeapEntry::SetNamedReference(entry, HeapGraphEdge::kInternal, field_name, child_entry, (*this).generator_, HeapEntry::kVerify);
+                        let child_entry =
+                            HeapSnapshot::AddEntry((*this).snapshot_, HeapEntry::kString, value_name, id, 0, 0);
+                        HeapEntry::SetNamedReference(
+                            entry,
+                            HeapGraphEdge::kInternal,
+                            field_name,
+                            child_entry,
+                            (*this).generator_,
+                            HeapEntry::kVerify,
+                        );
                     }
-                    9 /* kRef */ | 10 /* kRefNull */ => {
+                    kRef | kRefNull => {
                         let field_offset = StructTypeBase::field_offset(type_ as *const StructTypeBase, i) as i32;
-                        let value: Tagged_Object = WasmStruct::RawField(obj.op_arrow(), field_offset).load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(isolate));
+                        let value: Tagged_Object = WasmStruct::RawField(obj.op_arrow(), field_offset)
+                            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(isolate));
                         // We could consider hiding {null} fields by default (like we do for
                         // arrays, see below), but for now we always include them, in the hope
                         // that they might help identify opportunities for struct size
                         // reductions.
                         let value_entry = Self::GetEntry(this, value);
-                        HeapEntry::SetNamedReference(entry, HeapGraphEdge::kProperty, field_name, value_entry, (*this).generator_, HeapEntry::kVerify);
+                        HeapEntry::SetNamedReference(
+                            entry,
+                            HeapGraphEdge::kProperty,
+                            field_name,
+                            value_entry,
+                            (*this).generator_,
+                            HeapEntry::kVerify,
+                        );
                         Self::MarkVisitedField(this, WasmStruct::kHeaderSize.wrapping_add(field_offset));
                     }
-                    0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ => {
+                    kVoid | kTop | kBottom => {
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     _ => {}
@@ -6275,28 +6296,45 @@ impl V8HeapExplorer {
                 CanonicalTypeNamesProvider::PrintFieldName(names, sb, WasmTypeInfo::type_index(info.op_arrow()), i);
                 op_shl(sb, 0);
                 let field_name = StringsStorage::GetCopy((*this).names_, StringBuilder::start(sb));
-                match CanonicalStructType::field(type_, i).base.kind() as i32 {
-                    6 /* kI8 */ | 7 /* kI16 */ | 1 /* kI32 */ | 2 /* kI64 */ | 8 /* kF16 */ | 3 /* kF32 */ | 4 /* kF64 */ | 5 /* kS128 */ => {
+                match CanonicalStructType::field(type_, i).base.kind() {
+                    kI8 | kI16 | kI32 | kI64 | kF16 | kF32 | kF64 | kS128 => {
                         let mut value_string = rt::room!(string);
                         WasmValue::to_string(&raw mut value_string, &WasmCustomMap::GetFieldValue(obj.op_arrow(), i));
                         let _value_string = rt::guard(&raw mut value_string);
-                        let value_name = StringsStorage::GetCopy((*this).names_, string::c_str(&raw const value_string));
+                        let value_name =
+                            StringsStorage::GetCopy((*this).names_, string::c_str(&raw const value_string));
                         let id = HeapObjectsMap::get_next_id((*this).heap_object_map_);
-                        let child_entry = HeapSnapshot::AddEntry((*this).snapshot_, HeapEntry::kString, value_name, id, 0, 0);
-                        HeapEntry::SetNamedReference(entry, HeapGraphEdge::kInternal, field_name, child_entry, (*this).generator_, HeapEntry::kVerify);
+                        let child_entry =
+                            HeapSnapshot::AddEntry((*this).snapshot_, HeapEntry::kString, value_name, id, 0, 0);
+                        HeapEntry::SetNamedReference(
+                            entry,
+                            HeapGraphEdge::kInternal,
+                            field_name,
+                            child_entry,
+                            (*this).generator_,
+                            HeapEntry::kVerify,
+                        );
                     }
-                    9 /* kRef */ | 10 /* kRefNull */ => {
+                    kRef | kRefNull => {
                         let field_offset = StructTypeBase::field_offset(type_ as *const StructTypeBase, i) as i32;
-                        let value: Tagged_Object = WasmCustomMap::RawField(obj.op_arrow(), field_offset).load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(isolate));
+                        let value: Tagged_Object = WasmCustomMap::RawField(obj.op_arrow(), field_offset)
+                            .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(isolate));
                         // We could consider hiding {null} fields by default (like we do for
                         // arrays, see below), but for now we always include them, in the hope
                         // that they might help identify opportunities for struct size
                         // reductions.
                         let value_entry = Self::GetEntry(this, value);
-                        HeapEntry::SetNamedReference(entry, HeapGraphEdge::kProperty, field_name, value_entry, (*this).generator_, HeapEntry::kVerify);
+                        HeapEntry::SetNamedReference(
+                            entry,
+                            HeapGraphEdge::kProperty,
+                            field_name,
+                            value_entry,
+                            (*this).generator_,
+                            HeapEntry::kVerify,
+                        );
                         Self::MarkVisitedField(this, WasmCustomMap::kHeaderSize.wrapping_add(field_offset));
                     }
-                    0 /* kVoid */ | 11 /* kTop */ | 12 /* kBottom */ => {
+                    kVoid | kTop | kBottom => {
                         rt::fatal!(V8_Fatal, c"unreachable code");
                     }
                     _ => {}

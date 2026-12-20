@@ -555,22 +555,38 @@ impl LiftoffAssembler {
 
     #[inline]
     pub unsafe fn LoadConstant(this: *mut Self, reg: LiftoffRegister, value: WasmValue) {
-        match WasmValue::type_(&raw const value).base.kind() as i32 {
-            1 /* kI32 */ => {
+        match WasmValue::type_(&raw const value).base.kind() {
+            kI32 => {
                 if WasmValue::to_i32(&raw const value) == 0 {
                     Assembler::xorl_Register_Register(this as *mut Assembler, reg.gp(), reg.gp());
                 } else {
-                    Assembler::movl_Register_Immediate(this as *mut Assembler, reg.gp(), Immediate::new(WasmValue::to_i32(&raw const value)));
+                    Assembler::movl_Register_Immediate(
+                        this as *mut Assembler,
+                        reg.gp(),
+                        Immediate::new(WasmValue::to_i32(&raw const value)),
+                    );
                 }
             }
-            2 /* kI64 */ => {
-                MacroAssembler::Move_Register_isize(this as *mut MacroAssembler, reg.gp(), WasmValue::to_i64(&raw const value));
+            kI64 => {
+                MacroAssembler::Move_Register_isize(
+                    this as *mut MacroAssembler,
+                    reg.gp(),
+                    WasmValue::to_i64(&raw const value),
+                );
             }
-            3 /* kF32 */ => {
-                MacroAssembler::Move_XMMRegister_u32(this as *mut MacroAssembler, reg.fp(), WasmValue::to_f32_boxed(&raw const value).get_bits());
+            kF32 => {
+                MacroAssembler::Move_XMMRegister_u32(
+                    this as *mut MacroAssembler,
+                    reg.fp(),
+                    WasmValue::to_f32_boxed(&raw const value).get_bits(),
+                );
             }
-            4 /* kF64 */ => {
-                MacroAssembler::Move_XMMRegister_usize(this as *mut MacroAssembler, reg.fp(), WasmValue::to_f64_boxed(&raw const value).get_bits());
+            kF64 => {
+                MacroAssembler::Move_XMMRegister_usize(
+                    this as *mut MacroAssembler,
+                    reg.fp(),
+                    WasmValue::to_f64_boxed(&raw const value).get_bits(),
+                );
             }
             _ => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -1734,21 +1750,37 @@ impl LiftoffAssembler {
     pub unsafe fn Spill_i32_WasmValue(this: *mut Self, offset: i32, value: WasmValue) {
         Self::RecordUsedSpillOffset(this, offset);
         let dst = GetStackSlot(offset);
-        match WasmValue::type_(&raw const value).base.kind() as i32 {
-            1 /* kI32 */ => {
-                Assembler::movl_Operand_Immediate(this as *mut Assembler, dst, Immediate::new(WasmValue::to_i32(&raw const value)));
+        match WasmValue::type_(&raw const value).base.kind() {
+            kI32 => {
+                Assembler::movl_Operand_Immediate(
+                    this as *mut Assembler,
+                    dst,
+                    Immediate::new(WasmValue::to_i32(&raw const value)),
+                );
             }
-            3 /* kF32 */ => {
-                Assembler::movl_Operand_Immediate(this as *mut Assembler, dst, Immediate::new(WasmValue::to_f32_boxed(&raw const value).get_bits() as i32));
+            kF32 => {
+                Assembler::movl_Operand_Immediate(
+                    this as *mut Assembler,
+                    dst,
+                    Immediate::new(WasmValue::to_f32_boxed(&raw const value).get_bits() as i32),
+                );
             }
-            2 /* kI64 */ | 4 /* kF64 */ => {
-                let val64 = if WasmValue::type_(&raw const value).base.kind() == kI64 { WasmValue::to_i64(&raw const value) as usize } else { WasmValue::to_f64_boxed(&raw const value).get_bits() } as isize;
+            kI64 | kF64 => {
+                let val64 = if WasmValue::type_(&raw const value).base.kind() == kI64 {
+                    WasmValue::to_i64(&raw const value) as usize
+                } else {
+                    WasmValue::to_f64_boxed(&raw const value).get_bits()
+                } as isize;
                 if is_int32(val64) {
                     // Sign extend low word.
                     Assembler::movq_Operand_Immediate(this as *mut Assembler, dst, Immediate::new(val64 as i32));
                 } else if is_uint32_isize(val64) {
                     // Zero extend low word.
-                    Assembler::movl_Register_Immediate(this as *mut Assembler, kScratchRegister, Immediate::new(val64 as i32));
+                    Assembler::movl_Register_Immediate(
+                        this as *mut Assembler,
+                        kScratchRegister,
+                        Immediate::new(val64 as i32),
+                    );
                     Assembler::movq_Operand_Register(this as *mut Assembler, dst, kScratchRegister);
                 } else {
                     Assembler::movq(this as *mut Assembler, kScratchRegister, val64);

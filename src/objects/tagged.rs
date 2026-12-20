@@ -14936,12 +14936,6 @@ pub struct Tagged_ReadOnly_ArgumentsMarker {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Tagged_eaed {
-    pub base: Tagged_ArrayBoilerplateDescription,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Tagged_ReadOnly_ArrayList {
     pub base: Tagged_ArrayList,
 }
@@ -14972,18 +14966,6 @@ pub struct Tagged_ReadOnly_Cell {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Tagged_ad52 {
-    pub base: Tagged_ClosureFeedbackCellArray,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Tagged_ReadOnly_ContextCell {
-    pub base: Tagged_ContextCell,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Tagged_ReadOnly_DescriptorArray {
     pub base: Tagged_DescriptorArray,
 }
@@ -15004,18 +14986,6 @@ pub struct Tagged_ReadOnly_ExceptionHole {
 #[derive(Clone, Copy)]
 pub struct Tagged_ReadOnly_False {
     pub base: Tagged_False,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Tagged_ReadOnly_FeedbackCell {
-    pub base: Tagged_FeedbackCell,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Tagged_ReadOnly_FeedbackMetadata {
-    pub base: Tagged_FeedbackMetadata,
 }
 
 #[repr(C)]
@@ -15080,12 +15050,6 @@ pub struct Tagged_ReadOnly_NumberDictionary {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Tagged_ba1b {
-    pub base: Tagged_ObjectBoilerplateDescription,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Tagged_ReadOnly_OptimizedOut {
     pub base: Tagged_OptimizedOut,
 }
@@ -15104,26 +15068,8 @@ pub struct Tagged_ReadOnly_OrderedHashSet {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Tagged_ReadOnly_OrderedNameDictionary {
-    pub base: Tagged_OrderedNameDictionary,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Tagged_ReadOnly_PromiseHole {
-    pub base: Tagged_PromiseHole,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Tagged_ReadOnly_PropertyArray {
     pub base: Tagged_PropertyArray,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Tagged_ReadOnly_PropertyCellHole {
-    pub base: Tagged_PropertyCellHole,
 }
 
 #[repr(C)]
@@ -15142,12 +15088,6 @@ pub struct Tagged_ReadOnly_ScopeInfo {
 #[derive(Clone, Copy)]
 pub struct Tagged_ReadOnly_SelfReferenceMarker {
     pub base: Tagged_SelfReferenceMarker,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct Tagged_ReadOnly_StaleRegister {
-    pub base: Tagged_StaleRegister,
 }
 
 #[repr(C)]
@@ -15200,12 +15140,6 @@ pub struct Tagged_ReadOnly_Undefined {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Tagged_ReadOnly_UninitializedHole {
-    pub base: Tagged_UninitializedHole,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
 pub struct Tagged_ReadOnly_WasmNull {
     pub base: Tagged_WasmNull,
 }
@@ -15240,11 +15174,6 @@ impl Tagged_ReadOnly_ArgumentsMarker {
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_ArgumentsMarker::new(ptr) } }
 }
 
-impl Tagged_eaed {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_ArrayBoilerplateDescription::new(ptr) } }
-}
-
 impl Tagged_ReadOnly_ArrayList {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_ArrayList::new(ptr) } }
@@ -15265,16 +15194,6 @@ impl Tagged_ReadOnly_Cell {
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_Cell::new(ptr) } }
 }
 
-impl Tagged_ad52 {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_ClosureFeedbackCellArray::new(ptr) } }
-}
-
-impl Tagged_ReadOnly_ContextCell {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_ContextCell::new(ptr) } }
-}
-
 impl Tagged_ReadOnly_DescriptorArray {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_DescriptorArray::new_usize(ptr) } }
@@ -15293,16 +15212,6 @@ impl Tagged_ReadOnly_ExceptionHole {
 impl Tagged_ReadOnly_False {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_False::new(ptr) } }
-}
-
-impl Tagged_ReadOnly_FeedbackCell {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_FeedbackCell::new(ptr) } }
-}
-
-impl Tagged_ReadOnly_FeedbackMetadata {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_FeedbackMetadata::new_usize(ptr) } }
 }
 
 impl Tagged_ReadOnly_FixedArray {
@@ -15355,11 +15264,6 @@ impl Tagged_ReadOnly_NumberDictionary {
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_NumberDictionary::new(ptr) } }
 }
 
-impl Tagged_ba1b {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_ObjectBoilerplateDescription::new(ptr) } }
-}
-
 impl Tagged_ReadOnly_OptimizedOut {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_OptimizedOut::new_usize(ptr) } }
@@ -15375,24 +15279,9 @@ impl Tagged_ReadOnly_OrderedHashSet {
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_OrderedHashSet::new(ptr) } }
 }
 
-impl Tagged_ReadOnly_OrderedNameDictionary {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_OrderedNameDictionary::new(ptr) } }
-}
-
-impl Tagged_ReadOnly_PromiseHole {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_PromiseHole::new(ptr) } }
-}
-
 impl Tagged_ReadOnly_PropertyArray {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_PropertyArray::new_usize(ptr) } }
-}
-
-impl Tagged_ReadOnly_PropertyCellHole {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_PropertyCellHole::new(ptr) } }
 }
 
 impl Tagged_ReadOnly_RegisteredSymbolTable {
@@ -15408,11 +15297,6 @@ impl Tagged_ReadOnly_ScopeInfo {
 impl Tagged_ReadOnly_SelfReferenceMarker {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_SelfReferenceMarker::new(ptr) } }
-}
-
-impl Tagged_ReadOnly_StaleRegister {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_StaleRegister::new(ptr) } }
 }
 
 impl Tagged_ReadOnly_String_ {
@@ -15453,11 +15337,6 @@ impl Tagged_ReadOnly_True {
 impl Tagged_ReadOnly_Undefined {
     #[inline(always)]
     pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_Undefined::new(ptr) } }
-}
-
-impl Tagged_ReadOnly_UninitializedHole {
-    #[inline(always)]
-    pub unsafe fn new(ptr: usize) -> Self { Self { base: Tagged_UninitializedHole::new(ptr) } }
 }
 
 impl Tagged_ReadOnly_WasmNull {

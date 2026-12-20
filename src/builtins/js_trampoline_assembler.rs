@@ -4,6 +4,7 @@
 //
 // From src/builtins/js-trampoline-assembler.cc, src/builtins/js-trampoline-assembler.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::source_location::source_location;
@@ -35,7 +36,6 @@ use crate::src::codegen::tnode::{
 };
 use crate::src::common::globals::goto_hint;
 use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssemblerLabel, CodeAssemblerState};
-use crate::src::objects::instance_type::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::runtime::runtime::Runtime;
 use rt::offset_of;
@@ -187,7 +187,7 @@ impl CompileLazyAssembler {
             TNode_IntegralT::new_BoolT(CodeStubAssembler::HasInstanceType(
                 &raw mut (*this).base.base,
                 feedback_cell_value,
-                CLOSURE_FEEDBACK_CELL_ARRAY_TYPE,
+                instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE,
             )),
             maybe_use_sfi_code,
             goto_hint::kNone,

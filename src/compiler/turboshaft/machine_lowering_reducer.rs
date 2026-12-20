@@ -4,6 +4,7 @@
 //
 // From src/compiler/turboshaft/machine-lowering-reducer-inl.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{Is64, SmiValuesAre32Bits};
 use crate::include::v8_source_location::SourceLocation;
@@ -160,7 +161,6 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::gen_::intl_wasm::static_roots::StaticReadOnlyRoot;
 use crate::src::handles::handles::{Handle_FeedbackCell, Handle_Map};
 use crate::src::handles::maybe_handles::MaybeHandle_Map;
 use crate::src::heap::factory::Factory;
@@ -177,13 +177,10 @@ use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Ob
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::hash_table::HashTable_NameDictionary_bcd9;
 use crate::src::objects::instance_type::{
-    FIRST_JS_ARRAY_BUFFER_VIEW_TYPE, FIRST_JS_FUNCTION_TYPE, FIRST_NONSTRING_TYPE, INTERNALIZED_ONE_BYTE_STRING_TYPE,
-    JS_PRIMITIVE_WRAPPER_TYPE, LAST_JS_ARRAY_BUFFER_VIEW_TYPE, LAST_JS_FUNCTION_TYPE, LAST_SPECIAL_RECEIVER_TYPE,
-    ODDBALL_TYPE, SEQ_ONE_BYTE_STRING_TYPE, kInternalizedTag, kIsNotInternalizedMask, kIsNotStringMask,
-    kNotInternalizedTag, kOneByteStringMapBit, kStringEncodingMask, kStringMapEncodingMask, kStringRepresentationMask,
-    kStringTag, kThinStringTag, kTwoByteStringMapBit, kTwoByteStringTag, kUniqueMapRangeOfStringType,
+    kInternalizedTag, kIsNotInternalizedMask, kIsNotStringMask, kNotInternalizedTag, kOneByteStringMapBit,
+    kStringEncodingMask, kStringMapEncodingMask, kStringRepresentationMask, kStringTag, kThinStringTag,
+    kTwoByteStringMapBit, kTwoByteStringTag, kUniqueMapRangeOfStringType,
 };
-use crate::src::objects::instance_type_checker::kNonJsReceiverMapLimit;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::intl_objects::Intl;
 use crate::src::objects::js_objects::JSObject;
@@ -3565,7 +3562,7 @@ impl MachineLoweringReducer_d739 {
                                         ),
                                     ),
                                 )),
-                                ConstOrV_Word32_u32::new(StaticReadOnlyRoot::kNullValue),
+                                ConstOrV_Word32_u32::new(crate::static_roots::NullValue),
                             ),
                             branch_hint::kNone,
                         ),
@@ -5030,7 +5027,7 @@ impl MachineLoweringReducer_d739 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(ODDBALL_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::ODDBALL_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -5419,7 +5416,7 @@ impl MachineLoweringReducer_d739 {
                                 V_HeapObject::new_Map(map),
                             )),
                         )),
-                        ConstOrV_Word32_u32::new(StaticReadOnlyRoot::kSymbolMap),
+                        ConstOrV_Word32_u32::new(crate::static_roots::SymbolMap),
                     )),
                 );
                 let mut parts_9 = AssemblerOpInterface_3260::ControlFlowHelper_Bind_Label_Word32(
@@ -5594,11 +5591,12 @@ impl MachineLoweringReducer_d739 {
                                     .base
                                     .base,
                                 ConstOrV_Word32_u32::new_Word32(instance_type),
-                                ConstOrV_Word32_u32::new(FIRST_JS_ARRAY_BUFFER_VIEW_TYPE as u32),
+                                ConstOrV_Word32_u32::new(instance_types::FIRST_JS_ARRAY_BUFFER_VIEW_TYPE as u32),
                             )),
                             ConstOrV_Word32_u32::new(
-                                (LAST_JS_ARRAY_BUFFER_VIEW_TYPE as i32 - FIRST_JS_ARRAY_BUFFER_VIEW_TYPE as i32 + 1)
-                                    as u32,
+                                (instance_types::LAST_JS_ARRAY_BUFFER_VIEW_TYPE as i32
+                                    - instance_types::FIRST_JS_ARRAY_BUFFER_VIEW_TYPE as i32
+                                    + 1) as u32,
                             ),
                         );
                     }
@@ -5892,7 +5890,7 @@ impl MachineLoweringReducer_d739 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(FIRST_NONSTRING_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::FIRST_NONSTRING_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -5941,7 +5939,7 @@ impl MachineLoweringReducer_d739 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(JS_PRIMITIVE_WRAPPER_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::JS_PRIMITIVE_WRAPPER_TYPE as u32),
                         ),
                         branch_hint::kNone,
                     ),
@@ -18922,7 +18920,7 @@ impl MachineLoweringReducer_d739 {
                         .base
                         .base
                         .base,
-                    StaticReadOnlyRoot::kTrueValue,
+                    crate::static_roots::TrueValue,
                 );
                 AssemblerOpInterface_3260::ControlFlowHelper_GotoIf_Label_Word32(
                     &raw mut (*Self::Asm(this))
@@ -19814,7 +19812,7 @@ impl MachineLoweringReducer_d739 {
                 .base
                 .base
                 .base,
-            ConstOrV_Word32_u32::new(kNonJsReceiverMapLimit),
+            ConstOrV_Word32_u32::new(crate::static_roots::NonJsReceiverMapLimit),
             ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface_3260::TruncateWordPtrToWord32(
                 &raw mut (*Self::Asm(this))
                     .base_GraphVisitor_cc5f
@@ -28689,7 +28687,7 @@ impl MachineLoweringReducer_d739 {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(instance_type),
-                    ConstOrV_Word32_u32::new(INTERNALIZED_ONE_BYTE_STRING_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE as u32),
                 ),
                 branch_hint::kNone,
             ),
@@ -28738,7 +28736,7 @@ impl MachineLoweringReducer_d739 {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(instance_type),
-                    ConstOrV_Word32_u32::new(SEQ_ONE_BYTE_STRING_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::SEQ_ONE_BYTE_STRING_TYPE as u32),
                 ),
                 branch_hint::kNone,
             ),
@@ -31161,7 +31159,7 @@ impl MachineLoweringReducer_d739 {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(left_instance_type),
-                    ConstOrV_Word32_u32::new(ODDBALL_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::ODDBALL_TYPE as u32),
                 ),
                 branch_hint::kNone,
             ),
@@ -31276,7 +31274,7 @@ impl MachineLoweringReducer_d739 {
                         .base
                         .base,
                     ConstOrV_Word32_u32::new_Word32(right_instance_type),
-                    ConstOrV_Word32_u32::new(ODDBALL_TYPE as u32),
+                    ConstOrV_Word32_u32::new(instance_types::ODDBALL_TYPE as u32),
                 ),
                 branch_hint::kNone,
             ),
@@ -37929,7 +37927,7 @@ impl MachineLoweringReducer_d739 {
                                 .base
                                 .base,
                             ConstOrV_Word32_u32::new_Word32(instance_type),
-                            ConstOrV_Word32_u32::new(LAST_SPECIAL_RECEIVER_TYPE as u32),
+                            ConstOrV_Word32_u32::new(instance_types::LAST_SPECIAL_RECEIVER_TYPE as u32),
                         ),
                         frame_state,
                         deoptimize_reason::kWrongMap,
@@ -41183,9 +41181,11 @@ impl MachineLoweringReducer_d739 {
                     .base
                     .base,
                 ConstOrV_Word32_u32::new_Word32(instance_type),
-                ConstOrV_Word32_u32::new(FIRST_JS_FUNCTION_TYPE as u32),
+                ConstOrV_Word32_u32::new(instance_types::FIRST_JS_FUNCTION_TYPE as u32),
             )),
-            ConstOrV_Word32_u32::new((LAST_JS_FUNCTION_TYPE as i32 - FIRST_JS_FUNCTION_TYPE as i32) as u32),
+            ConstOrV_Word32_u32::new(
+                (instance_types::LAST_JS_FUNCTION_TYPE as i32 - instance_types::FIRST_JS_FUNCTION_TYPE as i32) as u32,
+            ),
         );
         AssemblerOpInterface_3260::DeoptimizeIfNot_DeoptimizeReason(
             &raw mut (*Self::Asm(this))
@@ -47758,9 +47758,9 @@ impl MachineLoweringReducer_d739 {
                             .base
                             .base,
                         ConstOrV_Word32_u32::new_Word32(map_int32),
-                        ConstOrV_Word32_u32::new(StaticReadOnlyRoot::kBooleanMap),
+                        ConstOrV_Word32_u32::new(crate::static_roots::BooleanMap),
                     )),
-                    ConstOrV_Word32_u32::new(StaticReadOnlyRoot::kHeapNumberMap - StaticReadOnlyRoot::kBooleanMap),
+                    ConstOrV_Word32_u32::new(crate::static_roots::HeapNumberMap - crate::static_roots::BooleanMap),
                 );
                 AssemblerOpInterface_3260::DeoptimizeIfNot_DeoptimizeReason(
                     &raw mut (*Self::Asm(this))

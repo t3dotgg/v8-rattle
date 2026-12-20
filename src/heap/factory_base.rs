@@ -4,6 +4,7 @@
 //
 // From src/heap/factory-base-inl.h, src/heap/factory-base.cc, src/heap/factory-base.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_internal::kNullAddress;
@@ -191,11 +192,6 @@ use crate::src::objects::function_kind::FunctionKind;
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::{
     AllocationWitness, HeapObject, IsExposedTrustedObject, IsThinString_Tagged_HeapObject_AcquireLoadTag,
-};
-use crate::src::objects::instance_type::{
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE,
-    SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE, SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE, SHARED_SEQ_ONE_BYTE_STRING_TYPE,
-    SHARED_SEQ_TWO_BYTE_STRING_TYPE,
 };
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_regexp::RegExpDataWrapper;
@@ -22096,16 +22092,16 @@ impl FactoryBase_Factory {
         let instance_type = Map::instance_type(from_string_map.op_arrow());
         let mut map = MaybeDirectHandle_Map::new();
         match instance_type {
-            SEQ_TWO_BYTE_STRING_TYPE | SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
+            instance_types::SEQ_TWO_BYTE_STRING_TYPE | instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
                 map = MaybeDirectHandle_Map::new_Map(Self::internalized_two_byte_string_map(this));
             }
-            SEQ_ONE_BYTE_STRING_TYPE | SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
+            instance_types::SEQ_ONE_BYTE_STRING_TYPE | instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
                 map = MaybeDirectHandle_Map::new_Map(Self::internalized_one_byte_string_map(this));
             }
-            SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE | EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 map = MaybeDirectHandle_Map::new_Map(Self::external_internalized_two_byte_string_map(this));
             }
-            SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE | EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 map = MaybeDirectHandle_Map::new_Map(Self::external_internalized_one_byte_string_map(this));
             }
             _ => {}
@@ -22122,16 +22118,16 @@ impl FactoryBase_LocalFactory {
         let instance_type = Map::instance_type(from_string_map.op_arrow());
         let mut map = MaybeDirectHandle_Map::new();
         match instance_type {
-            SEQ_TWO_BYTE_STRING_TYPE | SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
+            instance_types::SEQ_TWO_BYTE_STRING_TYPE | instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
                 map = MaybeDirectHandle_Map::new_Map(Self::internalized_two_byte_string_map(this));
             }
-            SEQ_ONE_BYTE_STRING_TYPE | SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
+            instance_types::SEQ_ONE_BYTE_STRING_TYPE | instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
                 map = MaybeDirectHandle_Map::new_Map(Self::internalized_one_byte_string_map(this));
             }
-            SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE | EXTERNAL_TWO_BYTE_STRING_TYPE => {
+            instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
                 map = MaybeDirectHandle_Map::new_Map(Self::external_internalized_two_byte_string_map(this));
             }
-            SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE | EXTERNAL_ONE_BYTE_STRING_TYPE => {
+            instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
                 map = MaybeDirectHandle_Map::new_Map(Self::external_internalized_one_byte_string_map(this));
             }
             _ => {}

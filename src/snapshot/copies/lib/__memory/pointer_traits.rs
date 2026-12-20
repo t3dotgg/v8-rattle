@@ -11,14 +11,13 @@
 
 use crate::lib::__memory::pointer_traits::{pointer_traits___tree_node_base_void_ptr_ptr, pointer_traits_ee1e};
 use crate::lib::__tree::{__tree_end_node___tree_node_base_void_ptr_ptr, __tree_node_base_void_ptr};
-use crate::src::snapshot::copies::lib::__hash_table::__hash_node_base_9c0e;
 use crate::src::snapshot::copies::lib::__tree::__tree_node_8a31;
-use crate::src::snapshot::copies::lib::__utility::pair::{pair_const_RootIndex_string, pair_const_u32_list_RootIndex};
+use crate::src::snapshot::copies::lib::__utility::pair::pair_const_u32_list_RootIndex;
 use crate::src::snapshot::copies::lib::list::{__list_node_RootIndex_void_ptr, __list_node_base_RootIndex_void_ptr};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct pointer_traits_99fc {
+pub struct pointer_traits_27dd {
     pub _empty: u8,
 }
 
@@ -46,15 +45,9 @@ pub struct pointer_traits_dec0 {
     pub _empty: u8,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct pointer_traits_pair_const_RootIndex_string_ptr {
-    pub _empty: u8,
-}
-
-impl pointer_traits_99fc {
+impl pointer_traits_27dd {
     #[inline]
-    pub unsafe fn pointer_to(__r: *mut __hash_node_base_9c0e) -> *mut __hash_node_base_9c0e { __r }
+    pub unsafe fn pointer_to(__r: *const pair_const_u32_list_RootIndex) -> *const pair_const_u32_list_RootIndex { __r }
 }
 
 impl pointer_traits_abb5 {
@@ -79,11 +72,6 @@ impl pointer_traits_16f1 {
 impl pointer_traits_dec0 {
     #[inline]
     pub unsafe fn pointer_to(__r: *mut pair_const_u32_list_RootIndex) -> *mut pair_const_u32_list_RootIndex { __r }
-}
-
-impl pointer_traits_pair_const_RootIndex_string_ptr {
-    #[inline]
-    pub unsafe fn pointer_to(__r: *mut pair_const_RootIndex_string) -> *mut pair_const_RootIndex_string { __r }
 }
 
 // This function ensures safe conversions between fancy pointers at compile-time, where we avoid casts from/to

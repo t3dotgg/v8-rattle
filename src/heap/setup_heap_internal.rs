@@ -4,6 +4,7 @@
 //
 // From src/heap/setup-heap-internal.cc
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::kSmiMinValue;
 use crate::include::v8_message::ScriptOriginOptions;
@@ -59,6 +60,7 @@ use crate::src::heap::read_only_spaces::ReadOnlySpace;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
 use crate::src::numbers::conversions::IntToStringView;
 use crate::src::numbers::hash_seed::HashSeed;
+use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
 use crate::src::objects::casting::{
     Cast_4329, Cast_4524, Cast_AccessorInfo_Object_Tagged, Cast_ByteArray_HeapObject_Tagged, Cast_DescriptorArray_69b7,
@@ -94,47 +96,7 @@ use crate::src::objects::hash_table::{HashTable_NumberDictionary_b611, HashTable
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::hole::Hole;
-use crate::src::objects::instance_type::{
-    ACCESSOR_INFO_TYPE, ARRAY_LIST_TYPE, ATOM_REG_EXP_DATA_TYPE, BIGINT_TYPE, BYTECODE_ARRAY_TYPE, BYTE_ARRAY_TYPE,
-    CALL_SITE_INFO_TYPE, CELL_TYPE, CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, CODE_TYPE, CONS_ONE_BYTE_STRING_TYPE,
-    CONS_TWO_BYTE_STRING_TYPE, CONTEXT_CELL_TYPE, COVERAGE_INFO_TYPE, CPP_GCMANAGED_BASE_TYPE,
-    CPP_HEAP_EXTERNAL_OBJECT_TYPE, DEBUG_INFO_TYPE, DESCRIPTOR_ARRAY_TYPE, DICTIONARY_TEMPLATE_INFO_TYPE,
-    DOUBLE_STRING_CACHE_TYPE, EMBEDDER_DATA_ARRAY_TYPE, ENUM_CACHE_TYPE, EPHEMERON_HASH_TABLE_TYPE,
-    EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, FEEDBACK_CELL_TYPE, FEEDBACK_METADATA_TYPE,
-    FEEDBACK_VECTOR_TYPE, FILLER_TYPE, FIXED_ARRAY_TYPE, FIXED_DOUBLE_ARRAY_TYPE, FOREIGN_TYPE, FREE_SPACE_TYPE,
-    FUNCTION_TEMPLATE_INFO_TYPE, GLOBAL_DICTIONARY_TYPE, HASH_SEED_WRAPPER_TYPE, HASH_TABLE_TYPE, HEAP_NUMBER_TYPE,
-    HOLE_TYPE, INSTRUCTION_STREAM_TYPE, INTERCEPTOR_INFO_TYPE, INTERNALIZED_ONE_BYTE_STRING_TYPE,
-    INTERPRETER_DATA_TYPE, IR_REG_EXP_DATA_TYPE, InstanceType, JS_EXTERNAL_OBJECT_TYPE, JS_MESSAGE_OBJECT_TYPE,
-    MAP_TYPE, MEGA_DOM_HANDLER_TYPE, NAME_DICTIONARY_TYPE, NAME_TO_INDEX_HASH_TABLE_TYPE, NUMBER_DICTIONARY_TYPE,
-    OBJECT_BOILERPLATE_DESCRIPTION_TYPE, OBJECT_TEMPLATE_INFO_TYPE, ODDBALL_TYPE,
-    ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE, ORDERED_HASH_MAP_TYPE, ORDERED_HASH_SET_TYPE, ORDERED_NAME_DICTIONARY_TYPE,
-    PREPARSE_DATA_TYPE, PROPERTY_ARRAY_TYPE, PROPERTY_CELL_TYPE, PROTECTED_FIXED_ARRAY_TYPE,
-    PROTECTED_WEAK_FIXED_ARRAY_TYPE, REGISTERED_SYMBOL_TABLE_TYPE, REG_EXP_DATA_TYPE, REG_EXP_MATCH_INFO_TYPE,
-    SCOPE_INFO_TYPE, SCRIPT_CONTEXT_TABLE_TYPE, SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE,
-    SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE, SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE, SHARED_FUNCTION_INFO_TYPE,
-    SHARED_FUNCTION_INFO_WRAPPER_TYPE, SHARED_SEQ_ONE_BYTE_STRING_TYPE, SHARED_SEQ_TWO_BYTE_STRING_TYPE,
-    SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE, SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
-    SIMPLE_NAME_DICTIONARY_TYPE, SIMPLE_NUMBER_DICTIONARY_TYPE, SLICED_ONE_BYTE_STRING_TYPE,
-    SLICED_TWO_BYTE_STRING_TYPE, SLOPPY_ARGUMENTS_ELEMENTS_TYPE, SMALL_ORDERED_HASH_MAP_TYPE,
-    SMALL_ORDERED_HASH_SET_TYPE, SMALL_ORDERED_NAME_DICTIONARY_TYPE, SORT_STATE_TYPE, SOURCE_TEXT_MODULE_TYPE,
-    SWISS_NAME_DICTIONARY_TYPE, SYMBOL_TYPE, SYNTHETIC_MODULE_TYPE, THIN_ONE_BYTE_STRING_TYPE,
-    THIN_TWO_BYTE_STRING_TYPE, TRANSITION_ARRAY_TYPE, TRUSTED_BYTE_ARRAY_TYPE, TRUSTED_FIXED_ARRAY_TYPE,
-    TRUSTED_FOREIGN_TYPE, TRUSTED_WEAK_FIXED_ARRAY_TYPE, TURBOFAN_BITSET_TYPE_TYPE, TURBOFAN_HEAP_CONSTANT_TYPE_TYPE,
-    TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE, TURBOFAN_RANGE_TYPE_TYPE, TURBOFAN_UNION_TYPE_TYPE,
-    TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE, TURBOSHAFT_FLOAT64_SET_TYPE_TYPE, TURBOSHAFT_WORD32_RANGE_TYPE_TYPE,
-    TURBOSHAFT_WORD32_SET_TYPE_TYPE, TURBOSHAFT_WORD64_RANGE_TYPE_TYPE, TURBOSHAFT_WORD64_SET_TYPE_TYPE,
-    UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-    UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
-    UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE, UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE,
-    UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE, UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE,
-    UNINITIALIZED_HEAP_NUMBER_TYPE, WASM_CAPI_FUNCTION_DATA_TYPE, WASM_CONTINUATION_OBJECT_TYPE,
-    WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE, WASM_DISPATCH_TABLE_TYPE, WASM_EXPORTED_FUNCTION_DATA_TYPE,
-    WASM_FAST_API_CALL_DATA_TYPE, WASM_FUNC_REF_TYPE, WASM_IMPORT_DATA_TYPE, WASM_INTERNAL_FUNCTION_TYPE,
-    WASM_NULL_TYPE, WASM_RESUME_DATA_TYPE, WASM_STACK_OBJECT_TYPE, WASM_STRING_VIEW_ITER_TYPE,
-    WASM_SUSPENDER_OBJECT_TYPE, WASM_TRUSTED_INSTANCE_DATA_TYPE, WASM_TYPE_INFO_TYPE, WEAK_ARRAY_LIST_TYPE,
-    WEAK_CELL_TYPE, WEAK_FIXED_ARRAY_TYPE, WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE,
-};
+use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::js_objects::{JSExternalObject, JSMessageObject};
 use crate::src::objects::js_regexp::{AtomRegExpData, IrRegExpData, RegExpData};
 use crate::src::objects::js_weak_refs::WeakCell;
@@ -161,7 +123,10 @@ use crate::src::objects::shared_function_info::{
 use crate::src::objects::smi::Smi;
 use crate::src::objects::sort_state::SortState;
 use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::string::{SeqOneByteString, String_};
+use crate::src::objects::string::{
+    ConsString, ExternalOneByteString, ExternalTwoByteString, SeqOneByteString, SlicedString, String_, ThinString,
+    UncachedExternalString,
+};
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::synthetic_module::SyntheticModule;
 use crate::src::objects::tagged::{
@@ -229,7 +194,10 @@ pub static kImportantConstantStringTable_value: rt::Const<[ConstantStringInit; 8
         contents: string_view { __data_: c"prototype".as_ptr(), __size_: 9 },
         index: root_index::kprototype_string,
     },
-    ConstantStringInit { contents: string_view { __data_: c"name".as_ptr(), __size_: 4 }, index: 7 },
+    ConstantStringInit {
+        contents: string_view { __data_: c"name".as_ptr(), __size_: 4 },
+        index: root_index::kname_string,
+    },
     ConstantStringInit {
         contents: string_view { __data_: c"length".as_ptr(), __size_: 6 },
         index: root_index::klength_string,
@@ -447,7 +415,10 @@ pub static kNotImportantConstantStringTable_value: rt::Const<[ConstantStringInit
         contents: string_view { __data_: c"h12".as_ptr(), __size_: 3 },
         index: root_index::kh12_string,
     },
-    ConstantStringInit { contents: string_view { __data_: c"h23".as_ptr(), __size_: 3 }, index: 256 },
+    ConstantStringInit {
+        contents: string_view { __data_: c"h23".as_ptr(), __size_: 3 },
+        index: root_index::kh23_string,
+    },
     ConstantStringInit {
         contents: string_view { __data_: c"h24".as_ptr(), __size_: 3 },
         index: root_index::kh24_string,
@@ -821,7 +792,10 @@ pub static kNotImportantConstantStringTable_value: rt::Const<[ConstantStringInit
         contents: string_view { __data_: c"yearsDisplay".as_ptr(), __size_: 12 },
         index: root_index::kyearsDisplay_string,
     },
-    ConstantStringInit { contents: string_view { __data_: b"\0\0".as_ptr() as *const i8, __size_: 1 }, index: 351 },
+    ConstantStringInit {
+        contents: string_view { __data_: b"\0\0".as_ptr() as *const i8, __size_: 1 },
+        index: root_index::kascii_nul_string,
+    },
     ConstantStringInit {
         contents: string_view { __data_: c"\x01".as_ptr(), __size_: 1 },
         index: root_index::kascii_soh_string,
@@ -1670,7 +1644,10 @@ pub static kNotImportantConstantStringTable_value: rt::Const<[ConstantStringInit
         contents: string_view { __data_: c"\xfe".as_ptr(), __size_: 1 },
         index: root_index::klatin1_fe_string,
     },
-    ConstantStringInit { contents: string_view { __data_: c"\xff".as_ptr(), __size_: 1 }, index: 606 },
+    ConstantStringInit {
+        contents: string_view { __data_: c"\xff".as_ptr(), __size_: 1 },
+        index: root_index::klatin1_ff_string,
+    },
     ConstantStringInit {
         contents: string_view { __data_: c"add".as_ptr(), __size_: 3 },
         index: root_index::kadd_string,
@@ -2947,74 +2924,126 @@ pub static kStringTypeTable: rt::Const<initializer_list_StringTypeInit> =
     });
 
 pub static kStringTypeTable_value: rt::Const<[StringTypeInit; 24]> = rt::Const::new([
-    StringTypeInit { type_: SHARED_SEQ_TWO_BYTE_STRING_TYPE, size: 0, index: root_index::kSharedSeqTwoByteStringMap },
-    StringTypeInit { type_: SHARED_SEQ_ONE_BYTE_STRING_TYPE, size: 0, index: root_index::kSharedSeqOneByteStringMap },
-    StringTypeInit { type_: SEQ_TWO_BYTE_STRING_TYPE, size: 0, index: root_index::kSeqTwoByteStringMap },
-    StringTypeInit { type_: SEQ_ONE_BYTE_STRING_TYPE, size: 0, index: root_index::kSeqOneByteStringMap },
-    StringTypeInit { type_: 0, size: 0, index: root_index::kInternalizedTwoByteStringMap },
     StringTypeInit {
-        type_: INTERNALIZED_ONE_BYTE_STRING_TYPE,
-        size: 0,
+        type_: instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE,
+        size: kVariableSizeSentinel,
+        index: root_index::kSharedSeqTwoByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE,
+        size: kVariableSizeSentinel,
+        index: root_index::kSharedSeqOneByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::SEQ_TWO_BYTE_STRING_TYPE,
+        size: kVariableSizeSentinel,
+        index: root_index::kSeqTwoByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::SEQ_ONE_BYTE_STRING_TYPE,
+        size: kVariableSizeSentinel,
+        index: root_index::kSeqOneByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE,
+        size: kVariableSizeSentinel,
+        index: root_index::kInternalizedTwoByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE,
+        size: kVariableSizeSentinel,
         index: root_index::kInternalizedOneByteStringMap,
     },
     StringTypeInit {
-        type_: EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-        size: 20,
+        type_: instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
+        size: size_of::<ExternalTwoByteString>() as i32,
         index: root_index::kExternalInternalizedTwoByteStringMap,
     },
     StringTypeInit {
-        type_: EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE,
-        size: 20,
+        type_: instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE,
+        size: size_of::<ExternalOneByteString>() as i32,
         index: root_index::kExternalInternalizedOneByteStringMap,
     },
     StringTypeInit {
-        type_: UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
-        size: 16,
+        type_: instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
+        size: size_of::<UncachedExternalString>() as i32,
         index: root_index::kUncachedExternalInternalizedTwoByteStringMap,
     },
     StringTypeInit {
-        type_: UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE,
-        size: 16,
+        type_: instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE,
+        size: size_of::<UncachedExternalString>() as i32,
         index: root_index::kUncachedExternalInternalizedOneByteStringMap,
     },
     StringTypeInit {
-        type_: UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
-        size: 16,
+        type_: instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
+        size: size_of::<UncachedExternalString>() as i32,
         index: root_index::kUncachedExternalTwoByteStringMap,
     },
     StringTypeInit {
-        type_: UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-        size: 16,
+        type_: instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
+        size: size_of::<UncachedExternalString>() as i32,
         index: root_index::kUncachedExternalOneByteStringMap,
     },
     StringTypeInit {
-        type_: SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
-        size: 16,
+        type_: instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE,
+        size: size_of::<UncachedExternalString>() as i32,
         index: root_index::kSharedUncachedExternalTwoByteStringMap,
     },
     StringTypeInit {
-        type_: SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-        size: 16,
+        type_: instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE,
+        size: size_of::<UncachedExternalString>() as i32,
         index: root_index::kSharedUncachedExternalOneByteStringMap,
     },
     StringTypeInit {
-        type_: SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE,
-        size: 20,
+        type_: instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE,
+        size: size_of::<ExternalTwoByteString>() as i32,
         index: root_index::kSharedExternalTwoByteStringMap,
     },
     StringTypeInit {
-        type_: SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE,
-        size: 20,
+        type_: instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE,
+        size: size_of::<ExternalOneByteString>() as i32,
         index: root_index::kSharedExternalOneByteStringMap,
     },
-    StringTypeInit { type_: EXTERNAL_TWO_BYTE_STRING_TYPE, size: 20, index: root_index::kExternalTwoByteStringMap },
-    StringTypeInit { type_: EXTERNAL_ONE_BYTE_STRING_TYPE, size: 20, index: root_index::kExternalOneByteStringMap },
-    StringTypeInit { type_: CONS_TWO_BYTE_STRING_TYPE, size: 20, index: root_index::kConsTwoByteStringMap },
-    StringTypeInit { type_: CONS_ONE_BYTE_STRING_TYPE, size: 20, index: root_index::kConsOneByteStringMap },
-    StringTypeInit { type_: SLICED_TWO_BYTE_STRING_TYPE, size: 20, index: root_index::kSlicedTwoByteStringMap },
-    StringTypeInit { type_: SLICED_ONE_BYTE_STRING_TYPE, size: 20, index: root_index::kSlicedOneByteStringMap },
-    StringTypeInit { type_: THIN_TWO_BYTE_STRING_TYPE, size: 16, index: root_index::kThinTwoByteStringMap },
-    StringTypeInit { type_: THIN_ONE_BYTE_STRING_TYPE, size: 16, index: root_index::kThinOneByteStringMap },
+    StringTypeInit {
+        type_: instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE,
+        size: size_of::<ExternalTwoByteString>() as i32,
+        index: root_index::kExternalTwoByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE,
+        size: size_of::<ExternalOneByteString>() as i32,
+        index: root_index::kExternalOneByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::CONS_TWO_BYTE_STRING_TYPE,
+        size: size_of::<ConsString>() as i32,
+        index: root_index::kConsTwoByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::CONS_ONE_BYTE_STRING_TYPE,
+        size: size_of::<ConsString>() as i32,
+        index: root_index::kConsOneByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::SLICED_TWO_BYTE_STRING_TYPE,
+        size: size_of::<SlicedString>() as i32,
+        index: root_index::kSlicedTwoByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::SLICED_ONE_BYTE_STRING_TYPE,
+        size: size_of::<SlicedString>() as i32,
+        index: root_index::kSlicedOneByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::THIN_TWO_BYTE_STRING_TYPE,
+        size: size_of::<ThinString>() as i32,
+        index: root_index::kThinTwoByteStringMap,
+    },
+    StringTypeInit {
+        type_: instance_types::THIN_ONE_BYTE_STRING_TYPE,
+        size: size_of::<ThinString>() as i32,
+        index: root_index::kThinOneByteStringMap,
+    },
 ]);
 
 #[repr(C)]
@@ -3027,63 +3056,125 @@ pub struct StructInit {
 
 #[inline]
 pub unsafe fn is_important_struct(type_: InstanceType) -> bool {
-    type_ == ENUM_CACHE_TYPE || type_ == CALL_SITE_INFO_TYPE
+    type_ == instance_types::ENUM_CACHE_TYPE || type_ == instance_types::CALL_SITE_INFO_TYPE
 }
 
 pub static kStructTable: rt::Const<initializer_list_StructInit> =
     rt::Const::new(initializer_list_StructInit { __begin_: kStructTable_value.p() as *const StructInit, __size_: 49 });
 
 pub static kStructTable_value: rt::Const<[StructInit; 49]> = rt::Const::new([
-    StructInit { type_: 132, size: 24, index: root_index::kPromiseFulfillReactionJobTaskMap },
-    StructInit { type_: 133, size: 24, index: root_index::kPromiseRejectReactionJobTaskMap },
-    StructInit { type_: 134, size: 20, index: root_index::kAsyncResumeTaskMap },
-    StructInit { type_: 135, size: 16, index: root_index::kCallableTaskMap },
-    StructInit { type_: 136, size: 16, index: root_index::kCallbackTaskMap },
-    StructInit { type_: 137, size: 24, index: root_index::kPromiseResolveThenableJobTaskMap },
-    StructInit { type_: 140, size: 20, index: root_index::kAccessCheckInfoMap },
-    StructInit { type_: 141, size: 12, index: root_index::kAccessorPairMap },
-    StructInit { type_: 142, size: 8, index: root_index::kAliasedArgumentsEntryMap },
-    StructInit { type_: 143, size: 12, index: root_index::kArrayBoilerplateDescriptionMap },
-    StructInit { type_: 144, size: 20, index: root_index::kAsyncGeneratorRequestMap },
-    StructInit { type_: 145, size: 12, index: root_index::kBreakPointMap },
-    StructInit { type_: 146, size: 12, index: root_index::kBreakPointInfoMap },
-    StructInit { type_: 147, size: 8, index: root_index::kBytecodeWrapperMap },
-    StructInit { type_: 148, size: 24, index: root_index::kCallSiteInfoMap },
-    StructInit { type_: 149, size: 32, index: root_index::kClassBoilerplateMap },
-    StructInit { type_: 150, size: 12, index: root_index::kClassPositionsMap },
-    StructInit { type_: 151, size: 8, index: root_index::kCodeWrapperMap },
-    StructInit { type_: 152, size: 12, index: root_index::kDebugScriptScopeInfoMap },
-    StructInit { type_: 153, size: 12, index: root_index::kEnumCacheMap },
-    StructInit { type_: 154, size: 12, index: root_index::kErrorStackDataMap },
-    StructInit { type_: 156, size: 20, index: root_index::kForInEnumeratorHolderMap },
-    StructInit { type_: 157, size: 40, index: root_index::kFunctionTemplateRareDataMap },
-    StructInit { type_: 158, size: 16, index: root_index::kModuleRequestMap },
-    StructInit { type_: 159, size: 16, index: root_index::kPromiseCapabilityMap },
-    StructInit { type_: 160, size: 24, index: root_index::kPromiseReactionMap },
-    StructInit { type_: 161, size: 20, index: root_index::kPropertyDescriptorObjectMap },
-    StructInit { type_: 162, size: 40, index: root_index::kPrototypeInfoMap },
-    StructInit { type_: 163, size: 16, index: root_index::kPrototypeSharedClosureInfoMap },
-    StructInit { type_: 164, size: 12, index: root_index::kRegExpBoilerplateDescriptionMap },
-    StructInit { type_: 165, size: 8, index: root_index::kRegExpDataWrapperMap },
-    StructInit { type_: 166, size: 76, index: root_index::kScriptMap },
-    StructInit { type_: 167, size: 12, index: root_index::kScriptOrModuleMap },
-    StructInit { type_: 168, size: 32, index: root_index::kSourceTextModuleInfoEntryMap },
-    StructInit { type_: 169, size: 20, index: root_index::kStackFrameInfoMap },
-    StructInit { type_: 170, size: 12, index: root_index::kStackTraceInfoMap },
-    StructInit { type_: 171, size: 12, index: root_index::kTemplateObjectDescriptionMap },
-    StructInit { type_: 172, size: 12, index: root_index::kTuple2Map },
-    StructInit { type_: 173, size: 8, index: root_index::kWasmExceptionTagMap },
-    StructInit { type_: 257, size: 16, index: root_index::kAllocationSiteMap },
-    StructInit { type_: 138, size: 16, index: root_index::kLoadHandler1Map },
-    StructInit { type_: 138, size: 20, index: root_index::kLoadHandler2Map },
-    StructInit { type_: 138, size: 24, index: root_index::kLoadHandler3Map },
-    StructInit { type_: 138, size: 28, index: root_index::kLoadHandler4Map },
-    StructInit { type_: 138, size: 32, index: root_index::kLoadHandler5Map },
-    StructInit { type_: 139, size: 12, index: root_index::kStoreHandler0Map },
-    StructInit { type_: 139, size: 16, index: root_index::kStoreHandler1Map },
-    StructInit { type_: 139, size: 20, index: root_index::kStoreHandler2Map },
-    StructInit { type_: 139, size: 24, index: root_index::kStoreHandler3Map },
+    StructInit {
+        type_: instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE,
+        size: 24,
+        index: root_index::kPromiseFulfillReactionJobTaskMap,
+    },
+    StructInit {
+        type_: instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE,
+        size: 24,
+        index: root_index::kPromiseRejectReactionJobTaskMap,
+    },
+    StructInit { type_: instance_types::ASYNC_RESUME_TASK_TYPE, size: 20, index: root_index::kAsyncResumeTaskMap },
+    StructInit { type_: instance_types::CALLABLE_TASK_TYPE, size: 16, index: root_index::kCallableTaskMap },
+    StructInit { type_: instance_types::CALLBACK_TASK_TYPE, size: 16, index: root_index::kCallbackTaskMap },
+    StructInit {
+        type_: instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE,
+        size: 24,
+        index: root_index::kPromiseResolveThenableJobTaskMap,
+    },
+    StructInit { type_: instance_types::ACCESS_CHECK_INFO_TYPE, size: 20, index: root_index::kAccessCheckInfoMap },
+    StructInit { type_: instance_types::ACCESSOR_PAIR_TYPE, size: 12, index: root_index::kAccessorPairMap },
+    StructInit {
+        type_: instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE,
+        size: 8,
+        index: root_index::kAliasedArgumentsEntryMap,
+    },
+    StructInit {
+        type_: instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE,
+        size: 12,
+        index: root_index::kArrayBoilerplateDescriptionMap,
+    },
+    StructInit {
+        type_: instance_types::ASYNC_GENERATOR_REQUEST_TYPE,
+        size: 20,
+        index: root_index::kAsyncGeneratorRequestMap,
+    },
+    StructInit { type_: instance_types::BREAK_POINT_TYPE, size: 12, index: root_index::kBreakPointMap },
+    StructInit { type_: instance_types::BREAK_POINT_INFO_TYPE, size: 12, index: root_index::kBreakPointInfoMap },
+    StructInit { type_: instance_types::BYTECODE_WRAPPER_TYPE, size: 8, index: root_index::kBytecodeWrapperMap },
+    StructInit { type_: instance_types::CALL_SITE_INFO_TYPE, size: 24, index: root_index::kCallSiteInfoMap },
+    StructInit { type_: instance_types::CLASS_BOILERPLATE_TYPE, size: 32, index: root_index::kClassBoilerplateMap },
+    StructInit { type_: instance_types::CLASS_POSITIONS_TYPE, size: 12, index: root_index::kClassPositionsMap },
+    StructInit { type_: instance_types::CODE_WRAPPER_TYPE, size: 8, index: root_index::kCodeWrapperMap },
+    StructInit {
+        type_: instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE,
+        size: 12,
+        index: root_index::kDebugScriptScopeInfoMap,
+    },
+    StructInit { type_: instance_types::ENUM_CACHE_TYPE, size: 12, index: root_index::kEnumCacheMap },
+    StructInit { type_: instance_types::ERROR_STACK_DATA_TYPE, size: 12, index: root_index::kErrorStackDataMap },
+    StructInit {
+        type_: instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE,
+        size: 20,
+        index: root_index::kForInEnumeratorHolderMap,
+    },
+    StructInit {
+        type_: instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE,
+        size: 40,
+        index: root_index::kFunctionTemplateRareDataMap,
+    },
+    StructInit { type_: instance_types::MODULE_REQUEST_TYPE, size: 16, index: root_index::kModuleRequestMap },
+    StructInit { type_: instance_types::PROMISE_CAPABILITY_TYPE, size: 16, index: root_index::kPromiseCapabilityMap },
+    StructInit { type_: instance_types::PROMISE_REACTION_TYPE, size: 24, index: root_index::kPromiseReactionMap },
+    StructInit {
+        type_: instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE,
+        size: 20,
+        index: root_index::kPropertyDescriptorObjectMap,
+    },
+    StructInit { type_: instance_types::PROTOTYPE_INFO_TYPE, size: 40, index: root_index::kPrototypeInfoMap },
+    StructInit {
+        type_: instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE,
+        size: 16,
+        index: root_index::kPrototypeSharedClosureInfoMap,
+    },
+    StructInit {
+        type_: instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE,
+        size: 12,
+        index: root_index::kRegExpBoilerplateDescriptionMap,
+    },
+    StructInit { type_: instance_types::REG_EXP_DATA_WRAPPER_TYPE, size: 8, index: root_index::kRegExpDataWrapperMap },
+    StructInit { type_: instance_types::SCRIPT_TYPE, size: 76, index: root_index::kScriptMap },
+    StructInit { type_: instance_types::SCRIPT_OR_MODULE_TYPE, size: 12, index: root_index::kScriptOrModuleMap },
+    StructInit {
+        type_: instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE,
+        size: 32,
+        index: root_index::kSourceTextModuleInfoEntryMap,
+    },
+    StructInit { type_: instance_types::STACK_FRAME_INFO_TYPE, size: 20, index: root_index::kStackFrameInfoMap },
+    StructInit { type_: instance_types::STACK_TRACE_INFO_TYPE, size: 12, index: root_index::kStackTraceInfoMap },
+    StructInit {
+        type_: instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE,
+        size: 12,
+        index: root_index::kTemplateObjectDescriptionMap,
+    },
+    StructInit { type_: instance_types::TUPLE2_TYPE, size: 12, index: root_index::kTuple2Map },
+    StructInit { type_: instance_types::WASM_EXCEPTION_TAG_TYPE, size: 8, index: root_index::kWasmExceptionTagMap },
+    StructInit {
+        type_: instance_types::ALLOCATION_SITE_TYPE,
+        size: size_of::<AllocationSite>() as i32,
+        index: root_index::kAllocationSiteMap,
+    },
+    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 16, index: root_index::kLoadHandler1Map },
+    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 20, index: root_index::kLoadHandler2Map },
+    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 24, index: root_index::kLoadHandler3Map },
+    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 28, index: root_index::kLoadHandler4Map },
+    StructInit { type_: instance_types::LOAD_HANDLER_TYPE, size: 32, index: root_index::kLoadHandler5Map },
+    StructInit { type_: instance_types::STORE_HANDLER_TYPE, size: 12, index: root_index::kStoreHandler0Map },
+    StructInit { type_: instance_types::STORE_HANDLER_TYPE, size: 16, index: root_index::kStoreHandler1Map },
+    StructInit { type_: instance_types::STORE_HANDLER_TYPE, size: 20, index: root_index::kStoreHandler2Map },
+    StructInit { type_: instance_types::STORE_HANDLER_TYPE, size: 24, index: root_index::kStoreHandler3Map },
 ]);
+
+pub static SetupIsolateDelegate_write_static_roots: rt::Global<Option<unsafe fn(*mut Isolate)>> = rt::Global::new(None);
 
 impl SetupIsolateDelegate {
     pub unsafe fn SetupHeapInternal(isolate: *mut Isolate) -> bool {
@@ -3091,6 +3182,9 @@ impl SetupIsolateDelegate {
         if !ReadOnlyHeap::roots_init_complete(Isolate::read_only_heap(isolate)) {
             if !Heap::CreateReadOnlyHeapObjects(heap) {
                 return false;
+            }
+            if (*SetupIsolateDelegate_write_static_roots.p()).is_some() {
+                rt::known(*SetupIsolateDelegate_write_static_roots.p())(isolate);
             }
             Isolate::VerifyStaticRoots(isolate);
             ReadOnlyHeap::OnCreateRootsComplete(Isolate::read_only_heap(isolate), isolate);
@@ -3502,23 +3596,65 @@ impl Heap {
         let two_pointer_filler_map = UncheckedCast_Map_HeapObject_Tagged_HeapObject(obj);
         Self::set_two_pointer_filler_map(this, two_pointer_filler_map);
         // Then, initialise the initial maps.
-        InitializePartialMap(Self::isolate(this), meta_map, meta_map, MAP_TYPE, kVariableSizeSentinel);
-        InitializePartialMap(Self::isolate(this), undefined_map, meta_map, ODDBALL_TYPE, size_of::<Undefined>() as i32);
-        InitializePartialMap(Self::isolate(this), null_map, meta_map, ODDBALL_TYPE, size_of::<Null>() as i32);
-        InitializePartialMap(Self::isolate(this), boolean_map, meta_map, ODDBALL_TYPE, size_of::<Boolean>() as i32);
+        InitializePartialMap(Self::isolate(this), meta_map, meta_map, instance_types::MAP_TYPE, kVariableSizeSentinel);
+        InitializePartialMap(
+            Self::isolate(this),
+            undefined_map,
+            meta_map,
+            instance_types::ODDBALL_TYPE,
+            size_of::<Undefined>() as i32,
+        );
+        InitializePartialMap(
+            Self::isolate(this),
+            null_map,
+            meta_map,
+            instance_types::ODDBALL_TYPE,
+            size_of::<Null>() as i32,
+        );
+        InitializePartialMap(
+            Self::isolate(this),
+            boolean_map,
+            meta_map,
+            instance_types::ODDBALL_TYPE,
+            size_of::<Boolean>() as i32,
+        );
         Map::SetConstructorFunctionIndex(boolean_map.op_arrow(), Context::BOOLEAN_FUNCTION_INDEX as i32);
         InitializePartialMap(
             Self::isolate(this),
             heap_number_map,
             meta_map,
-            HEAP_NUMBER_TYPE,
+            instance_types::HEAP_NUMBER_TYPE,
             size_of::<HeapNumber>() as i32,
         );
         Map::SetConstructorFunctionIndex(heap_number_map.op_arrow(), Context::NUMBER_FUNCTION_INDEX as i32);
-        InitializePartialMap(Self::isolate(this), bigint_map, meta_map, BIGINT_TYPE, kVariableSizeSentinel);
-        InitializePartialMap(Self::isolate(this), free_space_map, meta_map, FREE_SPACE_TYPE, kVariableSizeSentinel);
-        InitializePartialMap(Self::isolate(this), one_pointer_filler_map, meta_map, FILLER_TYPE, kTaggedSize);
-        InitializePartialMap(Self::isolate(this), two_pointer_filler_map, meta_map, FILLER_TYPE, 2 * kTaggedSize);
+        InitializePartialMap(
+            Self::isolate(this),
+            bigint_map,
+            meta_map,
+            instance_types::BIGINT_TYPE,
+            kVariableSizeSentinel,
+        );
+        InitializePartialMap(
+            Self::isolate(this),
+            free_space_map,
+            meta_map,
+            instance_types::FREE_SPACE_TYPE,
+            kVariableSizeSentinel,
+        );
+        InitializePartialMap(
+            Self::isolate(this),
+            one_pointer_filler_map,
+            meta_map,
+            instance_types::FILLER_TYPE,
+            kTaggedSize,
+        );
+        InitializePartialMap(
+            Self::isolate(this),
+            two_pointer_filler_map,
+            meta_map,
+            instance_types::FILLER_TYPE,
+            2 * kTaggedSize,
+        );
         for entry in rt::each((*kStringTypeTable.p()).begin(), (*kStringTypeTable.p()).end()) {
             let mut map = UncheckedCast_Map_Object(roots.object_at((*entry).index));
             InitializePartialMap(Self::isolate(this), map, meta_map, (*entry).type_, (*entry).size);
@@ -3528,7 +3664,13 @@ impl Heap {
             // changing.
             Map::mark_unstable(map.op_arrow());
         }
-        InitializePartialMap(Self::isolate(this), symbol_map, meta_map, SYMBOL_TYPE, size_of::<Symbol>() as i32);
+        InitializePartialMap(
+            Self::isolate(this),
+            symbol_map,
+            meta_map,
+            instance_types::SYMBOL_TYPE,
+            size_of::<Symbol>() as i32,
+        );
         Map::SetConstructorFunctionIndex(symbol_map.op_arrow(), Context::SYMBOL_FUNCTION_INDEX as i32);
         // Finally, initialise the non-map objects using those maps.
         let witness = AllocationWitness::new(undefined_value.base, roots, allocation_type::kReadOnly);
@@ -3564,60 +3706,75 @@ impl Heap {
         String_::set_length(empty_string.op_arrow() as *mut String_, 0);
         Name::set_raw_hash_field(&raw mut (*empty_string.op_arrow()).base.base, Name::kEmptyHashField as u32);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map)
+        {
             return false;
         }
         Self::set_fixed_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, TRUSTED_FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::TRUSTED_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
+            .To_Map(&raw mut map)
+        {
             return false;
         }
         Self::set_trusted_fixed_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, PROTECTED_FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::PROTECTED_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
+            .To_Map(&raw mut map)
+        {
             return false;
         }
         Self::set_protected_fixed_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
+            .To_Map(&raw mut map)
+        {
             return false;
         }
         Self::set_weak_fixed_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
+        if !Self::AllocatePartialMap(this, instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To_Map(&raw mut map)
         {
             return false;
         }
         Self::set_weak_homomorphic_fixed_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, TRUSTED_WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
+            .To_Map(&raw mut map)
+        {
             return false;
         }
         Self::set_trusted_weak_fixed_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, PROTECTED_WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map)
+        if !Self::AllocatePartialMap(this, instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
+            .To_Map(&raw mut map)
         {
             return false;
         }
         Self::set_protected_weak_fixed_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, WEAK_ARRAY_LIST_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::WEAK_ARRAY_LIST_TYPE, kVariableSizeSentinel)
+            .To_Map(&raw mut map)
+        {
             return false;
         }
         Self::set_weak_array_list_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::FIXED_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map)
+        {
             return false;
         }
         Self::set_fixed_cow_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, DESCRIPTOR_ARRAY_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::DESCRIPTOR_ARRAY_TYPE, kVariableSizeSentinel)
+            .To_Map(&raw mut map)
+        {
             return false;
         }
         Self::set_descriptor_array_map(this, map);
         let mut map = Tagged_Map::new();
-        if !Self::AllocatePartialMap(this, HOLE_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
+        if !Self::AllocatePartialMap(this, instance_types::HOLE_TYPE, kVariableSizeSentinel).To_Map(&raw mut map) {
             return false;
         }
         Self::set_hole_map(this, map);
@@ -3795,7 +3952,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SCOPE_INFO_TYPE,
+            instance_types::SCOPE_INFO_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3809,7 +3966,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FIXED_ARRAY_TYPE,
+            instance_types::FIXED_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3823,7 +3980,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            CLOSURE_FEEDBACK_CELL_ARRAY_TYPE,
+            instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3837,7 +3994,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FEEDBACK_VECTOR_TYPE,
+            instance_types::FEEDBACK_VECTOR_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3851,7 +4008,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FOREIGN_TYPE,
+            instance_types::FOREIGN_TYPE,
             size_of::<Foreign>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3865,7 +4022,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TRUSTED_FOREIGN_TYPE,
+            instance_types::TRUSTED_FOREIGN_TYPE,
             size_of::<TrustedForeign>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3879,7 +4036,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            HASH_SEED_WRAPPER_TYPE,
+            instance_types::HASH_SEED_WRAPPER_TYPE,
             size_of::<HashSeedWrapper>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3893,7 +4050,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            MEGA_DOM_HANDLER_TYPE,
+            instance_types::MEGA_DOM_HANDLER_TYPE,
             size_of::<MegaDomHandler>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3907,7 +4064,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FIXED_DOUBLE_ARRAY_TYPE,
+            instance_types::FIXED_DOUBLE_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3922,7 +4079,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FEEDBACK_METADATA_TYPE,
+            instance_types::FEEDBACK_METADATA_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3936,7 +4093,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            BYTE_ARRAY_TYPE,
+            instance_types::BYTE_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3950,7 +4107,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TRUSTED_BYTE_ARRAY_TYPE,
+            instance_types::TRUSTED_BYTE_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3964,7 +4121,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            BYTECODE_ARRAY_TYPE,
+            instance_types::BYTECODE_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3978,7 +4135,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            PROPERTY_ARRAY_TYPE,
+            instance_types::PROPERTY_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -3992,7 +4149,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SMALL_ORDERED_HASH_MAP_TYPE,
+            instance_types::SMALL_ORDERED_HASH_MAP_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4006,7 +4163,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SMALL_ORDERED_HASH_SET_TYPE,
+            instance_types::SMALL_ORDERED_HASH_SET_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4020,7 +4177,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SMALL_ORDERED_NAME_DICTIONARY_TYPE,
+            instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4034,7 +4191,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            INSTRUCTION_STREAM_TYPE,
+            instance_types::INSTRUCTION_STREAM_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4048,7 +4205,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            CELL_TYPE,
+            instance_types::CELL_TYPE,
             size_of::<Cell>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4077,7 +4234,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            PROPERTY_CELL_TYPE,
+            instance_types::PROPERTY_CELL_TYPE,
             size_of::<PropertyCell>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4091,7 +4248,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            CONTEXT_CELL_TYPE,
+            instance_types::CONTEXT_CELL_TYPE,
             size_of::<ContextCell>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4105,7 +4262,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FEEDBACK_CELL_TYPE,
+            instance_types::FEEDBACK_CELL_TYPE,
             size_of::<FeedbackCell>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4120,7 +4277,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FEEDBACK_CELL_TYPE,
+            instance_types::FEEDBACK_CELL_TYPE,
             size_of::<FeedbackCell>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4135,7 +4292,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FEEDBACK_CELL_TYPE,
+            instance_types::FEEDBACK_CELL_TYPE,
             size_of::<FeedbackCell>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4149,7 +4306,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TRANSITION_ARRAY_TYPE,
+            instance_types::TRANSITION_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4163,7 +4320,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            HASH_TABLE_TYPE,
+            instance_types::HASH_TABLE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4177,7 +4334,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            ORDERED_NAME_DICTIONARY_TYPE,
+            instance_types::ORDERED_NAME_DICTIONARY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4191,7 +4348,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            NAME_DICTIONARY_TYPE,
+            instance_types::NAME_DICTIONARY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4205,7 +4362,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SWISS_NAME_DICTIONARY_TYPE,
+            instance_types::SWISS_NAME_DICTIONARY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4219,7 +4376,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            GLOBAL_DICTIONARY_TYPE,
+            instance_types::GLOBAL_DICTIONARY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4233,7 +4390,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            NUMBER_DICTIONARY_TYPE,
+            instance_types::NUMBER_DICTIONARY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4247,7 +4404,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            REGISTERED_SYMBOL_TABLE_TYPE,
+            instance_types::REGISTERED_SYMBOL_TABLE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4261,7 +4418,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            ARRAY_LIST_TYPE,
+            instance_types::ARRAY_LIST_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4275,7 +4432,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            ACCESSOR_INFO_TYPE,
+            instance_types::ACCESSOR_INFO_TYPE,
             AccessorInfo::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4289,7 +4446,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            INTERCEPTOR_INFO_TYPE,
+            instance_types::INTERCEPTOR_INFO_TYPE,
             InterceptorInfo::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4303,7 +4460,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            PREPARSE_DATA_TYPE,
+            instance_types::PREPARSE_DATA_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4317,7 +4474,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SHARED_FUNCTION_INFO_TYPE,
+            instance_types::SHARED_FUNCTION_INFO_TYPE,
             SharedFunctionInfo::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4331,7 +4488,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            CODE_TYPE,
+            instance_types::CODE_TYPE,
             Code::kSize as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4370,7 +4527,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            UNINITIALIZED_HEAP_NUMBER_TYPE,
+            instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE,
             size_of::<HeapNumber>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4384,7 +4541,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOSHAFT_WORD32_SET_TYPE_TYPE,
+            instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4398,7 +4555,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOSHAFT_WORD64_SET_TYPE_TYPE,
+            instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4412,7 +4569,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOSHAFT_FLOAT64_SET_TYPE_TYPE,
+            instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4426,7 +4583,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE,
+            instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE,
             OnHeapBasicBlockProfilerData::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4440,7 +4597,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOFAN_BITSET_TYPE_TYPE,
+            instance_types::TURBOFAN_BITSET_TYPE_TYPE,
             TurbofanBitsetType::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4454,7 +4611,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOFAN_UNION_TYPE_TYPE,
+            instance_types::TURBOFAN_UNION_TYPE_TYPE,
             TurbofanUnionType::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4468,7 +4625,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOFAN_RANGE_TYPE_TYPE,
+            instance_types::TURBOFAN_RANGE_TYPE_TYPE,
             TurbofanRangeType::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4482,7 +4639,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOFAN_HEAP_CONSTANT_TYPE_TYPE,
+            instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE,
             TurbofanHeapConstantType::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4496,7 +4653,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE,
+            instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE,
             TurbofanOtherNumberConstantType::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4510,7 +4667,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOSHAFT_WORD32_RANGE_TYPE_TYPE,
+            instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE,
             TurboshaftWord32RangeType::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4524,7 +4681,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOSHAFT_WORD64_RANGE_TYPE_TYPE,
+            instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE,
             TurboshaftWord64RangeType::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4538,7 +4695,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE,
+            instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE,
             TurboshaftFloat64RangeType::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4552,7 +4709,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SORT_STATE_TYPE,
+            instance_types::SORT_STATE_TYPE,
             SortState::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4566,7 +4723,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_FAST_API_CALL_DATA_TYPE,
+            instance_types::WASM_FAST_API_CALL_DATA_TYPE,
             WasmFastApiCallData::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4580,7 +4737,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_STRING_VIEW_ITER_TYPE,
+            instance_types::WASM_STRING_VIEW_ITER_TYPE,
             WasmStringViewIter::SizeFor(),
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4594,7 +4751,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            ORDERED_HASH_MAP_TYPE,
+            instance_types::ORDERED_HASH_MAP_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4608,7 +4765,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            ORDERED_HASH_SET_TYPE,
+            instance_types::ORDERED_HASH_SET_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4622,7 +4779,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SIMPLE_NUMBER_DICTIONARY_TYPE,
+            instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4636,7 +4793,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SIMPLE_NAME_DICTIONARY_TYPE,
+            instance_types::SIMPLE_NAME_DICTIONARY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4650,7 +4807,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            NAME_TO_INDEX_HASH_TABLE_TYPE,
+            instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4664,7 +4821,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            DOUBLE_STRING_CACHE_TYPE,
+            instance_types::DOUBLE_STRING_CACHE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4678,7 +4835,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            EMBEDDER_DATA_ARRAY_TYPE,
+            instance_types::EMBEDDER_DATA_ARRAY_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4692,7 +4849,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            EPHEMERON_HASH_TABLE_TYPE,
+            instance_types::EPHEMERON_HASH_TABLE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4706,7 +4863,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SCRIPT_CONTEXT_TABLE_TYPE,
+            instance_types::SCRIPT_CONTEXT_TABLE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4720,7 +4877,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SLOPPY_ARGUMENTS_ELEMENTS_TYPE,
+            instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4734,7 +4891,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            OBJECT_BOILERPLATE_DESCRIPTION_TYPE,
+            instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4748,7 +4905,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            COVERAGE_INFO_TYPE,
+            instance_types::COVERAGE_INFO_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4762,7 +4919,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            REG_EXP_MATCH_INFO_TYPE,
+            instance_types::REG_EXP_MATCH_INFO_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4776,7 +4933,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            REG_EXP_DATA_TYPE,
+            instance_types::REG_EXP_DATA_TYPE,
             size_of::<RegExpData>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4790,7 +4947,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            ATOM_REG_EXP_DATA_TYPE,
+            instance_types::ATOM_REG_EXP_DATA_TYPE,
             size_of::<AtomRegExpData>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4804,7 +4961,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            IR_REG_EXP_DATA_TYPE,
+            instance_types::IR_REG_EXP_DATA_TYPE,
             size_of::<IrRegExpData>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4818,7 +4975,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SOURCE_TEXT_MODULE_TYPE,
+            instance_types::SOURCE_TEXT_MODULE_TYPE,
             size_of::<SourceTextModule>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4832,7 +4989,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SYNTHETIC_MODULE_TYPE,
+            instance_types::SYNTHETIC_MODULE_TYPE,
             size_of::<SyntheticModule>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4846,7 +5003,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_IMPORT_DATA_TYPE,
+            instance_types::WASM_IMPORT_DATA_TYPE,
             WasmImportData::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4860,7 +5017,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_CAPI_FUNCTION_DATA_TYPE,
+            instance_types::WASM_CAPI_FUNCTION_DATA_TYPE,
             WasmCapiFunctionData::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4874,7 +5031,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_EXPORTED_FUNCTION_DATA_TYPE,
+            instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE,
             WasmExportedFunctionData::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4888,7 +5045,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_INTERNAL_FUNCTION_TYPE,
+            instance_types::WASM_INTERNAL_FUNCTION_TYPE,
             WasmInternalFunction::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4902,7 +5059,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_FUNC_REF_TYPE,
+            instance_types::WASM_FUNC_REF_TYPE,
             WasmFuncRef::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4916,7 +5073,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_RESUME_DATA_TYPE,
+            instance_types::WASM_RESUME_DATA_TYPE,
             WasmResumeData::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4930,7 +5087,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_SUSPENDER_OBJECT_TYPE,
+            instance_types::WASM_SUSPENDER_OBJECT_TYPE,
             WasmSuspenderObject::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4944,7 +5101,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_CONTINUATION_OBJECT_TYPE,
+            instance_types::WASM_CONTINUATION_OBJECT_TYPE,
             WasmContinuationObject::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4958,7 +5115,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_STACK_OBJECT_TYPE,
+            instance_types::WASM_STACK_OBJECT_TYPE,
             WasmStackObject::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4972,7 +5129,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_TYPE_INFO_TYPE,
+            instance_types::WASM_TYPE_INFO_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -4986,7 +5143,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_NULL_TYPE,
+            instance_types::WASM_NULL_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5000,7 +5157,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_TRUSTED_INSTANCE_DATA_TYPE,
+            instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE,
             WasmTrustedInstanceData::kSize as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5014,7 +5171,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_DISPATCH_TABLE_TYPE,
+            instance_types::WASM_DISPATCH_TABLE_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5028,7 +5185,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE,
+            instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE,
             kVariableSizeSentinel,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5042,7 +5199,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            WEAK_CELL_TYPE,
+            instance_types::WEAK_CELL_TYPE,
             size_of::<WeakCell>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5056,7 +5213,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            DICTIONARY_TEMPLATE_INFO_TYPE,
+            instance_types::DICTIONARY_TEMPLATE_INFO_TYPE,
             size_of::<DictionaryTemplateInfo>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5070,7 +5227,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            FUNCTION_TEMPLATE_INFO_TYPE,
+            instance_types::FUNCTION_TEMPLATE_INFO_TYPE,
             size_of::<FunctionTemplateInfo>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5084,7 +5241,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            OBJECT_TEMPLATE_INFO_TYPE,
+            instance_types::OBJECT_TEMPLATE_INFO_TYPE,
             size_of::<ObjectTemplateInfo>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5098,7 +5255,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            INTERPRETER_DATA_TYPE,
+            instance_types::INTERPRETER_DATA_TYPE,
             size_of::<InterpreterData>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5112,7 +5269,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            DEBUG_INFO_TYPE,
+            instance_types::DEBUG_INFO_TYPE,
             size_of::<DebugInfo>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5126,7 +5283,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
+            instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE,
             size_of::<UncompiledDataWithoutPreparseData>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5140,7 +5297,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE,
+            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE,
             size_of::<UncompiledDataWithPreparseData>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5154,7 +5311,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE,
+            instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE,
             size_of::<UncompiledDataWithoutPreparseDataWithJob>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5168,7 +5325,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
+            instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE,
             size_of::<UncompiledDataWithPreparseDataAndJob>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5182,7 +5339,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            SHARED_FUNCTION_INFO_WRAPPER_TYPE,
+            instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE,
             SharedFunctionInfoWrapper::kSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5202,7 +5359,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            JS_MESSAGE_OBJECT_TYPE,
+            instance_types::JS_MESSAGE_OBJECT_TYPE,
             size_of::<JSMessageObject>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5218,7 +5375,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            JS_EXTERNAL_OBJECT_TYPE,
+            instance_types::JS_EXTERNAL_OBJECT_TYPE,
             size_of::<JSExternalObject>() as i32,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5234,7 +5391,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            CPP_HEAP_EXTERNAL_OBJECT_TYPE,
+            instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE,
             CppHeapExternalObject::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,
@@ -5248,7 +5405,7 @@ impl Heap {
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
-            CPP_GCMANAGED_BASE_TYPE,
+            instance_types::CPP_GCMANAGED_BASE_TYPE,
             CppGCManagedBase::kHeaderSize,
             TERMINAL_FAST_ELEMENTS_KIND,
             0,

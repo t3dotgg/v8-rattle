@@ -15,7 +15,14 @@ impl Vector_const_i8 {
     // Access individual vector elements - checks bounds in debug mode.
     #[inline]
     pub unsafe fn op_index(self, index: usize) -> *const i8 { self.span_.op_index(index) }
+}
 
+impl Vector_const_u8 {
+    #[inline]
+    pub unsafe fn back(self) -> *const u8 { self.span_.back() }
+}
+
+impl Vector_const_i8 {
     #[inline]
     pub unsafe fn cbegin(self) -> *const i8 { self.span_.data() }
 }

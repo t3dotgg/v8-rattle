@@ -21157,7 +21157,7 @@ impl WasmModuleGenerationOptions {
     #[inline]
     pub unsafe fn generate_wasm_gc(self) -> bool { self.base.contains(kGenerateWasmGC) }
 
-    #[cfg(feature = "unittests")]
+    #[cfg(feature = "testing")]
     #[inline]
     pub unsafe fn MVP() -> Self { Self::new(EnumSet_WasmModuleGenerationOption::new()) }
 

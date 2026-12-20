@@ -4,6 +4,7 @@
 //
 // From src/maglev/maglev-reducer-inl.h, src/maglev/maglev-reducer.h
 
+use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::SmiValuesAre32Bits;
 use crate::include::v8_promise::Promise;
@@ -563,10 +564,7 @@ use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_FixedDoubleAr
 use crate::src::objects::function_kind::IsDerivedConstructor;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsHeapNumber, IsOddball};
-use crate::src::objects::instance_type::{
-    InstanceType, IsJSArray_InstanceType, IsJSProxy_InstanceType, JS_ASYNC_GENERATOR_OBJECT_TYPE, JS_DATA_VIEW_TYPE,
-    JS_DATE_TYPE, JS_MAP_TYPE,
-};
+use crate::src::objects::instance_type::{InstanceType, IsJSArray_InstanceType, IsJSProxy_InstanceType};
 use crate::src::objects::intl_objects::{Intl, intl_compare_strings_options};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator};
 use crate::src::objects::js_collection::JSCollection;
@@ -97654,8 +97652,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -97742,8 +97740,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -97830,8 +97828,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -97920,8 +97918,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98008,8 +98006,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98096,8 +98094,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98187,8 +98185,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98293,8 +98291,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98399,8 +98397,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98505,8 +98503,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98611,8 +98609,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98717,8 +98715,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98823,8 +98821,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -98929,8 +98927,8 @@ impl MaglevReducer_MaglevGraphBuilder {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -99037,8 +99035,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -99143,8 +99141,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -99249,8 +99247,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -99355,8 +99353,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -99461,8 +99459,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -99567,8 +99565,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -99673,8 +99671,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -99779,8 +99777,8 @@ impl MaglevReducer_MaglevGraphOptimizer {
             this,
             receiver,
             node_type::kJSDataView,
-            JS_DATA_VIEW_TYPE,
-            JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
+            instance_types::JS_DATA_VIEW_TYPE,
         );
         if !res.IsDoneWithoutAbort() {
             return res;
@@ -102554,7 +102552,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         let end_1 = ZoneCompactSet_MapRef::end(range_1);
         while begin_1.op_ne(end_1) {
             let map: MapRef = begin_1.op_deref();
-            if MapRef::instance_type(&raw const map) != JS_DATE_TYPE {
+            if MapRef::instance_type(&raw const map) != instance_types::JS_DATE_TYPE {
                 return MaybeReduceResult::new();
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
@@ -102613,7 +102611,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         let end_1 = ZoneCompactSet_MapRef::end(range_1);
         while begin_1.op_ne(end_1) {
             let map: MapRef = begin_1.op_deref();
-            if MapRef::instance_type(&raw const map) != JS_DATE_TYPE {
+            if MapRef::instance_type(&raw const map) != instance_types::JS_DATE_TYPE {
                 return MaybeReduceResult::new();
             }
             ZoneCompactSet_MapRef_const_iterator::op_inc(&raw mut begin_1);
@@ -104059,7 +104057,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         register_file: *mut ValueNode,
     ) -> *mut VirtualObject {
         let instance_type = MapRef::instance_type(&raw const map);
-        let is_async: bool = instance_type == JS_ASYNC_GENERATOR_OBJECT_TYPE;
+        let is_async: bool = instance_type == instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE;
         let mut object_layout: *const ObjectLayout = if is_async {
             VirtualJSAsyncGeneratorObjectShape_kObjectLayout.p()
         } else {
@@ -106354,12 +106352,16 @@ pub struct MaglevReducer_MaglevGraphOptimizer_TryReduceMapIteratorCreation_Lambd
 
 impl MaglevReducer_MaglevGraphBuilder_TryReduceMapIteratorCreation_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: MapRef) -> bool { MapRef::instance_type(&raw const map) == JS_MAP_TYPE }
+    pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
+        MapRef::instance_type(&raw const map) == instance_types::JS_MAP_TYPE
+    }
 }
 
 impl MaglevReducer_MaglevGraphOptimizer_TryReduceMapIteratorCreation_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: MapRef) -> bool { MapRef::instance_type(&raw const map) == JS_MAP_TYPE }
+    pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
+        MapRef::instance_type(&raw const map) == instance_types::JS_MAP_TYPE
+    }
 }
 
 impl MaglevReducer_MaglevGraphBuilder {

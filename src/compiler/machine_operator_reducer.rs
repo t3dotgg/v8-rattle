@@ -45,7 +45,7 @@ use crate::src::compiler::node_matchers::{
     ValueMatcher_isize_28, ValueMatcher_u32_27, ValueMatcher_usize_28,
 };
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::opcodes::IrOpcode;
+use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::{OpParameter_ShiftKind, OpParameter_i32, Operator};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::copies::base::bits::{
@@ -2423,11 +2423,23 @@ impl MachineOperatorReducer {
     }
 
     pub unsafe fn Map64To32Comparison(this: *mut Self, op: *const Operator, sign_extended: bool) -> *const Operator {
-        match Operator::opcode(op) {
-            446 /* kInt64LessThan */ => if sign_extended { MachineOperatorBuilder::Int32LessThan(Self::machine(this)) } else { MachineOperatorBuilder::Uint32LessThan(Self::machine(this)) }
-            447 /* kInt64LessThanOrEqual */ => if sign_extended { MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this)) } else { MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this)) }
-            448 /* kUint64LessThan */ => MachineOperatorBuilder::Uint32LessThan(Self::machine(this)),
-            449 /* kUint64LessThanOrEqual */ => MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this)),
+        match Operator::opcode(op) as IrOpcode_Value {
+            IrOpcode::kInt64LessThan => {
+                if sign_extended {
+                    MachineOperatorBuilder::Int32LessThan(Self::machine(this))
+                } else {
+                    MachineOperatorBuilder::Uint32LessThan(Self::machine(this))
+                }
+            }
+            IrOpcode::kInt64LessThanOrEqual => {
+                if sign_extended {
+                    MachineOperatorBuilder::Int32LessThanOrEqual(Self::machine(this))
+                } else {
+                    MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this))
+                }
+            }
+            IrOpcode::kUint64LessThan => MachineOperatorBuilder::Uint32LessThan(Self::machine(this)),
+            IrOpcode::kUint64LessThanOrEqual => MachineOperatorBuilder::Uint32LessThanOrEqual(Self::machine(this)),
             _ => rt::fatal!(V8_Fatal, c"unreachable code"),
         }
     }

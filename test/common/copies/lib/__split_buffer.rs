@@ -33,15 +33,15 @@ use crate::test_::common::copies::lib::__memory::allocate_at_least::{
     __allocate_at_least_1735, __allocate_at_least_1dcc, __allocate_at_least_4d08, __allocate_at_least_5990,
     __allocate_at_least_6619, __allocate_at_least_78fe, __allocate_at_least_7e04, __allocate_at_least_7f03,
     __allocate_at_least_a1d8, __allocate_at_least_allocator_Entry_1add, __allocate_at_least_allocator_path_bee5,
-    __allocate_at_least_b70b, __allocate_at_least_baa9, __allocate_at_least_e08b, __allocate_at_least_e22a,
-    __allocate_at_least_e995, __allocate_at_least_f8b3,
+    __allocate_at_least_b70b, __allocate_at_least_baa9, __allocate_at_least_dd38, __allocate_at_least_e08b,
+    __allocate_at_least_e22a, __allocate_at_least_e995, __allocate_at_least_f8b3,
 };
 use crate::test_::common::copies::lib::__memory::allocator::{
     allocator_EditType, allocator_Entry, allocator_Environment_ptr, allocator_ExpectationBase_ptr,
     allocator_Global_Context, allocator_TestEventListener_ptr, allocator_TestInfo_ptr, allocator_TestPartResult,
     allocator_TestProperty, allocator_TestSuite_ptr, allocator_TraceInfo, allocator_const_ExpectationBase_ptr,
     allocator_pair_WasmValue_WasmValue, allocator_path, allocator_unique_ptr_SetupGlobalTask,
-    allocator_variant_WasmValue_PrintSymbol,
+    allocator_variant_WasmValue_PrintSymbol, allocator_variant_i32_string,
 };
 use crate::test_::common::copies::lib::__memory::allocator_traits::{
     allocator_traits_1adb, allocator_traits_49ff, allocator_traits_5655, allocator_traits_allocator_EditType,
@@ -50,15 +50,16 @@ use crate::test_::common::copies::lib::__memory::allocator_traits::{
     allocator_traits_allocator_TestEventListener_ptr, allocator_traits_allocator_TestInfo_ptr,
     allocator_traits_allocator_TestPartResult, allocator_traits_allocator_TestProperty,
     allocator_traits_allocator_TestSuite_ptr, allocator_traits_allocator_TraceInfo, allocator_traits_allocator_path,
-    allocator_traits_dcf4,
+    allocator_traits_allocator_variant_i32_string, allocator_traits_dcf4,
 };
 use crate::test_::common::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_relocate_1d11, __uninitialized_allocator_relocate_2230,
     __uninitialized_allocator_relocate_2787, __uninitialized_allocator_relocate_2d9d,
     __uninitialized_allocator_relocate_3582, __uninitialized_allocator_relocate_3af3,
-    __uninitialized_allocator_relocate_4923, __uninitialized_allocator_relocate_88e2,
-    __uninitialized_allocator_relocate_8e35, __uninitialized_allocator_relocate_a319,
-    __uninitialized_allocator_relocate_ab21, __uninitialized_allocator_relocate_allocator_EditType_EditType_ptr,
+    __uninitialized_allocator_relocate_4923, __uninitialized_allocator_relocate_71ab,
+    __uninitialized_allocator_relocate_88e2, __uninitialized_allocator_relocate_8e35,
+    __uninitialized_allocator_relocate_a319, __uninitialized_allocator_relocate_ab21,
+    __uninitialized_allocator_relocate_allocator_EditType_EditType_ptr,
     __uninitialized_allocator_relocate_allocator_Entry_Entry_ptr,
     __uninitialized_allocator_relocate_allocator_path_path_ptr, __uninitialized_allocator_relocate_c633,
     __uninitialized_allocator_relocate_f719, __uninitialized_allocator_relocate_ffb0,
@@ -71,9 +72,9 @@ use crate::test_::common::copies::lib::__utility::swap::{
     swap_EditType_ptr, swap_Entry_ptr, swap_Environment_ptr_ptr, swap_Global_Context_ptr,
     swap_TestEventListener_ptr_ptr, swap_TestInfo_ptr_ptr, swap_TestPartResult_ptr, swap_TestProperty_ptr,
     swap_TestSuite_ptr_ptr, swap_TraceInfo_ptr, swap_V8URLBreakpoint_ptr, swap_pair_WasmValue_WasmValue_ptr,
-    swap_path_ptr, swap_unique_ptr_SetupGlobalTask_ptr,
+    swap_path_ptr, swap_unique_ptr_SetupGlobalTask_ptr, swap_variant_i32_string_ptr,
 };
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Environment, TestEventListener, TestInfo, TestProperty, TestSuite,
@@ -115,6 +116,15 @@ pub struct __split_buffer_size_layout_4e20 {
 pub struct __split_buffer_size_layout_1cef {
     pub __front_cap_: *mut unique_ptr_SetupGlobalTask,
     pub __begin_: *mut unique_ptr_SetupGlobalTask,
+    pub __size_: usize,
+    pub __cap_: usize,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __split_buffer_size_layout_5d90 {
+    pub __front_cap_: *mut variant_i32_string,
+    pub __begin_: *mut variant_i32_string,
     pub __size_: usize,
     pub __cap_: usize,
 }
@@ -278,6 +288,18 @@ impl __split_buffer_size_layout_1cef {
         Self {
             __front_cap_: std::ptr::null_mut::<unique_ptr_SetupGlobalTask>(),
             __begin_: std::ptr::null_mut::<unique_ptr_SetupGlobalTask>(),
+            __size_: 0,
+            __cap_: 0,
+        }
+    }
+}
+
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn new(__alloc: allocator_variant_i32_string) -> Self {
+        Self {
+            __front_cap_: std::ptr::null_mut::<variant_i32_string>(),
+            __begin_: std::ptr::null_mut::<variant_i32_string>(),
             __size_: 0,
             __cap_: 0,
         }
@@ -460,6 +482,11 @@ impl __split_buffer_size_layout_1cef {
     pub unsafe fn __front_cap(this: *mut Self) -> *mut unique_ptr_SetupGlobalTask { (*this).__front_cap_ }
 }
 
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn __front_cap(this: *mut Self) -> *mut variant_i32_string { (*this).__front_cap_ }
+}
+
 impl __split_buffer_size_layout_6d6d {
     #[inline]
     pub unsafe fn __front_cap(this: *mut Self) -> *mut variant_WasmValue_PrintSymbol { (*this).__front_cap_ }
@@ -550,6 +577,11 @@ impl __split_buffer_size_layout_1cef {
     pub unsafe fn begin(this: *mut Self) -> *mut unique_ptr_SetupGlobalTask { (*this).__begin_ }
 }
 
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn begin(this: *mut Self) -> *mut variant_i32_string { (*this).__begin_ }
+}
+
 impl __split_buffer_size_layout_6d6d {
     #[inline]
     pub unsafe fn begin(this: *mut Self) -> *mut variant_WasmValue_PrintSymbol { (*this).__begin_ }
@@ -633,6 +665,11 @@ impl __split_buffer_size_layout_4e20 {
 impl __split_buffer_size_layout_1cef {
     #[inline]
     pub unsafe fn end(this: *mut Self) -> *mut unique_ptr_SetupGlobalTask { (*this).__begin_.add((*this).__size_) }
+}
+
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn end(this: *mut Self) -> *mut variant_i32_string { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __split_buffer_size_layout_6d6d {
@@ -725,6 +762,11 @@ impl __split_buffer_size_layout_1cef {
     pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
 }
 
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
+}
+
 impl __split_buffer_size_layout_6d6d {
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> usize { (*this).__cap_ }
@@ -813,6 +855,13 @@ impl __split_buffer_size_layout_1cef {
     #[inline]
     pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator_unique_ptr_SetupGlobalTask {
         this as *mut allocator_unique_ptr_SetupGlobalTask
+    }
+}
+
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn __get_allocator(this: *mut Self) -> *mut allocator_variant_i32_string {
+        this as *mut allocator_variant_i32_string
     }
 }
 
@@ -923,6 +972,13 @@ impl __split_buffer_size_layout_4e20 {
 impl __split_buffer_size_layout_1cef {
     #[inline]
     pub unsafe fn __set_data(this: *mut Self, __new_first: *mut unique_ptr_SetupGlobalTask) {
+        (*this).__front_cap_ = __new_first;
+    }
+}
+
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn __set_data(this: *mut Self, __new_first: *mut variant_i32_string) {
         (*this).__front_cap_ = __new_first;
     }
 }
@@ -1040,6 +1096,18 @@ impl __split_buffer_size_layout_1cef {
         this: *mut Self,
         __new_begin: *mut unique_ptr_SetupGlobalTask,
         __new_end: *mut unique_ptr_SetupGlobalTask,
+    ) {
+        (*this).__begin_ = __new_begin;
+        Self::__set_sentinel(this, __new_end);
+    }
+}
+
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn __set_valid_range(
+        this: *mut Self,
+        __new_begin: *mut variant_i32_string,
+        __new_end: *mut variant_i32_string,
     ) {
         (*this).__begin_ = __new_begin;
         Self::__set_sentinel(this, __new_end);
@@ -1202,6 +1270,13 @@ impl __split_buffer_size_layout_1cef {
     }
 }
 
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn __set_sentinel(this: *mut Self, __new_end: *mut variant_i32_string) {
+        (*this).__size_ = rt::ptr_diff(__new_end, (*this).__begin_) as usize;
+    }
+}
+
 impl __split_buffer_size_layout_6d6d {
     #[inline]
     pub unsafe fn __set_sentinel(this: *mut Self, __new_end: *mut variant_WasmValue_PrintSymbol) {
@@ -1309,6 +1384,11 @@ impl __split_buffer_size_layout_4e20 {
 }
 
 impl __split_buffer_size_layout_1cef {
+    #[inline]
+    pub unsafe fn __set_capacity(this: *mut Self, __new_capacity: usize) { (*this).__cap_ = __new_capacity; }
+}
+
+impl __split_buffer_size_layout_5d90 {
     #[inline]
     pub unsafe fn __set_capacity(this: *mut Self, __new_capacity: usize) { (*this).__cap_ = __new_capacity; }
 }
@@ -1482,6 +1562,20 @@ impl __split_buffer_size_layout_1cef {
         __capacity: *mut usize,
     ) {
         swap_unique_ptr_SetupGlobalTask_ptr(&raw mut (*this).__begin_, __begin);
+        swap_usize(&raw mut (*this).__size_, __size);
+        swap_usize(&raw mut (*this).__cap_, __capacity);
+    }
+}
+
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn __swap_layouts(
+        this: *mut Self,
+        __begin: *mut *mut variant_i32_string,
+        __size: *mut usize,
+        __capacity: *mut usize,
+    ) {
+        swap_variant_i32_string_ptr(&raw mut (*this).__begin_, __begin);
         swap_usize(&raw mut (*this).__size_, __size);
         swap_usize(&raw mut (*this).__cap_, __capacity);
     }
@@ -1752,6 +1846,24 @@ impl __split_buffer_size_layout_1cef {
             last,
             new_begin,
         );
+        Self::__set_valid_range(this, new_begin, Self::end(this));
+        *__n = 0;
+        Self::__swap_layouts(this, __first, __n, __capacity);
+        (*this).__front_cap_ = (*this).__begin_;
+    }
+}
+
+impl __split_buffer_size_layout_5d90 {
+    #[inline]
+    pub unsafe fn __relocate(
+        this: *mut Self,
+        __first: *mut *mut variant_i32_string,
+        __n: *mut usize,
+        __capacity: *mut usize,
+    ) {
+        let new_begin: *mut variant_i32_string = (*this).__begin_.offset((*__n as isize).wrapping_neg());
+        let last: *mut variant_i32_string = (*__first).add(*__n);
+        __uninitialized_allocator_relocate_71ab(this as *mut allocator_variant_i32_string, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -2160,6 +2272,17 @@ impl rt::Destroy for __split_buffer_12d3 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct __split_buffer_9f40 {
+    pub base: __split_buffer_size_layout_5d90,
+}
+
+impl rt::Destroy for __split_buffer_9f40 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut __split_buffer_9f40) { __split_buffer_9f40::dtor(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct __split_buffer_76a6 {
     pub base: __split_buffer_size_layout_6d6d,
 }
@@ -2345,6 +2468,16 @@ impl __split_buffer_12d3 {
     }
 }
 
+impl __split_buffer_9f40 {
+    #[inline]
+    pub unsafe fn clear(this: *mut Self) {
+        Self::__destruct_at_end(
+            this,
+            __split_buffer_size_layout_5d90::begin(this as *mut __split_buffer_size_layout_5d90),
+        );
+    }
+}
+
 impl __split_buffer_76a6 {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
@@ -2499,6 +2632,13 @@ impl __split_buffer_b02f {
 impl __split_buffer_12d3 {
     #[inline]
     pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut unique_ptr_SetupGlobalTask) {
+        Self::__destruct_at_end_false_type(this, __new_last, rt::zeroed!(false_type));
+    }
+}
+
+impl __split_buffer_9f40 {
+    #[inline]
+    pub unsafe fn __destruct_at_end(this: *mut Self, __new_last: *mut variant_i32_string) {
         Self::__destruct_at_end_false_type(this, __new_last, rt::zeroed!(false_type));
     }
 }
@@ -2760,6 +2900,22 @@ impl __split_buffer_12d3 {
     }
 }
 
+impl __split_buffer_9f40 {
+    #[inline]
+    pub unsafe fn __destruct_at_end_false_type(this: *mut Self, __new_last: *mut variant_i32_string, p2: false_type) {
+        let mut end = __split_buffer_size_layout_5d90::end(this as *mut __split_buffer_size_layout_5d90);
+        // Updating begin at every iteration is unnecessary because destruction can't throw.
+        while __new_last != end {
+            end = end.sub(1);
+            allocator_traits_allocator_variant_i32_string::destroy_variant_i32_string_0(
+                *__split_buffer_size_layout_5d90::__get_allocator(this as *mut __split_buffer_size_layout_5d90),
+                end,
+            );
+        }
+        __split_buffer_size_layout_5d90::__set_sentinel(this as *mut __split_buffer_size_layout_5d90, end);
+    }
+}
+
 impl __split_buffer_76a6 {
     #[inline]
     pub unsafe fn __destruct_at_end_false_type(
@@ -2999,6 +3155,25 @@ impl __split_buffer_12d3 {
             __split_buffer_size_layout_1cef::__front_cap(this as *mut __split_buffer_size_layout_1cef).add(__start);
         __split_buffer_size_layout_1cef::__set_valid_range(this as *mut __split_buffer_size_layout_1cef, begin, begin);
         __split_buffer_size_layout_1cef::__set_capacity(this as *mut __split_buffer_size_layout_1cef, __cap);
+    }
+}
+
+impl __split_buffer_9f40 {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, mut __cap: usize, __start: usize, __a: allocator_variant_i32_string) {
+        *(this as *mut __split_buffer_size_layout_5d90) = __split_buffer_size_layout_5d90::new(__a);
+        if __cap > 0 {
+            let allocation = __allocate_at_least_dd38(
+                __split_buffer_size_layout_5d90::__get_allocator(this as *mut __split_buffer_size_layout_5d90),
+                __cap,
+            );
+            __split_buffer_size_layout_5d90::__set_data(this as *mut __split_buffer_size_layout_5d90, allocation.ptr);
+            __cap = allocation.count;
+        }
+        let begin: *mut variant_i32_string =
+            __split_buffer_size_layout_5d90::__front_cap(this as *mut __split_buffer_size_layout_5d90).add(__start);
+        __split_buffer_size_layout_5d90::__set_valid_range(this as *mut __split_buffer_size_layout_5d90, begin, begin);
+        __split_buffer_size_layout_5d90::__set_capacity(this as *mut __split_buffer_size_layout_5d90, __cap);
     }
 }
 
@@ -3305,6 +3480,20 @@ impl __split_buffer_12d3 {
                 __split_buffer_size_layout_1cef::__get_allocator(this as *mut __split_buffer_size_layout_1cef),
                 __split_buffer_size_layout_1cef::__front_cap(this as *mut __split_buffer_size_layout_1cef),
                 __split_buffer_size_layout_1cef::capacity(this as *const __split_buffer_size_layout_1cef),
+            );
+        }
+    }
+}
+
+impl __split_buffer_9f40 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        Self::clear(this);
+        if !__split_buffer_size_layout_5d90::__front_cap(this as *mut __split_buffer_size_layout_5d90).is_null() {
+            allocator_traits_allocator_variant_i32_string::deallocate(
+                __split_buffer_size_layout_5d90::__get_allocator(this as *mut __split_buffer_size_layout_5d90),
+                __split_buffer_size_layout_5d90::__front_cap(this as *mut __split_buffer_size_layout_5d90),
+                __split_buffer_size_layout_5d90::capacity(this as *const __split_buffer_size_layout_5d90),
             );
         }
     }

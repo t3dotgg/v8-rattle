@@ -33,31 +33,32 @@ use crate::test_::common::copies::lib::__memory::allocator::{
     allocator_TestProperty, allocator_TestSuite_ptr, allocator_TraceInfo, allocator_const_ExpectationBase_ptr,
     allocator_const_void_ptr, allocator_eb02, allocator_pair_WasmValue_WasmValue, allocator_path,
     allocator_shared_ptr_ExpectationBase, allocator_unique_ptr_SetupGlobalTask,
-    allocator_variant_WasmValue_PrintSymbol, allocator_vector_EditType, allocator_vector_f64,
+    allocator_variant_WasmValue_PrintSymbol, allocator_variant_i32_string, allocator_vector_EditType,
+    allocator_vector_f64,
 };
 use crate::test_::common::copies::lib::__memory::shared_ptr::shared_ptr_ExpectationBase;
 use crate::test_::common::copies::lib::__memory::unique_ptr::{unique_ptr_SetupGlobalTask, unique_ptr_WasmFunctionCompiler};
 use crate::test_::common::copies::lib::__split_buffer::{
-    __split_buffer_0811, __split_buffer_12d3, __split_buffer_76a6, __split_buffer_EditType_5ba2,
+    __split_buffer_0811, __split_buffer_12d3, __split_buffer_76a6, __split_buffer_9f40, __split_buffer_EditType_5ba2,
     __split_buffer_Entry_2b20, __split_buffer_Environment_ptr_971a, __split_buffer_Global_Context_4c27,
     __split_buffer_TestInfo_ptr_630a, __split_buffer_TestPartResult_3a62, __split_buffer_TestProperty_77d8,
     __split_buffer_TestSuite_ptr_357c, __split_buffer_TraceInfo_ef8f, __split_buffer_V8URLBreakpoint_eb6d,
     __split_buffer_b02f, __split_buffer_b10f, __split_buffer_ea67, __split_buffer_path_62d1,
     __split_buffer_size_layout_123a, __split_buffer_size_layout_1cef, __split_buffer_size_layout_21e4,
-    __split_buffer_size_layout_3311, __split_buffer_size_layout_4e20, __split_buffer_size_layout_61b9,
-    __split_buffer_size_layout_6d6d, __split_buffer_size_layout_7588, __split_buffer_size_layout_7e8f,
-    __split_buffer_size_layout_8155, __split_buffer_size_layout_8acc, __split_buffer_size_layout_a9dd,
-    __split_buffer_size_layout_ac8c, __split_buffer_size_layout_b65a, __split_buffer_size_layout_d2d1,
-    __split_buffer_size_layout_f5c7, __split_buffer_size_layout_fbce,
+    __split_buffer_size_layout_3311, __split_buffer_size_layout_4e20, __split_buffer_size_layout_5d90,
+    __split_buffer_size_layout_61b9, __split_buffer_size_layout_6d6d, __split_buffer_size_layout_7588,
+    __split_buffer_size_layout_7e8f, __split_buffer_size_layout_8155, __split_buffer_size_layout_8acc,
+    __split_buffer_size_layout_a9dd, __split_buffer_size_layout_ac8c, __split_buffer_size_layout_b65a,
+    __split_buffer_size_layout_d2d1, __split_buffer_size_layout_f5c7, __split_buffer_size_layout_fbce,
 };
 use crate::test_::common::copies::lib::__utility::exchange::{
-    __exchange_1827, __exchange_GlobalTraceEntry_ptr_mutrtcvoid, __exchange_MemoryTraceEntry_ptr_mutrtcvoid,
-    __exchange_u16_ptr_mutrtcvoid,
+    __exchange_1827, __exchange_5a10, __exchange_GlobalTraceEntry_ptr_mutrtcvoid,
+    __exchange_MemoryTraceEntry_ptr_mutrtcvoid, __exchange_u16_ptr_mutrtcvoid,
 };
 use crate::test_::common::copies::lib::__utility::pair::pair_WasmValue_WasmValue;
 use crate::test_::common::copies::lib::__utility::swap::swap_shared_ptr_ExpectationBase_ptr;
 use crate::test_::common::copies::lib::__vector::vector::vector_EditType;
-use crate::test_::common::copies::lib::variant::variant_WasmValue_PrintSymbol;
+use crate::test_::common::copies::lib::variant::{variant_WasmValue_PrintSymbol, variant_i32_string};
 use crate::test_::common::copies::src::handles::handles::DirectHandleUnchecked_JSFunction;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -209,6 +210,14 @@ pub struct __vector_layout_0ef9 {
 #[derive(Clone, Copy)]
 pub struct __vector_layout_dcd4 {
     pub __begin_: *mut unique_ptr_WasmFunctionCompiler,
+    pub __size_: usize,
+    pub __capacity_: usize,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct __vector_layout_fd13 {
+    pub __begin_: *mut variant_i32_string,
     pub __size_: usize,
     pub __capacity_: usize,
 }
@@ -381,6 +390,13 @@ impl __vector_layout_0ef9 {
     }
 }
 
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { __begin_: std::ptr::null_mut::<variant_i32_string>(), __size_: 0, __capacity_: 0 }
+    }
+}
+
 impl __vector_layout_10d5 {
     #[inline]
     pub unsafe fn new() -> Self {
@@ -550,6 +566,13 @@ impl __vector_layout_0ef9 {
     }
 }
 
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn __alloc(this: *mut Self) -> *mut allocator_variant_i32_string {
+        this as *mut allocator_variant_i32_string
+    }
+}
+
 impl __vector_layout_10d5 {
     #[inline]
     pub unsafe fn __alloc(this: *mut Self) -> *mut allocator_variant_WasmValue_PrintSymbol {
@@ -654,6 +677,13 @@ impl __vector_layout_0ef9 {
     #[inline]
     pub unsafe fn __alloc_const(this: *const Self) -> *const allocator_unique_ptr_SetupGlobalTask {
         this as *const allocator_unique_ptr_SetupGlobalTask
+    }
+}
+
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn __alloc_const(this: *const Self) -> *const allocator_variant_i32_string {
+        this as *const allocator_variant_i32_string
     }
 }
 
@@ -788,6 +818,11 @@ impl __vector_layout_71b6 {
 impl __vector_layout_0ef9 {
     #[inline]
     pub unsafe fn __begin_ptr(this: *mut Self) -> *mut unique_ptr_SetupGlobalTask { (*this).__begin_ }
+}
+
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn __begin_ptr(this: *mut Self) -> *mut variant_i32_string { (*this).__begin_ }
 }
 
 impl __vector_layout_10d5 {
@@ -950,6 +985,17 @@ impl __vector_layout_0ef9 {
     pub unsafe fn new___vector_layout_0ef9_ref(__other: *mut Self) -> Self {
         Self {
             __begin_: __exchange_1827(&raw mut (*__other).__begin_, &mut std::ptr::null_mut::<rt::c_void>()),
+            __size_: __exchange_usize_i32(&raw mut (*__other).__size_, 0),
+            __capacity_: __exchange_usize_i32(&raw mut (*__other).__capacity_, 0),
+        }
+    }
+}
+
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn new___vector_layout_fd13_ref(__other: *mut Self) -> Self {
+        Self {
+            __begin_: __exchange_5a10(&raw mut (*__other).__begin_, &mut std::ptr::null_mut::<rt::c_void>()),
             __size_: __exchange_usize_i32(&raw mut (*__other).__size_, 0),
             __capacity_: __exchange_usize_i32(&raw mut (*__other).__capacity_, 0),
         }
@@ -1152,6 +1198,13 @@ impl __vector_layout_71b6 {
 impl __vector_layout_0ef9 {
     #[inline]
     pub unsafe fn __set_bound_using_pointer(this: *mut Self, __ptr: *mut unique_ptr_SetupGlobalTask) {
+        (*this).__size_ = rt::ptr_diff(__ptr, (*this).__begin_) as usize;
+    }
+}
+
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn __set_bound_using_pointer(this: *mut Self, __ptr: *mut variant_i32_string) {
         (*this).__size_ = rt::ptr_diff(__ptr, (*this).__begin_) as usize;
     }
 }
@@ -1393,6 +1446,18 @@ impl __vector_layout_0ef9 {
     }
 }
 
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn __relocate(this: *mut Self, __buffer: *mut __split_buffer_9f40) {
+        __split_buffer_size_layout_5d90::__relocate(
+            __buffer as *mut __split_buffer_size_layout_5d90,
+            &raw mut (*this).__begin_,
+            &raw mut (*this).__size_,
+            &raw mut (*this).__capacity_,
+        );
+    }
+}
+
 impl __vector_layout_10d5 {
     #[inline]
     pub unsafe fn __relocate(this: *mut Self, __buffer: *mut __split_buffer_76a6) {
@@ -1602,6 +1667,11 @@ impl __vector_layout_0ef9 {
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
 }
 
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
+}
+
 impl __vector_layout_10d5 {
     #[inline]
     pub unsafe fn __size(this: *const Self) -> usize { (*this).__size_ }
@@ -1707,6 +1777,11 @@ impl __vector_layout_0ef9 {
     pub unsafe fn __capacity(this: *const Self) -> usize { (*this).__capacity_ }
 }
 
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn __capacity(this: *const Self) -> usize { (*this).__capacity_ }
+}
+
 impl __vector_layout_10d5 {
     #[inline]
     pub unsafe fn __capacity(this: *const Self) -> usize { (*this).__capacity_ }
@@ -1803,6 +1878,11 @@ impl __vector_layout_67a1 {
 }
 
 impl __vector_layout_0ef9 {
+    #[inline]
+    pub unsafe fn __empty(this: *const Self) -> bool { (*this).__size_ == 0 }
+}
+
+impl __vector_layout_fd13 {
     #[inline]
     pub unsafe fn __empty(this: *const Self) -> bool { (*this).__size_ == 0 }
 }
@@ -1909,6 +1989,11 @@ impl __vector_layout_0ef9 {
     pub unsafe fn __end_ptr(this: *mut Self) -> *mut unique_ptr_SetupGlobalTask {
         (*this).__begin_.add((*this).__size_)
     }
+}
+
+impl __vector_layout_fd13 {
+    #[inline]
+    pub unsafe fn __end_ptr(this: *mut Self) -> *mut variant_i32_string { (*this).__begin_.add((*this).__size_) }
 }
 
 impl __vector_layout_10d5 {

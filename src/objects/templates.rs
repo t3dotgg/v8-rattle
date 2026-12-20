@@ -7,7 +7,7 @@
 
 use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::{CFunction, CFunctionInfo};
-use crate::include::v8_internal::{Internals, KB, MB};
+use crate::include::v8_internal::{KB, MB};
 use crate::include::v8_local_handle::{Local_Value, MaybeLocal_Value};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
@@ -670,7 +670,10 @@ impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn SetInstanceType(this: *mut Self, api_instance_type: i32) {
         // kNoJSApiObjectType must correspond to JS_API_OBJECT_TYPE.
-        Self::set_instance_type(this, api_instance_type.wrapping_add(Internals::kFirstJSApiObjectType) as InstanceType);
+        Self::set_instance_type(
+            this,
+            api_instance_type.wrapping_add(crate::instance_types::api::kFirstJSApiObjectType) as InstanceType,
+        );
     }
 
     #[inline]
@@ -682,11 +685,11 @@ impl FunctionTemplateInfo {
         // kNoJSApiObjectType must correspond to JS_API_OBJECT_TYPE.
         Self::set_allowed_receiver_instance_type_range_start(
             this,
-            api_instance_type_start.wrapping_add(Internals::kFirstJSApiObjectType) as InstanceType,
+            api_instance_type_start.wrapping_add(crate::instance_types::api::kFirstJSApiObjectType) as InstanceType,
         );
         Self::set_allowed_receiver_instance_type_range_end(
             this,
-            api_instance_type_end.wrapping_add(Internals::kFirstJSApiObjectType) as InstanceType,
+            api_instance_type_end.wrapping_add(crate::instance_types::api::kFirstJSApiObjectType) as InstanceType,
         );
     }
 

@@ -5,6 +5,7 @@
 //
 // From src/objects/property-descriptor.cc, src/objects/property-descriptor.h
 
+use crate::instance_types;
 use crate::include::v8_maybe::{Just_ShouldThrow_148, Maybe_bool};
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::logging::V8_Fatal;
@@ -30,7 +31,6 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::heap_object::{HeapObject, IsJSObject_Tagged_HeapObject, IsJSReceiver};
-use crate::src::objects::instance_type::JS_OBJECT_TYPE;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_objects::{JSAccessorPropertyDescriptor, JSDataPropertyDescriptor, JSObject, JSReceiver};
 use crate::src::objects::lookup::{LookupIterator, PropertyKey};
@@ -95,7 +95,7 @@ pub unsafe fn ToPropertyDescriptorFastPath(
         return false;
     }
     let raw_map = HeapObject::map(raw_obj.op_arrow() as *const HeapObject);
-    if Map::instance_type(raw_map.op_arrow()) != JS_OBJECT_TYPE {
+    if Map::instance_type(raw_map.op_arrow()) != instance_types::JS_OBJECT_TYPE {
         return false;
     }
     if Map::is_access_check_needed(raw_map.op_arrow()) {

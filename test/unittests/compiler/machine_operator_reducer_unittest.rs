@@ -63,8 +63,9 @@ use crate::src::numbers::ieee754::pow;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::utils::{Abs_i32, Abs_isize};
 use crate::src::zone::zone::Zone;
+use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
 use crate::test_::common::value_helper::ValueHelper;
-use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64, CmpNEImpl_isize_isize};
+use crate::test_::shared::copies::src::base::logging::CmpNEImpl_isize_isize;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{
     IsBranch, IsFloat32Constant, IsFloat32Equal, IsFloat32LessThan, IsFloat32LessThanOrEqual, IsFloat32Neg,
